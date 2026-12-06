@@ -946,3 +946,10 @@ Rujukan: `components/zoomable-poster.tsx`, `components/event-qr-card.tsx` (+prop
 - Skrin admin dan skrin ahli: poster di KIRI (3:4, `contain`, tidak dipotong; ketik -> modal penuh), kod QR di KANAN (mobile: QR menegak `stacked`; desktop: poster 300px). Poster tambahan ahli pun `ZoomablePoster`.
 - Semua muat naik poster (utama + tambahan) melalui `uploadImage` -> lebar 1080, JPEG 0.7 (fail produksi maks ~345 KB). Tiada perubahan pemampatan diperlukan.
 - PEPIJAT dibetulkan (190): RLS `event_extra_info` hanya `can_edit_usrah()/can_edit_program()`, tetapi storage + `usrah_events` juga benarkan admin kawasan usrah -> poster tambahan terupload tetapi simpan baris gagal. Kini `can_edit_event_id(event_id)`.
+
+# Pakej Android baharu — app baharu di akaun Play organisasi (2026-12-06, tiada migration)
+- App lama `com.sakuradigital.mysafoff` (dipindah ke akaun Play i-MAN) kekal dikenakan syarat ujian tertutup 12 penguji / 14 hari kerana asalnya dicipta di akaun peribadi (dahsyat: sokongan tidak boleh mengetepikan). App BAHARU yang dicipta terus di akaun organisasi TIDAK dikenakan syarat itu (disahkan pada dashboard + tab Production app ujian).
+- Keputusan: `android.package` ditukar kepada **`com.iraudhah.iman.mysaff`** (kekal selama-lamanya selepas diterbitkan). `ios.bundleIdentifier` SENGAJA belum ditukar (akaun Apple organisasi GFNFSNVURT belum lulus; putuskan kemudian, cadangan guna ID yang sama).
+- `lib/google-maps.ts` `ANDROID_PACKAGE` ditukar sama. Header REST Places menghantar package + SHA-1 debug (`5E8F...`) — kunci Maps Android MESTI ada baris `com.iraudhah.iman.mysaff` + SHA-1 debug (untuk REST) DAN + SHA-1 app signing Play baharu (untuk Maps SDK asli). Baris lama dikekalkan.
+- `google-services.json` MASIH untuk pakej lama — WAJIB diganti dengan fail Firebase app Android baharu SEBELUM build, jika tidak Gradle gagal ("No matching client found").
+- Folder `android/` (tidak dijejak git) perlu dijana semula; tetapan tandatangan keystore muat naik (SHA-1 `1D:BF:4A:12...`) mesti disambung semula selepas prebuild. Versi 1.3.35, versionCode 43.

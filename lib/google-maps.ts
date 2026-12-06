@@ -26,7 +26,7 @@ export const googleMapsWebConfigured =
  * keystore yang menandatangani APK (kini `debug.keystore`) — kemas kini jika
  * bertukar ke keystore release.
  */
-const ANDROID_PACKAGE = 'com.sakuradigital.mysafoff';
+const ANDROID_PACKAGE = 'com.iraudhah.iman.mysaff';
 const ANDROID_CERT_SHA1 = '5E8F16062EA3CD2C4A0D547876BAA6F38CABF625';
 const GOOGLE_MAPS_ANDROID_API_KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_API_KEY ?? '';
 

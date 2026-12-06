@@ -17,7 +17,7 @@
       }
     },
     "android": {
-      "package": "com.sakuradigital.mysafoff",
+      "package": "com.iraudhah.iman.mysaff",
       "versionCode": 43,
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",

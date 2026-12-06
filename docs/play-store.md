@@ -1,6 +1,6 @@
 # MySAFF — Persediaan Google Play
 
-Pakej: `com.sakuradigital.mysafoff` · versi semasa 1.3.20 (kod 26). Play menolak `versionCode` yang pernah digunakan, jadi kod MESTI naik setiap muat naik.
+Pakej Android: `com.iraudhah.iman.mysaff` (sejak 2026-12-06; dahulu `com.sakuradigital.mysafoff`, lihat AGENTS.md) · versi semasa 1.3.20 (kod 26). Play menolak `versionCode` yang pernah digunakan, jadi kod MESTI naik setiap muat naik.
 
 ## Fail yang perlu
 - **AAB** (bukan APK): `eas build -p android --profile play` (cloud EAS, kunci muat naik diurus EAS), atau di PC: `cd android; .\gradlew bundleRelease` -> `app\build\outputs\bundle\release\app-release.aab`. Gradle lokal mesti ditandatangani dengan keystore muat naik sendiri, BUKAN debug keystore.
