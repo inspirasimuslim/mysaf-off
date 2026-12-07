@@ -76,6 +76,7 @@ function RootStack() {
         <Stack.Screen name="(auth)" />
         <Stack.Screen name="(app)" />
         <Stack.Screen name="dasar-privasi" />
+        <Stack.Screen name="piawai-keselamatan-kanak" />
         <Stack.Screen name="padam-akaun" />
       </Stack>
     </>
