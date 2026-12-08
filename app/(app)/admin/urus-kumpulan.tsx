@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -7,6 +8,7 @@ import { ScreenHeader } from '@/components/screen-header';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FormModal } from '@/components/ui/form-modal';
+import { IconAction } from '@/components/ui/icon-action';
 import { IconButton } from '@/components/ui/icon-button';
 import { LoadingScreen } from '@/components/ui/loading-screen';
 import { Screen } from '@/components/ui/screen';
@@ -18,6 +20,7 @@ import { fetchMembersForPicker } from '@/lib/members';
 import { useGoBack } from '@/lib/navigation';
 import { addSekolah, fetchSekolahList, fetchSlots, removeSekolah, type PerkaderanSekolah, type PerkaderanSlot } from '@/lib/perkaderan';
 import { namaPendek } from '@/lib/perkaderan-pantauan';
+import { useColors } from '@/lib/theme';
 import { useIsDesktop } from '@/lib/use-desktop';
 import type { MemberPickerRow } from '@/types/database';
 
@@ -31,7 +34,8 @@ const TINGKATAN_WARNA: Record<string, string> = {
   'Tingkatan 5': 'rgba(16, 185, 129, 0.16)',
 };
 
-const naqibIds = (g: PerkaderanSlot): string[] => [g.naqib_id, g.partner_id, ...(g.tambahan_ids ?? [])].filter((x): x is string => Boolean(x));
+/** Dua perkataan pertama nama pendek: "Muhammad Alif Fahmi" -> "Muhammad Alif". */
+const namaTile = (n: string): string => namaPendek(n).split(/\s+/).slice(0, 2).join(' ');
 const naqibNames = (g: PerkaderanSlot): string[] =>
   [g.naqib_nama, g.partner_nama, ...(g.tambahan_nama ? g.tambahan_nama.split(' & ') : [])].filter((n): n is string => Boolean(n));
 
@@ -44,6 +48,7 @@ export default function UrusKumpulanScreen() {
   const goBack = useGoBack();
   const { loading: accessLoading, canEdit } = usePerkaderanAccess();
   const desktop = useIsDesktop();
+  const colors = useColors();
 
   const [sekolahList, setSekolahList] = useState<PerkaderanSekolah[]>([]);
   const [groups, setGroups] = useState<Group[]>([]);
@@ -191,30 +196,24 @@ export default function UrusKumpulanScreen() {
     }))
     .filter((s) => s.rows.length > 0);
 
+  // Tile padat: K1 + bilangan mad'u + pensel pada baris pertama; nama naqib (dua perkataan pertama) di bawah.
   const tile = (g: Group) => (
     <Pressable
       key={g.group_id}
       accessibilityRole="button"
-      accessibilityLabel={'Butiran kumpulan ' + g.sekolah + ' ' + g.tingkatan + ' kumpulan ' + g.no_kumpulan}
+      accessibilityLabel={'Butiran ' + g.sekolah + ' T' + g.tingkatan.replace('Tingkatan ', '') + ' K' + g.no_kumpulan}
       onPress={() => openDetail(g)}
-      style={{ backgroundColor: TINGKATAN_WARNA[g.tingkatan], ...(desktop ? { width: 240 } : { flexBasis: '48%', flexGrow: 1 }) }}
-      className="gap-2 rounded-card border border-line bg-surface p-3 active:opacity-80">
-      <View className="flex-row items-start justify-between gap-2">
-        <View className="flex-1">
-          <Text className="text-base font-bold text-ink">
-            T{g.tingkatan.replace('Tingkatan ', '')} · K{g.no_kumpulan}
-          </Text>
-          <Text className="text-xs text-ink-muted">{g.madu} mad’u</Text>
-        </View>
-        <IconButton icon="create-outline" accessibilityLabel={'Edit kumpulan ' + g.tingkatan + ' kumpulan ' + g.no_kumpulan} onPress={() => openEdit(g)} />
+      style={{ backgroundColor: TINGKATAN_WARNA[g.tingkatan], ...(desktop ? { width: 150 } : { width: '31.5%' }) }}
+      className="gap-0.5 rounded-field border border-line px-2 py-1.5 active:opacity-80">
+      <View className="flex-row items-center gap-1">
+        <Text className="text-sm font-bold text-ink">K{g.no_kumpulan}</Text>
+        <Ionicons name="people-outline" size={12} color={colors.inkMuted} />
+        <Text className="flex-1 text-xs text-ink-muted">{g.madu}</Text>
+        <IconAction icon="create-outline" size={16} accessibilityLabel={'Edit K' + g.no_kumpulan + ' T' + g.tingkatan.replace('Tingkatan ', '')} onPress={() => openEdit(g)} />
       </View>
-      <View>
-        {naqibNames(g).map((n, k) => (
-          <Text key={k} className="text-xs text-ink" numberOfLines={1}>
-            {namaPendek(n)}
-          </Text>
-        ))}
-      </View>
+      <Text className="text-[11px] leading-[14px] text-ink" numberOfLines={2}>
+        {naqibNames(g).map(namaTile).join(', ')}
+      </Text>
     </Pressable>
   );
 
@@ -223,26 +222,36 @@ export default function UrusKumpulanScreen() {
       <Screen padTop={false} wide>
         <ScreenHeader eyebrow="Panel Admin" title="Urus Kumpulan" subtitle={groups.length + ' kumpulan'} onBackPress={goBack} />
 
-        <View className="gap-4 px-gutter pt-6">
+        <View className="gap-3 px-gutter pt-4">
           {banner ? <ToastBanner tone={banner.tone} message={banner.message} /> : null}
 
-          <Button label="+ Tambah Kumpulan" onPress={openNew} />
+          <Button label="+ Tambah Kumpulan" size="sm" onPress={openNew} />
 
           {bySekolah.length === 0 ? (
-            <EmptyState icon="school-outline" title="Tiada kumpulan lagi" description="Tekan Tambah Kumpulan untuk memilih sekolah, melantik naqib/naqibah dan mengisi nama mad'u." />
+            <EmptyState icon="school-outline" title="Tiada kumpulan lagi" description="Tekan Tambah Kumpulan untuk memilih sekolah, melantik naqib dan mengisi nama mad'u." />
           ) : (
-            bySekolah.map((s) => (
-              <View key={s.nama} className="gap-2">
-                <Text className="text-sm font-semibold text-ink">
-                  {s.nama} · {s.rows.length} kumpulan
-                </Text>
-                <View className="flex-row flex-wrap gap-2">{s.rows.map((g) => tile(g))}</View>
-              </View>
-            ))
+            bySekolah.map((s) => {
+              const tingkatanList = [...new Set(s.rows.map((g) => g.tingkatan))].sort();
+              return (
+                <View key={s.nama} className="gap-1.5">
+                  <View className="flex-row items-baseline gap-2">
+                    <Text className="text-sm font-bold text-ink">{s.nama}</Text>
+                    <Text className="text-xs text-ink-faint">{s.rows.length}</Text>
+                  </View>
+                  {tingkatanList.map((t) => (
+                    <View key={t} className="flex-row items-start gap-2">
+                      <Text className="w-6 pt-1.5 text-xs font-bold text-ink-muted">T{t.replace('Tingkatan ', '')}</Text>
+                      <View className="flex-1 flex-row flex-wrap gap-1.5">{s.rows.filter((g) => g.tingkatan === t).map((g) => tile(g))}</View>
+                    </View>
+                  ))}
+                </View>
+              );
+            })
           )}
 
-          <Button label="Urus Senarai Sekolah" variant="secondary" onPress={() => setManagingSekolah(true)} />
-          <Text className="text-xs text-ink-faint">Ketik tile untuk melihat butiran kumpulan. Ketik ikon pensel untuk mengedit naqib atau menambah mad’u.</Text>
+          <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setManagingSekolah(true)} className="self-start py-1 active:opacity-60">
+            <Text className="text-xs font-semibold text-primary">Urus senarai sekolah</Text>
+          </Pressable>
         </View>
       </Screen>
 

@@ -1023,3 +1023,15 @@ Rujukan: `app/(app)/admin/urus-kumpulan.tsx` (dulu `naqib-assignments.tsx`, DINA
 - **Butiran kumpulan**: seksyen "Maklumat Kumpulan" (sekolah, tingkatan, kumpulan, bilangan mad'u, semua naqib dengan peranan) + butang **Edit Kumpulan** (admin LP; hanya untuk kumpulan
   aktif yang ada tingkatan + nombor). Pemilih "Partner Naqib (cadangan)" yang berasingan DIBUANG — diganti borang edit. Eyebrow = "Urus Kumpulan" untuk admin, "Panel Naqib" untuk naqib.
 - Diuji pada produksi dalam transaksi di-rollback (cipta kumpulan 3 naqib + 2 mad'u, edit tukar naqib kedua/buang tambahan: id kumpulan kekal sama). Perlu build/deploy klien baharu.
+
+## Susulan: Urus Kumpulan dipadatkan (2026-12-08, tiada migration)
+
+Rujukan: `app/(app)/admin/urus-kumpulan.tsx`, `components/perkaderan-group-form.tsx`, `app/(app)/admin/perkaderan-group-detail.tsx`, `components/ui/icon-action.tsx` (BAHARU).
+- Singkatan: Tingkatan 4 -> **T4**, Kumpulan 1 -> **K1** (paparan sahaja; nilai pangkalan data kekal "Tingkatan 4"/nombor). Perkataan "Sekolah" dibuang — nama sekolah terus.
+- Skrin senarai: tajuk sekolah + bilangan, baris "T4"/"T5" dengan tile kecil (3 sebaris telefon, lebar 150 di desktop): K1 + ikon mad'u + bilangan + pensel, nama naqib (dua perkataan pertama) di bawah.
+  Nota kaki dibuang; "Urus senarai sekolah" jadi pautan kecil.
+- Borang: Sekolah + Tingkatan (T3-T5) + Kumpulan (K1-K10) SATU baris; pemilih naqib dan mad'u guna prop baharu `compact` (`MemberPickerField`, `TextField`: h-10, teks kecil, tanpa label di atas);
+  "+ Naqib" ialah pautan teks; butang simpan saiz kecil.
+- Butiran kumpulan: tajuk "SMKA FALAHIAH T4 K1"; kad maklumat satu baris + pensel edit + senarai naqib dengan peranan; mad'u dalam SATU bekas bergaris (nombor, nama satu baris, T/kelas/telefon kecil di bawah,
+  ikon sunting/buang tanpa bingkai); "+ Tambah" ialah pautan teks; senarai tidak aktif serupa. Logik simpan/buang/padam tidak berubah.
+- `IconAction` = ikon tindakan tanpa bingkai dengan `hitSlop` 10 (kawasan sentuh tetap selesa walaupun ikon 16-18px). Perlu build/deploy klien baharu.

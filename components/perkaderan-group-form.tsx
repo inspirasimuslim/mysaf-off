@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { FormModal } from '@/components/ui/form-modal';
@@ -9,9 +9,12 @@ import { PickerField } from '@/components/ui/picker-field';
 import { TextField } from '@/components/ui/text-field';
 import { toMalayErrorVerbose } from '@/lib/errors';
 import { addMadUBulk, assignSlot, type PerkaderanSekolah } from '@/lib/perkaderan';
+import { namaPendek } from '@/lib/perkaderan-pantauan';
 import { TINGKATAN_OPTIONS, type MemberPickerRow } from '@/types/database';
 
-const NO_OPTIONS = Array.from({ length: 10 }, (_, i) => ({ value: String(i + 1), label: 'Kumpulan ' + (i + 1) }));
+const NO_OPTIONS = Array.from({ length: 10 }, (_, i) => ({ value: String(i + 1), label: 'K' + (i + 1) }));
+/** 'Tingkatan 4' -> 'T4' (nilai kekal 'Tingkatan 4' untuk pangkalan data). */
+const TINGKATAN_PENDEK = TINGKATAN_OPTIONS.map((o) => ({ value: o.value, label: o.value.replace('Tingkatan ', 'T') }));
 
 const sekolahRank = (nama: string) => (nama.includes('FALAHIAH') ? 0 : nama.includes('NAIM') ? 1 : 2);
 
@@ -89,7 +92,7 @@ export function GroupFormModal({ visible, mode, initial, sekolahList, takenSlots
     () =>
       NO_OPTIONS.map((o) => {
         const ada = takenSlots.find((x) => x.sekolah === sekolah && x.tingkatan === tingkatan && String(x.no) === o.value);
-        return ada ? { ...o, label: o.label + ' — ' + ada.naqib } : o;
+        return ada ? { ...o, label: o.label + ' — ' + namaPendek(ada.naqib) } : o;
       }),
     [takenSlots, sekolah, tingkatan],
   );
@@ -123,7 +126,7 @@ export function GroupFormModal({ visible, mode, initial, sekolahList, takenSlots
       return;
     }
 
-    const label = sekolah + ', ' + tingkatan + ', Kumpulan ' + noKump;
+    const label = sekolah + ' T' + tingkatan.replace('Tingkatan ', '') + ' K' + noKump;
     const names = madUText.split('\n').map((n) => n.replace(/^\s*\d+[.)]\s*/, '').trim()).filter(Boolean);
     let ditambah = 0;
     if (names.length > 0) {
@@ -156,57 +159,65 @@ export function GroupFormModal({ visible, mode, initial, sekolahList, takenSlots
     <FormModal
       visible={visible}
       title={editing ? 'Edit Kumpulan' : 'Tambah Kumpulan'}
-      description={
-        editing
-          ? "Tukar naqib/naqibah atau tambah mad'u. Untuk sunting atau buang mad'u sedia ada, buka butiran kumpulan."
-          : "Pilih sekolah, lantik naqib/naqibah dan isi nama mad'u."
-      }
+      description={editing ? "Tukar naqib atau tambah mad'u. Sunting atau buang mad'u sedia ada dalam butiran kumpulan." : undefined}
       dismissable={!busy}
       onClose={onClose}
       footer={
         <Button
-          label={editing ? 'Simpan Perubahan' : 'Simpan Kumpulan'}
+          label={editing ? 'Simpan' : 'Simpan Kumpulan'}
+          size="sm"
           loading={busy}
           disabled={busy || !sekolah || !naqibId || slotTaken}
           onPress={() => void submit()}
         />
       }>
-      <PickerField
-        label="Sekolah"
-        value={sekolah}
-        options={sortSekolah(sekolahList).map((x) => ({ value: x.nama, label: x.nama }))}
-        onChange={setSekolah}
-        clearable={false}
-        disabled={busy || editing}
-      />
-      <View className="flex-row gap-3">
+      {/* Sekolah (nama terus), tingkatan dan kumpulan dalam satu baris. */}
+      <View className="flex-row gap-2">
         <View className="flex-1">
-          <PickerField label="Tingkatan" value={tingkatan} options={TINGKATAN_OPTIONS} onChange={setTingkatan} clearable={false} disabled={busy || editing} />
+          <PickerField
+            compact
+            label="Sekolah"
+            value={sekolah}
+            options={sortSekolah(sekolahList).map((x) => ({ value: x.nama, label: x.nama }))}
+            onChange={setSekolah}
+            clearable={false}
+            disabled={busy || editing}
+          />
         </View>
-        <View className="flex-1">
-          <PickerField label="Kumpulan" value={noKump} options={noOptions} onChange={setNoKump} clearable={false} disabled={busy || editing} />
+        <View style={{ width: 68 }}>
+          <PickerField compact label="Tingkatan" value={tingkatan} options={TINGKATAN_PENDEK} onChange={setTingkatan} clearable={false} disabled={busy || editing} />
+        </View>
+        <View style={{ width: 76 }}>
+          <PickerField compact label="Kumpulan" value={noKump} options={noOptions} onChange={setNoKump} clearable={false} disabled={busy || editing} />
         </View>
       </View>
       {slotTaken ? (
-        <Notice tone="negative" message={'Kumpulan ini sudah wujud (' + taken?.naqib + '). Tekan butang edit pada tile kumpulan itu untuk mengubahnya, atau pilih nombor kumpulan lain.'} />
+        <Notice tone="negative" message={'K' + noKump + ' sudah ada (' + namaPendek(taken?.naqib ?? '') + '). Edit pada tile kumpulan itu, atau pilih nombor lain.'} />
       ) : null}
-      <MemberPickerField label="Naqib/Naqibah 1" value={naqibId} candidates={candidates} onChange={setNaqibId} placeholder="Pilih naqib" disabled={busy} />
-      {naqibCount >= 2 ? (
-        <MemberPickerField label="Naqib/Naqibah 2" value={partnerId} candidates={candidates} onChange={setPartnerId} placeholder="Pilih naqib" disabled={busy} />
-      ) : null}
-      {naqibCount >= 3 ? (
-        <MemberPickerField label="Naqib/Naqibah 3" value={naqib3Id} candidates={candidates} onChange={setNaqib3Id} placeholder="Pilih naqib" disabled={busy} />
-      ) : null}
-      {naqibCount >= 4 ? (
-        <MemberPickerField label="Naqib/Naqibah 4" value={naqib4Id} candidates={candidates} onChange={setNaqib4Id} placeholder="Pilih naqib" disabled={busy} />
-      ) : null}
-      {naqibCount < 4 ? <Button label="+ Tambah Naqib" variant="secondary" disabled={busy} onPress={() => setNaqibCount((n) => Math.min(4, n + 1))} /> : null}
+      <View className="gap-2">
+        <MemberPickerField compact label="Naqib/Naqibah 1" value={naqibId} candidates={candidates} onChange={setNaqibId} placeholder="Naqib/Naqibah 1" disabled={busy} />
+        {naqibCount >= 2 ? (
+          <MemberPickerField compact label="Naqib/Naqibah 2" value={partnerId} candidates={candidates} onChange={setPartnerId} placeholder="Naqib/Naqibah 2" disabled={busy} />
+        ) : null}
+        {naqibCount >= 3 ? (
+          <MemberPickerField compact label="Naqib/Naqibah 3" value={naqib3Id} candidates={candidates} onChange={setNaqib3Id} placeholder="Naqib/Naqibah 3" disabled={busy} />
+        ) : null}
+        {naqibCount >= 4 ? (
+          <MemberPickerField compact label="Naqib/Naqibah 4" value={naqib4Id} candidates={candidates} onChange={setNaqib4Id} placeholder="Naqib/Naqibah 4" disabled={busy} />
+        ) : null}
+        {naqibCount < 4 ? (
+          <Pressable accessibilityRole="button" disabled={busy} hitSlop={8} onPress={() => setNaqibCount((n) => Math.min(4, n + 1))} className="self-start active:opacity-60">
+            <Text className="text-sm font-semibold text-primary">+ Naqib</Text>
+          </Pressable>
+        ) : null}
+      </View>
       <TextField
-        label={editing ? "Tambah Mad'u (satu nama setiap baris)" : "Nama Mad'u (satu nama setiap baris)"}
+        compact
+        label={editing ? "Tambah mad'u (satu nama setiap baris)" : "Mad'u (satu nama setiap baris)"}
         value={madUText}
         onChangeText={setMadUText}
         multiline
-        numberOfLines={5}
+        numberOfLines={4}
         autoCapitalize="words"
         editable={!busy}
       />

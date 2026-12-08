@@ -19,6 +19,8 @@ type Props = {
   placeholder?: string;
   disabled?: boolean;
   error?: string | null;
+  /** Pemicu rendah tanpa label di atas (label kekal sebagai tajuk helaian dan label akses) — untuk borang padat. */
+  compact?: boolean;
 };
 
 /**
@@ -35,6 +37,7 @@ export function MemberPickerField({
   placeholder = 'Cari & pilih ahli',
   disabled = false,
   error = null,
+  compact = false,
 }: Props) {
   const colors = useColors();
   const [open, setOpen] = useState(false);
@@ -68,7 +71,7 @@ export function MemberPickerField({
 
   return (
     <View className="gap-2">
-      <Text className="text-sm font-medium text-ink-muted">{label}</Text>
+      {compact ? null : <Text className="text-sm font-medium text-ink-muted">{label}</Text>}
 
       <Pressable
         accessibilityRole="button"
@@ -76,10 +79,10 @@ export function MemberPickerField({
         accessibilityState={{ disabled, expanded: open }}
         disabled={disabled}
         onPress={() => setOpen(true)}
-        className={`h-14 flex-row items-center rounded-field border bg-surface px-4 ${borderClass} ${
+        className={`${compact ? 'h-10 px-3' : 'h-14 px-4'} flex-row items-center rounded-field border bg-surface ${borderClass} ${
           disabled ? 'opacity-50' : 'active:opacity-70'
         }`}>
-        <Text className={`flex-1 text-base ${selected ? 'text-ink' : 'text-ink-faint'}`} numberOfLines={1}>
+        <Text className={`flex-1 ${compact ? 'text-sm' : 'text-base'} ${selected ? 'text-ink' : 'text-ink-faint'}`} numberOfLines={1}>
           {selected ? selected.full_name + (selected.generasi ? ' (' + generationLabel(selected.generasi) + ')' : '') : placeholder}
         </Text>
         <Ionicons name="chevron-down" size={18} color={colors.inkMuted} />

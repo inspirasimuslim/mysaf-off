@@ -21,6 +21,8 @@ type Props = Omit<TextInputProps, 'style' | 'className'> & {
    * `lib/keyboard-aware.tsx`.
    */
   topAnchored?: boolean;
+  /** Kotak lebih rendah dan tulisan lebih kecil — untuk borang padat. */
+  compact?: boolean;
 };
 
 export function TextField({
@@ -29,6 +31,7 @@ export function TextField({
   secure = false,
   inputRef,
   topAnchored = false,
+  compact = false,
   onFocus,
   onBlur,
   onContentSizeChange,
@@ -58,8 +61,12 @@ export function TextField({
      ditaip ke dalam kotak setinggi satu baris yang menyembunyikan apa yang
      sudah ditulis. */
   const boxClass = rest.multiline
-    ? 'min-h-[140px] flex-row items-start rounded-field border px-4 py-3'
-    : 'h-14 flex-row items-center rounded-field border px-4';
+    ? compact
+      ? 'min-h-[96px] flex-row items-start rounded-field border px-3 py-2'
+      : 'min-h-[140px] flex-row items-start rounded-field border px-4 py-3'
+    : compact
+      ? 'h-10 flex-row items-center rounded-field border px-3'
+      : 'h-14 flex-row items-center rounded-field border px-4';
 
   return (
     <View ref={containerRef} className="gap-2">
@@ -68,7 +75,7 @@ export function TextField({
       <View className={`${boxClass} ${surfaceClass} ${borderClass}`}>
         <TextInput
           ref={inputRef}
-          className={`flex-1 text-base ${readOnly ? 'text-ink-muted' : 'text-ink'}`}
+          className={`flex-1 ${compact ? 'text-sm' : 'text-base'} ${readOnly ? 'text-ink-muted' : 'text-ink'}`}
           placeholderTextColor={colors.inkFaint}
           secureTextEntry={secure && hidden}
           textAlignVertical={rest.multiline ? 'top' : undefined}

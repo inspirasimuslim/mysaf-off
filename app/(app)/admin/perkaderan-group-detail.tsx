@@ -9,6 +9,7 @@ import { Card } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FormModal } from '@/components/ui/form-modal';
+import { IconAction } from '@/components/ui/icon-action';
 import { IconButton } from '@/components/ui/icon-button';
 import { LoadingScreen } from '@/components/ui/loading-screen';
 import { Notice } from '@/components/ui/notice';
@@ -364,108 +365,108 @@ export default function PerkaderanGroupDetailScreen() {
     );
   }
 
+  /** "SMKA FALAHIAH T4 K1" — nama sekolah terus, tingkatan/kumpulan dipendekkan. */
+  const ringkasanKumpulan =
+    group.tingkatan && group.no_kumpulan
+      ? group.sekolah + ' T' + group.tingkatan.replace('Tingkatan ', '') + ' K' + group.no_kumpulan
+      : group.group_name;
+
   return (
     <>
       <Screen padTop={false}>
-        <ScreenHeader eyebrow={canPurge ? 'Urus Kumpulan' : 'Panel Naqib'} title={group.group_name} subtitle={group.sekolah} onBackPress={goBack} />
+        <ScreenHeader eyebrow={canPurge ? 'Urus Kumpulan' : 'Panel Naqib'} title={ringkasanKumpulan} onBackPress={goBack} />
 
         <View className="gap-6 px-gutter pt-6">
           {banner ? <ToastBanner tone={banner.tone} message={banner.message} /> : null}
 
-          {/* --- Maklumat kumpulan ------------------------------------------- */}
-          <View>
-            <SectionTitle title="Maklumat Kumpulan" />
-            <Card>
-              <View className="gap-3">
-                <Line label="Sekolah" value={group.sekolah} />
-                <Line label="Tingkatan" value={group.tingkatan ?? '—'} />
-                <Line label="Kumpulan" value={group.no_kumpulan ? 'Kumpulan ' + group.no_kumpulan : '—'} />
-                <Line label="Bilangan mad'u" value={String(madU.length)} />
-                <View className="gap-1 border-t border-line pt-3">
-                  <Text className="text-sm text-ink-muted">Naqib/Naqibah</Text>
-                  {naqibGroupIds(group).map((n) => (
-                    <View key={n.id + n.peranan} className="flex-row items-baseline justify-between gap-3">
-                      <Text className="flex-1 text-base font-semibold text-ink">{partnerName(n.id) ?? 'Ahli'}</Text>
-                      <Text className="text-xs text-ink-muted">{n.peranan}</Text>
-                    </View>
-                  ))}
+          {/* --- Maklumat kumpulan (padat) ----------------------------------- */}
+          {/* Edit menyimpan melalui kunci (sekolah, tingkatan, nombor): hanya untuk kumpulan aktif yang ada kunci penuh,
+              supaya tidak tertimpa kumpulan lain yang memegang kunci yang sama. */}
+          <Card className="gap-2 p-3">
+            <View className="flex-row items-center gap-2">
+              <Text className="flex-1 text-sm font-bold text-ink" numberOfLines={1}>
+                {ringkasanKumpulan}
+              </Text>
+              <Text className="text-xs text-ink-muted">{madU.length} mad&apos;u</Text>
+              {canPurge && group.is_active && group.tingkatan && group.no_kumpulan ? (
+                <IconAction icon="create-outline" accessibilityLabel="Edit kumpulan" onPress={() => setEditingGroup(true)} />
+              ) : null}
+            </View>
+            <View className="gap-0.5 border-t border-line pt-2">
+              {naqibGroupIds(group).map((n) => (
+                <View key={n.id + n.peranan} className="flex-row items-baseline gap-2">
+                  <Text className="flex-1 text-sm text-ink" numberOfLines={1}>
+                    {partnerName(n.id) ?? 'Ahli'}
+                  </Text>
+                  <Text className="text-[11px] text-ink-muted">{n.peranan}</Text>
                 </View>
-                {/* Edit menyimpan melalui kunci (sekolah, tingkatan, nombor): hanya untuk kumpulan aktif yang ada kunci penuh,
-                    supaya tidak tertimpa kumpulan lain yang memegang kunci yang sama. */}
-                {canPurge && group.is_active && group.tingkatan && group.no_kumpulan ? (
-                  <Button label="Edit Kumpulan" variant="secondary" onPress={() => setEditingGroup(true)} />
-                ) : null}
-              </View>
-            </Card>
-          </View>
+              ))}
+            </View>
+          </Card>
 
-          {/* --- Mad'u ------------------------------------------------------- */}
-          <View>
-            <SectionTitle
-              title={"Mad'u (" + madU.length + ')'}
-              caption="Ahli usrah dalam kumpulan ini, ditetapkan oleh Lajnah Perkaderan. Mad'u yang dibuang dipadam kekal automatik selepas 6 bulan."
-            />
-
-            {canPurge ? (
-              <View className="pb-3">
-                <Button label="+ Tambah Mad'u" variant="secondary" onPress={openAddMadU} />
-              </View>
-            ) : null}
+          {/* --- Mad'u (padat: satu bekas, satu baris setiap mad'u) ---------- */}
+          <View className="gap-2">
+            <View className="flex-row items-center justify-between">
+              <Text className="text-sm font-bold text-ink">Mad&apos;u ({madU.length})</Text>
+              {canPurge ? (
+                <Pressable accessibilityRole="button" hitSlop={8} onPress={openAddMadU} className="active:opacity-60">
+                  <Text className="text-sm font-semibold text-primary">+ Tambah</Text>
+                </Pressable>
+              ) : null}
+            </View>
 
             {madU.length === 0 ? (
-              <EmptyState icon="people-outline" title="Belum ada mad'u" description={canPurge ? "Tambah mad'u pertama kumpulan ini." : "Lajnah Perkaderan akan menetapkan mad'u kumpulan ini."} />
+              <Text className="rounded-field border border-line bg-surface px-3 py-3 text-sm text-ink-muted">
+                {canPurge ? "Belum ada mad'u. Tekan + Tambah." : "Lajnah Perkaderan akan menetapkan mad'u kumpulan ini."}
+              </Text>
             ) : (
-              <View className="gap-2">
-                {madU.map((mu) => (
-                  <View key={mu.id} className="flex-row items-center gap-3 rounded-card border border-line bg-surface p-card">
-                    <View className="flex-1">
-                      <Text className="text-base font-semibold text-ink">{mu.nama}</Text>
-                      {mu.tingkatan || mu.kelas ? (
-                        <Text className="mt-0.5 text-sm text-ink-muted">{[mu.tingkatan, mu.kelas].filter(Boolean).join(' · ')}</Text>
+              <View className="overflow-hidden rounded-field border border-line bg-surface">
+                {madU.map((mu, i) => {
+                  const kecil = [mu.tingkatan ? 'T' + mu.tingkatan.replace('Tingkatan ', '') : null, mu.kelas, mu.no_tel].filter(Boolean).join(' · ');
+                  return (
+                    <View key={mu.id} className={'flex-row items-center gap-2 px-3 py-1.5 ' + (i > 0 ? 'border-t border-line' : '')}>
+                      <Text className="w-5 text-xs text-ink-faint">{i + 1}</Text>
+                      <View className="flex-1">
+                        <Text className="text-sm text-ink" numberOfLines={1}>
+                          {mu.nama}
+                        </Text>
+                        {kecil ? (
+                          <Text className="text-[11px] text-ink-muted" numberOfLines={1}>
+                            {kecil}
+                          </Text>
+                        ) : null}
+                      </View>
+                      {canPurge ? <IconAction icon="create-outline" size={16} accessibilityLabel={'Sunting ' + mu.nama} onPress={() => openEditMadU(mu)} /> : null}
+                      {canPurge ? (
+                        <IconAction icon="person-remove-outline" size={16} tone="danger" accessibilityLabel={'Buang ' + mu.nama} onPress={() => setPendingRemoveMadU(mu)} />
                       ) : null}
-                      {mu.no_tel ? <Text className="mt-0.5 text-sm text-ink-muted">{mu.no_tel}</Text> : null}
                     </View>
-                    {canPurge ? (
-                      <IconButton icon="create-outline" accessibilityLabel={'Sunting ' + mu.nama} onPress={() => openEditMadU(mu)} />
-                    ) : null}
-                    {canPurge ? (
-                      <IconButton
-                        icon="person-remove-outline"
-                        tone="danger"
-                        accessibilityLabel={'Buang ' + mu.nama}
-                        onPress={() => setPendingRemoveMadU(mu)}
-                      />
-                    ) : null}
-                  </View>
-                ))}
+                  );
+                })}
               </View>
             )}
+            <Text className="text-[11px] text-ink-faint">Mad&apos;u yang dibuang dipadam kekal automatik selepas 6 bulan.</Text>
           </View>
 
           {canPurge && madUInactive.length > 0 ? (
-            <View>
-              <SectionTitle
-                title={"Tidak aktif (" + madUInactive.length + ')'}
-                caption="Dipadam kekal automatik 6 bulan selepas dinyahaktifkan. Anda boleh memadamnya serta-merta."
-              />
-              <View className="gap-2">
-                {madUInactive.map((mu) => (
-                  <View key={mu.id} className="flex-row items-center gap-3 rounded-card border border-line bg-surface p-card">
+            <View className="gap-2">
+              <Text className="text-sm font-bold text-ink">Tidak aktif ({madUInactive.length})</Text>
+              <View className="overflow-hidden rounded-field border border-line bg-surface">
+                {madUInactive.map((mu, i) => (
+                  <View key={mu.id} className={'flex-row items-center gap-2 px-3 py-1.5 ' + (i > 0 ? 'border-t border-line' : '')}>
                     <View className="flex-1">
-                      <Text className="text-base font-semibold text-ink">{mu.nama}</Text>
-                      <Text className="mt-0.5 text-sm text-ink-muted">
+                      <Text className="text-sm text-ink" numberOfLines={1}>
+                        {mu.nama}
+                      </Text>
+                      <Text className="text-[11px] text-ink-muted" numberOfLines={1}>
                         {mu.nyahaktif_at ? 'Dipadam automatik ' + purgeDateLabel(mu.nyahaktif_at) : 'Tidak aktif'}
                       </Text>
                     </View>
-                    <IconButton
-                      icon="trash-outline"
-                      tone="danger"
-                      accessibilityLabel={'Padam kekal ' + mu.nama}
-                      onPress={() => setPendingPurge(mu)}
-                    />
+                    <IconAction icon="trash-outline" size={16} tone="danger" accessibilityLabel={'Padam kekal ' + mu.nama} onPress={() => setPendingPurge(mu)} />
                   </View>
                 ))}
               </View>
+              <Text className="text-[11px] text-ink-faint">Dipadam kekal 6 bulan selepas dinyahaktifkan; boleh dipadam serta-merta.</Text>
             </View>
           ) : null}
 
@@ -637,14 +638,5 @@ export default function PerkaderanGroupDetailScreen() {
         onCancel={() => setConfirmingRemoveGroup(false)}
       />
     </>
-  );
-}
-
-function Line({ label, value }: { label: string; value: string }) {
-  return (
-    <View className="flex-row items-center justify-between gap-4">
-      <Text className="flex-1 text-sm text-ink-muted">{label}</Text>
-      <Text className="text-base font-semibold text-ink">{value}</Text>
-    </View>
   );
 }
