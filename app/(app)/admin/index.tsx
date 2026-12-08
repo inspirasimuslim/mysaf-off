@@ -478,8 +478,8 @@ export default function AdminHubScreen() {
         ) : null}
 
         {/*
-          Usrah Sekolah (Naqib/Naqibah) dimiliki oleh LAJNAH PERKADERAN.
-          "Naqib/Naqibah" (lantikan) perlukan can_edit; "Pantauan Usrah
+          Usrah Sekolah (Urus Kumpulan) dimiliki oleh LAJNAH PERKADERAN.
+          "Urus Kumpulan" (kumpulan, lantikan naqib, nama mad'u) perlukan can_edit; "Pantauan Usrah
           Sekolah" (semak semua kumpulan + eksport) cukup dengan can_view.
         */}
         {perkaderanAccess.canView ? (
@@ -491,9 +491,9 @@ export default function AdminHubScreen() {
             {perkaderanAccess.canEdit ? (
               <ActionRow
                 icon="ribbon-outline"
-                title="Naqib/Naqibah"
-                subtitle="Lantik naqib dan urus lantikan sedia ada"
-                onPress={() => router.push('/(app)/admin/naqib-assignments')}
+                title="Urus Kumpulan"
+                subtitle="Tambah kumpulan, pilih sekolah, lantik naqib dan isi nama mad'u"
+                onPress={() => router.push('/(app)/admin/urus-kumpulan')}
               />
             ) : null}
             <ActionRow

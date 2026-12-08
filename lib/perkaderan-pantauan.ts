@@ -71,7 +71,7 @@ export type PantauanBaris = {
 const CALON: Record<string, string> = { '5': 'I28', '4': 'I29', '3': 'I30' };
 
 /** "AHMAD BIN ALI" -> "Ahmad"; nama pendek cukup untuk tajuk lajur kumpulan. */
-function namaPendek(nama: string): string {
+export function namaPendek(nama: string): string {
   const depan = nama.split(/\s+(?:bin|binti|b\.|bt\.?)\s+/i)[0] ?? nama;
   return depan.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
 }

@@ -1008,3 +1008,18 @@ Rujukan: `20261208000194_naqib_dalam_kumpulan.sql`, `app/(app)/admin/statistik-p
   (nama + generasi, "- belum tukar kata laluan" jika berkenaan); helaian Mad'u memaparkan semua naqib kumpulan itu. Prestasi naqib = prestasi kumpulannya. Kualiti Data
   menyenaraikan naqib belum tukar kata laluan ikut kumpulan. Susunan antara dua naqib "tambahan" tidak dijamin (RPC tidak membawa nombor urutan).
 - Klien perlu build/deploy baharu untuk skrin Statistik Perkaderan dan Excel Result yang baharu; pembetulan DB sudah berkesan untuk APK lama.
+
+
+# Urus Kumpulan — Hub Admin > LP (2026-12-08, tiada migration)
+
+Rujukan: `app/(app)/admin/urus-kumpulan.tsx` (dulu `naqib-assignments.tsx`, DINAMAKAN SEMULA — rujukan lama dalam rekod di atas kepada `naqib-assignments`
+= skrin ini), `components/perkaderan-group-form.tsx`, `app/(app)/admin/perkaderan-group-detail.tsx`, `lib/perkaderan.ts` (`assignSlot` kini memulangkan id kumpulan).
+- Menu "Naqib/Naqibah" -> **"Urus Kumpulan"** (hanya admin LP can_edit). Satu skrin: **+ Tambah Kumpulan** (sekolah, tingkatan, nombor, sehingga 4 naqib, nama mad'u satu setiap baris),
+  kumpulan dipaparkan sebagai **tile** (T4 · K1, bilangan mad'u, nama pendek naqib; warna ikut tingkatan; 2 lajur telefon, lebar tetap di desktop), dikumpul ikut sekolah.
+  Ketik tile -> `perkaderan-group-detail` (butiran). Ikon pensel pada tile -> borang edit (modal). "Urus Senarai Sekolah" kekal di bahagian bawah skrin.
+- **Borang dikongsi** `GroupFormModal` (mod `new`/`edit`) digunakan oleh skrin Urus Kumpulan DAN butiran kumpulan. Mod edit mengunci sekolah/tingkatan/nombor (kunci kumpulan);
+  nama mad'u yang ditaip ditambah kepada senarai sedia ada (nama sama dilangkau). Mod baharu pada nombor yang sudah diambil DIHALANG (dulu senyap menimpa naqib kumpulan itu).
+  Naqib yang sama dipilih dua kali ditolak. Jika kumpulan berjaya disimpan tetapi nama mad'u gagal, mesej menyatakan jelas bahawa kumpulan sudah tersimpan.
+- **Butiran kumpulan**: seksyen "Maklumat Kumpulan" (sekolah, tingkatan, kumpulan, bilangan mad'u, semua naqib dengan peranan) + butang **Edit Kumpulan** (admin LP; hanya untuk kumpulan
+  aktif yang ada tingkatan + nombor). Pemilih "Partner Naqib (cadangan)" yang berasingan DIBUANG — diganti borang edit. Eyebrow = "Urus Kumpulan" untuk admin, "Panel Naqib" untuk naqib.
+- Diuji pada produksi dalam transaksi di-rollback (cipta kumpulan 3 naqib + 2 mad'u, edit tukar naqib kedua/buang tambahan: id kumpulan kekal sama). Perlu build/deploy klien baharu.

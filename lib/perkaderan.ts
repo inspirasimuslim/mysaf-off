@@ -25,7 +25,7 @@ import { supabase } from './supabase';
  */
 
 // =============================================================================
-// Lantikan Naqib (skrin admin/naqib-assignments.tsx)
+// Lantikan Naqib (skrin admin/urus-kumpulan.tsx)
 // =============================================================================
 
 export async function fetchActiveNaqibList(): Promise<NaqibAssignmentWithMember[]> {
@@ -566,8 +566,8 @@ export async function assignSlot(args: {
   naqibId: string;
   partnerId: string | null;
   tambahanIds?: string[];
-}): Promise<void> {
-  const { error } = await supabase.rpc('perkaderan_slot_assign', {
+}): Promise<string> {
+  const { data, error } = await supabase.rpc('perkaderan_slot_assign', {
     p_sekolah: args.sekolah,
     p_tingkatan: args.tingkatan,
     p_no: args.no,
@@ -576,6 +576,8 @@ export async function assignSlot(args: {
     p_tambahan: args.tambahanIds ?? [],
   });
   if (error) throw error;
+  // RPC memulangkan id kumpulan (dicipta atau dikemas kini).
+  return data as string;
 }
 
 /** Bilangan mad'u hadir bagi setiap sesi (satu pertanyaan) — untuk sejarah sesi naqib. */

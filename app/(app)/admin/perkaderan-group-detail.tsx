@@ -2,6 +2,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import { GroupFormModal, type GroupFormInitial, type GroupFormResult, type TakenSlot } from '@/components/perkaderan-group-form';
 import { ScreenHeader } from '@/components/screen-header';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -10,7 +11,6 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { FormModal } from '@/components/ui/form-modal';
 import { IconButton } from '@/components/ui/icon-button';
 import { LoadingScreen } from '@/components/ui/loading-screen';
-import { MemberPickerField } from '@/components/ui/member-picker-field';
 import { Notice } from '@/components/ui/notice';
 import { PickerField } from '@/components/ui/picker-field';
 import { Screen } from '@/components/ui/screen';
@@ -32,8 +32,9 @@ import {
   fetchMyMemberId,
   fetchSessions,
   padamMadUKekal,
+  fetchSekolahList,
   removeMadU,
-  updateGroupDefaultPartner,
+  type PerkaderanSekolah,
 } from '@/lib/perkaderan';
 import { usePermissions } from '@/lib/permissions';
 import { TINGKATAN_OPTIONS, type MemberPickerRow, type Option, type UsrahGroup, type UsrahMadU, type UsrahSession } from '@/types/database';
@@ -73,6 +74,7 @@ export default function PerkaderanGroupDetailScreen() {
   const [madUInactive, setMadUInactive] = useState<UsrahMadU[]>([]);
   const [sessions, setSessions] = useState<UsrahSession[]>([]);
   const [memberCandidates, setMemberCandidates] = useState<MemberPickerRow[]>([]);
+  const [sekolahList, setSekolahList] = useState<PerkaderanSekolah[]>([]);
   const [isOwner, setIsOwner] = useState(false);
   const [loading, setLoading] = useState(true);
   const [banner, setBanner] = useState<Banner>(null);
@@ -81,14 +83,16 @@ export default function PerkaderanGroupDetailScreen() {
     if (!id) return;
     setLoading(true);
     try {
-      const [groupRow, madURows, sessionRows, myMemberId, pickerRows] = await Promise.all([
+      const [groupRow, madURows, sessionRows, myMemberId, pickerRows, sekolahRows] = await Promise.all([
         fetchGroup(id),
         fetchMadU(id, true),
         fetchSessions(id),
         fetchMyMemberId(),
         fetchMembersForPicker(),
+        fetchSekolahList(),
       ]);
       setGroup(groupRow);
+      setSekolahList(sekolahRows);
       setMadU(madURows.filter((mu) => mu.is_active));
       setMadUInactive(madURows.filter((mu) => !mu.is_active));
       setSessions(sessionRows);
@@ -135,25 +139,36 @@ export default function PerkaderanGroupDetailScreen() {
     [memberCandidates],
   );
 
-  // --- Tukar Partner Naqib DEFAULT kumpulan -----------------------------------
-  const [partnerBusy, setPartnerBusy] = useState(false);
-
-  const changeDefaultPartner = useCallback(
-    async (nextPartnerId: string | null) => {
-      if (!group || partnerBusy) return;
-
-      setPartnerBusy(true);
-      try {
-        await updateGroupDefaultPartner(group.id, nextPartnerId);
-        setGroup({ ...group, default_partner_naqib_member_id: nextPartnerId });
-        setBanner({ tone: 'positive', message: 'Partner Naqib berjaya dikemaskini.' });
-      } catch (caught) {
-        setBanner({ tone: 'negative', message: toMalayErrorVerbose(caught, 'Gagal menukar Partner Naqib.') });
-      } finally {
-        setPartnerBusy(false);
+  // --- Edit kumpulan (sekolah, tingkatan, nombor terkunci; naqib + tambah mad'u) -----
+  const [editingGroup, setEditingGroup] = useState(false);
+  const naqibGroupIds = useCallback(
+    (g: UsrahGroup): { id: string; peranan: string }[] => [
+      { id: g.naqib_member_id, peranan: 'Naqib utama' },
+      ...(g.default_partner_naqib_member_id ? [{ id: g.default_partner_naqib_member_id, peranan: 'Naqib kedua' }] : []),
+      ...(g.naqib_tambahan ?? []).map((id, i) => ({ id, peranan: 'Naqib tambahan ' + (i + 1) })),
+    ],
+    [],
+  );
+  const formInitial: GroupFormInitial | null = group
+    ? {
+        sekolah: group.sekolah,
+        tingkatan: group.tingkatan ?? 'Tingkatan 4',
+        no: group.no_kumpulan ?? 1,
+        naqibId: group.naqib_member_id,
+        partnerId: group.default_partner_naqib_member_id,
+        tambahanIds: group.naqib_tambahan ?? [],
       }
+    : null;
+  // Borang edit hanya menyemak kumpulan lain apabila mod baharu; pada mod edit senarai ini tidak digunakan.
+  const takenSlots: TakenSlot[] = [];
+
+  const onGroupSaved = useCallback(
+    (result: GroupFormResult) => {
+      setEditingGroup(false);
+      setBanner({ tone: result.tone, message: result.message });
+      void load();
     },
-    [group, partnerBusy],
+    [load],
   );
 
   // --- Tambah mad'u ----------------------------------------------------------
@@ -352,29 +367,34 @@ export default function PerkaderanGroupDetailScreen() {
   return (
     <>
       <Screen padTop={false}>
-        <ScreenHeader eyebrow="Panel Naqib" title={group.group_name} subtitle={group.sekolah} onBackPress={goBack} />
+        <ScreenHeader eyebrow={canPurge ? 'Urus Kumpulan' : 'Panel Naqib'} title={group.group_name} subtitle={group.sekolah} onBackPress={goBack} />
 
         <View className="gap-6 px-gutter pt-6">
           {banner ? <ToastBanner tone={banner.tone} message={banner.message} /> : null}
 
-          {/* --- Butiran kumpulan ------------------------------------------- */}
+          {/* --- Maklumat kumpulan ------------------------------------------- */}
           <View>
-            <SectionTitle title="Butiran Kumpulan" />
+            <SectionTitle title="Maklumat Kumpulan" />
             <Card>
               <View className="gap-3">
                 <Line label="Sekolah" value={group.sekolah} />
-                {canPurge ? (
-                  <MemberPickerField
-                    label="Partner Naqib (cadangan)"
-                    value={group.default_partner_naqib_member_id}
-                    candidates={memberCandidates}
-                    onChange={(next) => void changeDefaultPartner(next)}
-                    placeholder="Tiada partner"
-                    disabled={partnerBusy}
-                  />
-                ) : (
-                  <Line label="Partner Naqib (cadangan)" value={partnerName(group.default_partner_naqib_member_id) ?? 'Tiada'} />
-                )}
+                <Line label="Tingkatan" value={group.tingkatan ?? '—'} />
+                <Line label="Kumpulan" value={group.no_kumpulan ? 'Kumpulan ' + group.no_kumpulan : '—'} />
+                <Line label="Bilangan mad'u" value={String(madU.length)} />
+                <View className="gap-1 border-t border-line pt-3">
+                  <Text className="text-sm text-ink-muted">Naqib/Naqibah</Text>
+                  {naqibGroupIds(group).map((n) => (
+                    <View key={n.id + n.peranan} className="flex-row items-baseline justify-between gap-3">
+                      <Text className="flex-1 text-base font-semibold text-ink">{partnerName(n.id) ?? 'Ahli'}</Text>
+                      <Text className="text-xs text-ink-muted">{n.peranan}</Text>
+                    </View>
+                  ))}
+                </View>
+                {/* Edit menyimpan melalui kunci (sekolah, tingkatan, nombor): hanya untuk kumpulan aktif yang ada kunci penuh,
+                    supaya tidak tertimpa kumpulan lain yang memegang kunci yang sama. */}
+                {canPurge && group.is_active && group.tingkatan && group.no_kumpulan ? (
+                  <Button label="Edit Kumpulan" variant="secondary" onPress={() => setEditingGroup(true)} />
+                ) : null}
               </View>
             </Card>
           </View>
@@ -521,6 +541,19 @@ export default function PerkaderanGroupDetailScreen() {
           ) : null}
         </View>
       </Screen>
+
+      {formInitial ? (
+        <GroupFormModal
+          visible={editingGroup}
+          mode="edit"
+          initial={formInitial}
+          sekolahList={sekolahList}
+          takenSlots={takenSlots}
+          candidates={memberCandidates}
+          onClose={() => setEditingGroup(false)}
+          onSaved={onGroupSaved}
+        />
+      ) : null}
 
       <FormModal
         visible={addingMadU}
