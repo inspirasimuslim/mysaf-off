@@ -962,3 +962,34 @@ Rujukan: `components/zoomable-poster.tsx`, `components/event-qr-card.tsx` (+prop
   `58:BA:32:73:B0:ED:05:54:5F:B9:8E:A0:32:A8:2D:E2:B8:6E:25:E6` (deployment cert) dan `EE:D7:C8:8A:BA:25:0A:BE:9D:20:3C:CF:34:45:63:11:EA:92:E8:C6` (PQC) untuk `com.iraudhah.iman.mysaff`; `B8:7F:C5:27:â€¦:76:EE` (classical) sudah ada. Disahkan peta berfungsi.
   PELAJARAN: setiap kali pakej/kunci tandatangan Play bertukar, semak halaman Play Console > App signing (Download certificates -> kira SHA-1) dan tambah pada kunci Maps (Android restrictions). Carian tempat (REST) tidak terjejas kerana ia guna header pakej + SHA-1 debug.
 
+
+
+# Aliran Perkaderan hujung-ke-hujung + Result Jawatankuasa Merit (2026-12-08, migration 191-193, sudah live di produksi)
+
+Rujukan: `20261208000191_perkaderan_aliran_result.sql`, `...192_result_data_sesi_hadir.sql`, `...193_fikrah_dikenal.sql`,
+`lib/perkaderan-result.ts`, `app/(app)/admin/perkaderan-result.tsx`, `lib/perkaderan.ts`, `lib/perkaderan-program.ts`,
+`app/(app)/admin/usrah-session-form.tsx`, `perkaderan-silibus.tsx`, `naqib-assignments.tsx`, `perkaderan-group-detail.tsx`.
+Keputusan pemilik: TIADA syarat TAQ/QTC/TAMPENOR (budi bicara naqib); kelayakan tamrin 3K diputuskan Jawatankuasa Merit —
+sistem hanya memantau usrah + kehadiran mad'u (usrah, tamrin) dan menyediakan result. Maka TIADA lajur "layak/tidak layak".
+"Jabatan/department" dalam permintaan ditafsir = sekolah + tingkatan (andaian, belum disahkan pemilik).
+
+- **Satu sumber metrik** (`perkaderan_metrik_madu/kumpulan`, `perkaderan_result_data`): Prestasi, Ranking 3K, Analisa Usrah dan Result semua guna fungsi yang sama.
+  Usrah mad'u = garis asas import (`usrah_import_hadir/jumlah`) + sesi aplikasi SELEPAS `perkaderan_program.data_import_hingga` (2026-11-30, ANDAIAN saya — semak).
+  Penyebut = sesi sejak mad'u ditambah/pernah hadir; bulan semasa tidak dikira sebagai jangkaan. Tetamu = `usrah_ganti` (TIDAK masuk kehadiran kumpulan).
+  Mata penyertaan = usrah hadir + TAQ + TAMPENOR + QTC (rujukan sahaja). Jalur: >=85 / 70-84 / 50-69 / <50, minimum 4 sesi, jika tidak "Sampel kecil".
+- **Dua sumber kehadiran berbeza** (sengaja dipapar berasingan, jangan digabung): laporan sesi Google Form (hadir/jumlah ringkas, 80.8%) vs data nama mad'u
+  daripada grid (68.1%). Dijelaskan dalam sheet "Nota & Takrif".
+- **Silibus ikut sekolah + tingkatan**: `perkaderan_silibus.sekolah` (null = senarai lalai), `perkaderan_silibus_kumpulan()`; skrin silibus ada skop sekolah + "Salin senarai lalai".
+- **Sesi usrah**: masa mula/tamat, lokasi, tarikh, silibus dan hadir wajib (trigger `perkaderan_sesi_semak`); sesi aplikasi pada/sebelum garis import DITOLAK
+  (pembetulan guna `perkaderan_set_asas`, UI di sunting mad'u, admin sahaja); duplikat (kumpulan, tarikh, jenis) ditolak. Tetamu: `sekolah_usrah_tetamu`
+  (`mad_u_id` ATAU nama bebas) + carian `perkaderan_cari_madu_lain`. Naqib sehingga 4 (utama + partner + 2 tambahan); tambah mad'u secara pukal (`addMadUBulk`).
+- **Liputan Fikrah** = bilangan Fikrah BERBEZA yang dikenal pasti (`perkaderan_fikrah_dikenal`: silibus dipilih, atau kod 'Fikrah 2'/FF4/NF7/F5 dalam topik import).
+  Tajuk bertulis tanpa kod TIDAK ditekaan -> dilaporkan sebagai "Sesi Fikrah tanpa silibus dikenal pasti" (34 daripada 101 sesi Fikrah pada 2026-12-08), jadi liputan Fikrah import
+  mungkin lebih rendah daripada hakikat.
+- **Result Jawatankuasa Merit**: Hub Admin -> Lajnah Perkaderan -> "Result untuk Jawatankuasa Merit" (skrin ringkasan + Muat Turun Excel, 9 helaian:
+  Ringkasan, Kumpulan, Naqib, Mad'u, Sesi, Tamrin, Kualiti Data, Nota & Takrif). Akses: admin Lajnah Perkaderan can_view / Super Admin (42501 selainnya).
+  Diuji pada produksi dalam transaksi di-rollback + 26 semakan bebas (jumlah mad'u 165, kumpulan 22, naqib 35, sesi 110, hadir<=jumlah, kedudukan sah).
+- **Isu data diketahui (2026-12-08)**: 6 tamrin import bertarikh sementara 2026-01-01 (betulkan di Program & Tamrin); QTC tiada kehadiran direkod; 4 mad'u tiada data usrah;
+  17 naqib belum tukar kata laluan sementara (tidak boleh rekod sesi); 17 daripada 22 kumpulan tiada sesi >45 hari; 21 sesi tanpa data kehadiran.
+- **Perlu build Android baharu** untuk borang sesi, silibus, naqib 4, garis asas dan skrin Result (DB sudah live; APK/web lama tidak nampak ciri baharu).
+- Fungsi yang di-drop+create (`perkaderan_ranking_3k`, `perkaderan_metrik_kumpulan`) kehilangan REVOKE — sentiasa `revoke ... from public, anon` + `grant ... to authenticated` semula.

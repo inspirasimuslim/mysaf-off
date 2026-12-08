@@ -65,7 +65,7 @@ export function DateTimeField({ label, mode, value, onChange, disabled = false }
     ia keadaan yang mesti dilalui untuk sampai ke '8:00' — jadi taipan disimpan
     apa adanya dan hanya dihantar ke atas apabila ia benar-benar terbaca.
   */
-  const [draft, setDraft] = useState(() => (mode === 'time' ? timeLabel12(value) : value));
+  const [draft, setDraft] = useState(() => (mode === 'time' ? (value ? timeLabel12(value) : '') : value));
 
   // Nilai boleh berubah dari luar (borang dimuatkan, jenis acara ditukar);
   // deraf mengekori nilai itu apabila ia bukan lagi bentuk lain bagi teks sama.
@@ -74,7 +74,7 @@ export function DateTimeField({ label, mode, value, onChange, disabled = false }
       setDraft(value);
       return;
     }
-    setDraft((current) => (parseTime12(current) === value ? current : timeLabel12(value)));
+    setDraft((current) => (parseTime12(current) === value ? current : value ? timeLabel12(value) : ''));
   }, [mode, value]);
 
   if (Platform.OS === 'web') {

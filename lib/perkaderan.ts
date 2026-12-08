@@ -209,6 +209,29 @@ export async function addMadU(
 }
 
 /** Sunting butiran mad'u (admin Lajnah Perkaderan; RLS UPDATE). */
+/** Tambah ramai mad'u sekali gus (satu permintaan). Nama kosong dan nama yang sudah ada dalam kumpulan dilangkau; pulangkan bilangan ditambah. */
+export async function addMadUBulk(groupId: string, names: string[], tingkatan: string | null): Promise<number> {
+  const existing = new Set((await fetchMadU(groupId, true)).map((m) => m.nama.trim().toLowerCase()));
+  const rows: { group_id: string; nama: string; tingkatan: string | null }[] = [];
+  for (const raw of names) {
+    const nama = raw.trim();
+    const key = nama.toLowerCase();
+    if (nama.length < 2 || existing.has(key)) continue;
+    existing.add(key);
+    rows.push({ group_id: groupId, nama, tingkatan: tingkatan?.trim() || null });
+  }
+  if (rows.length === 0) return 0;
+  const { error } = await supabase.from('sekolah_usrah_mad_u').insert(rows);
+  if (error) throw error;
+  return rows.length;
+}
+
+/** Betulkan rekod usrah sebelum garis import bagi satu mad'u (admin Lajnah / Super Admin). */
+export async function setMadUAsas(madUId: string, hadir: number, jumlah: number): Promise<void> {
+  const { error } = await supabase.rpc('perkaderan_set_asas', { p_mad_u: madUId, p_hadir: hadir, p_jumlah: jumlah });
+  if (error) throw error;
+}
+
 export async function updateMadU(
   id: string,
   nama: string,
@@ -266,6 +289,9 @@ export type SessionInput = {
   jenis: 'fikrah' | 'bonding';
   silibus_ids: string[];
   refleksi: string | null;
+  /** 'HH:MM' (24 jam) atau null. */
+  masa_mula: string | null;
+  masa_tamat: string | null;
 };
 
 export async function createSession(groupId: string, input: SessionInput): Promise<UsrahSession> {
@@ -560,4 +586,57 @@ export async function fetchAttendanceCounts(sessionIds: string[]): Promise<Recor
   const counts: Record<string, number> = {};
   for (const row of (data as { session_id: string }[] | null) ?? []) counts[row.session_id] = (counts[row.session_id] ?? 0) + 1;
   return counts;
+}
+
+
+// =============================================================================
+// Tetamu sesi (mad'u kumpulan lain / orang tidak berdaftar yang hadir) — migration 191
+// =============================================================================
+
+export type SessionTetamu = { id: string; mad_u_id: string | null; nama: string };
+
+export type MaduLainHasil = { mad_u_id: string; nama: string; sekolah: string; tingkatan: string | null; no_kumpulan: number | null };
+
+export async function fetchSessionTetamu(sessionId: string): Promise<SessionTetamu[]> {
+  const { data, error } = await supabase
+    .from('sekolah_usrah_tetamu')
+    .select('id, mad_u_id, nama, mad_u:sekolah_usrah_mad_u(nama)')
+    .eq('session_id', sessionId)
+    .order('created_at', { ascending: true });
+  if (error) throw error;
+  type Row = { id: string; mad_u_id: string | null; nama: string | null; mad_u: { nama: string } | { nama: string }[] | null };
+  return ((data as Row[] | null) ?? []).map((row) => {
+    const joined = Array.isArray(row.mad_u) ? row.mad_u[0] : row.mad_u;
+    return { id: row.id, mad_u_id: row.mad_u_id, nama: row.nama ?? joined?.nama ?? '(mad\'u dipadam)' };
+  });
+}
+
+export async function cariMaduLain(groupId: string, q: string): Promise<MaduLainHasil[]> {
+  const { data, error } = await supabase.rpc('perkaderan_cari_madu_lain', { p_group_id: groupId, p_q: q });
+  if (error) throw error;
+  return (data as MaduLainHasil[] | null) ?? [];
+}
+
+/** Segerakkan tetamu sesi: tambah yang baharu, buang yang dinyahpilih. `nextMadU` = mad'u kumpulan lain; `nextNama` = nama bebas. */
+export async function saveSessionTetamu(sessionId: string, nextMadU: string[], nextNama: string[]): Promise<void> {
+  const current = await fetchSessionTetamu(sessionId);
+  const keepMadU = new Set(nextMadU);
+  const keepNama = new Set(nextNama.map((n) => n.trim().toLowerCase()));
+
+  const toDelete = current.filter((t) => (t.mad_u_id ? !keepMadU.has(t.mad_u_id) : !keepNama.has(t.nama.trim().toLowerCase()))).map((t) => t.id);
+  if (toDelete.length > 0) {
+    const { error } = await supabase.from('sekolah_usrah_tetamu').delete().in('id', toDelete);
+    if (error) throw error;
+  }
+
+  const haveMadU = new Set(current.filter((t) => t.mad_u_id).map((t) => t.mad_u_id as string));
+  const haveNama = new Set(current.filter((t) => !t.mad_u_id).map((t) => t.nama.trim().toLowerCase()));
+  const rows = [
+    ...nextMadU.filter((id) => !haveMadU.has(id)).map((id) => ({ session_id: sessionId, mad_u_id: id })),
+    ...[...new Set(nextNama.map((n) => n.trim()))].filter((n) => n.length >= 2 && !haveNama.has(n.toLowerCase())).map((n) => ({ session_id: sessionId, nama: n })),
+  ];
+  if (rows.length > 0) {
+    const { error } = await supabase.from('sekolah_usrah_tetamu').insert(rows);
+    if (error) throw error;
+  }
 }

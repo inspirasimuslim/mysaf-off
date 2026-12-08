@@ -46,7 +46,8 @@ export async function fetchPantauanBulanan(tahun: number): Promise<Map<string, (
       } else {
         // Sesi import (Google Form): teks "Fikrah 1 : Dakwah Islamiyyah" dalam `topik`.
         const teks = (s.topik ?? '').trim();
-        const nombor = [...teks.matchAll(/fikrah\s*(\d+)/gi)].map((m) => Number.parseInt(m[1]!, 10));
+        // Kod yang dikenali: 'Fikrah 2', 'FF4', 'NF7', 'F5' (sama padanan dengan `perkaderan_fikrah_dikenal` di DB).
+        const nombor = [...teks.matchAll(/\b(?:fikrah|ff|nf|f)\s*(\d{1,2})\b/gi)].map((m) => Number.parseInt(m[1]!, 10));
         if (nombor.length > 0) for (const n of nombor) sel.push({ kod: 'F' + n, penuh: teks, jenis: 'fikrah', no: n });
         else sel.push({ kod: teks ? teks.slice(0, 14) : 'Ada', penuh: teks || 'Ada sesi', jenis: 'fikrah', no: null });
       }

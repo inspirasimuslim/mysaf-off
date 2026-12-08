@@ -23,6 +23,7 @@ import { fetchMembersForPicker } from '@/lib/members';
 import { useGoBack } from '@/lib/navigation';
 import {
   addMadU,
+  setMadUAsas,
   updateMadU,
   deleteOrArchiveGroup,
   deleteSession,
@@ -163,6 +164,10 @@ export default function PerkaderanGroupDetailScreen() {
   const [madUTel, setMadUTel] = useState('');
   const [madUBusy, setMadUBusy] = useState(false);
   const [editingMadUId, setEditingMadUId] = useState<string | null>(null);
+  // Rekod usrah sebelum garis import (hadir / jumlah) — hanya admin boleh betulkan.
+  const [asasHadir, setAsasHadir] = useState('');
+  const [asasJumlah, setAsasJumlah] = useState('');
+  const [asasAsal, setAsasAsal] = useState<{ hadir: number; jumlah: number } | null>(null);
 
   const openAddMadU = useCallback(() => {
     setBanner(null);
@@ -171,6 +176,9 @@ export default function PerkaderanGroupDetailScreen() {
     setMadUTingkatan(null);
     setMadUKelas('');
     setMadUTel('');
+    setAsasHadir('');
+    setAsasJumlah('');
+    setAsasAsal(null);
     setAddingMadU(true);
   }, []);
 
@@ -181,16 +189,32 @@ export default function PerkaderanGroupDetailScreen() {
     setMadUTingkatan(mu.tingkatan);
     setMadUKelas(mu.kelas ?? '');
     setMadUTel(mu.no_tel ?? '');
+    const h = mu.usrah_import_hadir ?? 0;
+    const j = mu.usrah_import_jumlah ?? 0;
+    setAsasHadir(String(h));
+    setAsasJumlah(String(j));
+    setAsasAsal({ hadir: h, jumlah: j });
     setAddingMadU(true);
   }, []);
 
   const submitMadU = useCallback(async () => {
     if (!group || !madUNama.trim() || madUBusy) return;
 
+    // Semak rekod asas dahulu supaya tiada simpanan separuh jalan jika nilainya tidak sah.
+    const asasH = Number(asasHadir);
+    const asasJ = Number(asasJumlah);
+    const asasBerubah = Boolean(editingMadUId && canPurge && asasAsal && (asasH !== asasAsal.hadir || asasJ !== asasAsal.jumlah));
+    if (asasBerubah && (!Number.isInteger(asasH) || !Number.isInteger(asasJ) || asasH < 0 || asasJ < 0 || asasH > asasJ || asasJ > 40)) {
+      setBanner({ tone: 'negative', message: 'Rekod usrah terdahulu: hadir mesti nombor bulat antara 0 dan jumlah (maksimum 40).' });
+      return;
+    }
+
     setMadUBusy(true);
     try {
-      if (editingMadUId) await updateMadU(editingMadUId, madUNama, madUTingkatan, madUKelas, madUTel);
-      else await addMadU(group.id, madUNama, madUTingkatan, madUKelas, madUTel);
+      if (editingMadUId) {
+        await updateMadU(editingMadUId, madUNama, madUTingkatan, madUKelas, madUTel);
+        if (asasBerubah) await setMadUAsas(editingMadUId, asasH, asasJ);
+      } else await addMadU(group.id, madUNama, madUTingkatan, madUKelas, madUTel);
       setAddingMadU(false);
       await load();
       setBanner({ tone: 'positive', message: editingMadUId ? 'Butiran ' + madUNama.trim() + ' dikemas kini.' : madUNama.trim() + " berjaya ditambah ke senarai mad'u." });
@@ -199,7 +223,7 @@ export default function PerkaderanGroupDetailScreen() {
     } finally {
       setMadUBusy(false);
     }
-  }, [editingMadUId, group, load, madUBusy, madUKelas, madUNama, madUTel, madUTingkatan]);
+  }, [asasAsal, asasHadir, asasJumlah, canPurge, editingMadUId, group, load, madUBusy, madUKelas, madUNama, madUTel, madUTingkatan]);
 
   const [pendingRemoveMadU, setPendingRemoveMadU] = useState<UsrahMadU | null>(null);
   const [removeMadUBusy, setRemoveMadUBusy] = useState(false);
@@ -516,6 +540,20 @@ export default function PerkaderanGroupDetailScreen() {
         />
         <TextField label="Kelas (pilihan)" value={madUKelas} onChangeText={setMadUKelas} editable={!madUBusy} autoCapitalize="words" />
         <TextField label="No. telefon (pilihan)" value={madUTel} onChangeText={setMadUTel} editable={!madUBusy} keyboardType="phone-pad" />
+        {editingMadUId && canPurge ? (
+          <View className="gap-2">
+            <Text className="text-sm font-semibold text-ink">Rekod usrah sebelum sistem ini (diimport)</Text>
+            <View className="flex-row gap-3">
+              <View className="flex-1">
+                <TextField label="Hadir" value={asasHadir} onChangeText={setAsasHadir} editable={!madUBusy} keyboardType="number-pad" />
+              </View>
+              <View className="flex-1">
+                <TextField label="Jumlah sesi" value={asasJumlah} onChangeText={setAsasJumlah} editable={!madUBusy} keyboardType="number-pad" />
+              </View>
+            </View>
+            <Text className="text-xs text-ink-muted">Hanya untuk membetulkan data import (hingga 30 Nov 2026). Sesi baharu direkod naqib dalam aplikasi dan dikira berasingan.</Text>
+          </View>
+        ) : null}
       </FormModal>
 
       <ConfirmDialog

@@ -522,6 +522,12 @@ export default function AdminHubScreen() {
               />
             ) : null}
             <ActionRow
+              icon="document-text-outline"
+              title="Result untuk Jawatankuasa Merit"
+              subtitle="Analisis penuh mad'u, kumpulan dan naqib; muat turun Excel"
+              onPress={() => router.push('/(app)/admin/perkaderan-result')}
+            />
+            <ActionRow
               icon="analytics-outline"
               title="Analisa Usrah"
               subtitle="Liputan bulan dan kehadiran setiap kumpulan"
@@ -536,7 +542,7 @@ export default function AdminHubScreen() {
             <ActionRow
               icon="podium-outline"
               title="Ranking Tamrin 3K"
-              subtitle="Mad'u paling layak ikut mata usrah, TAQ, TAMPENOR, QTC"
+              subtitle="Mata penyertaan: usrah dihadiri + TAQ, TAMPENOR, QTC (rujukan sahaja)"
               onPress={() => router.push('/(app)/admin/perkaderan-ranking')}
             />
 

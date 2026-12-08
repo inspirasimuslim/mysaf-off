@@ -19,10 +19,9 @@ import { fetchMembersForPicker } from '@/lib/members';
 import { useGoBack } from '@/lib/navigation';
 import { useIsDesktop } from '@/lib/use-desktop';
 import {
-  addMadU,
+  addMadUBulk,
   addSekolah,
   assignSlot,
-  fetchMadU,
   fetchSekolahList,
   fetchSlots,
   removeSekolah,
@@ -70,7 +69,7 @@ export default function NaqibAssignmentsScreen() {
   const [naqibId, setNaqibId] = useState<string | null>(null);
   const [partnerId, setPartnerId] = useState<string | null>(null);
   const [naqib3Id, setNaqib3Id] = useState<string | null>(null);
-  const [, setNaqib4Id] = useState<string | null>(null);
+  const [naqib4Id, setNaqib4Id] = useState<string | null>(null);
   const [naqibCount, setNaqibCount] = useState(1);
   const [madUText, setMadUText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -108,8 +107,9 @@ export default function NaqibAssignmentsScreen() {
     setPartnerId(currentSlot?.partner_id ?? null);
     setNaqib3Id(currentSlot?.tambahan_ids?.[0] ?? null);
     setNaqib4Id(currentSlot?.tambahan_ids?.[1] ?? null);
-    // Maks 3 naqib pada borang: tunjuk medan sebanyak yang sudah diisi.
-    setNaqibCount(currentSlot?.partner_id ? (currentSlot.tambahan_ids?.[0] ? 3 : 2) : 1);
+    // Maks 4 naqib pada borang (naqib utama + kedua + 2 tambahan): tunjuk medan sebanyak yang sudah diisi.
+    const tambahan = currentSlot?.tambahan_ids?.length ?? 0;
+    setNaqibCount(currentSlot?.partner_id ? Math.min(4, 2 + tambahan) : 1);
   }, [currentSlot]);
 
   const noOptions = useMemo(
@@ -158,31 +158,30 @@ export default function NaqibAssignmentsScreen() {
         no: Number(noKump),
         naqibId,
         partnerId: naqibCount >= 2 ? partnerId : null,
-        tambahanIds: naqibCount >= 3 && naqib3Id ? [naqib3Id] : [],
+        tambahanIds: [naqibCount >= 3 ? naqib3Id : null, naqibCount >= 4 ? naqib4Id : null].filter((x): x is string => Boolean(x)),
       });
       // Nama mad'u (satu setiap baris) ditambah ke kumpulan ini; nama yang sudah ada dilangkau.
       const names = madUText.split('\n').map((n) => n.replace(/^\s*\d+[.)]\s*/, '').trim()).filter(Boolean);
+      let ditambah = 0;
       if (names.length > 0) {
         const slots = await fetchSlots(sekolah);
         const slot = slots.find((x) => x.tingkatan === tingkatan && String(x.no_kumpulan) === noKump);
-        if (slot) {
-          const existing = new Set((await fetchMadU(slot.group_id)).map((m) => m.nama.trim().toLowerCase()));
-          for (const n of names) {
-            if (existing.has(n.toLowerCase())) continue;
-            existing.add(n.toLowerCase());
-            await addMadU(slot.group_id, n, tingkatan);
-          }
-        }
+        if (slot) ditambah = await addMadUBulk(slot.group_id, names, tingkatan);
       }
       await load();
-      setBanner({ tone: 'positive', message: 'Disimpan: ' + sekolah + ', ' + tingkatan + ', Kumpulan ' + noKump + '.' });
+      setBanner({
+        tone: 'positive',
+        message:
+          'Disimpan: ' + sekolah + ', ' + tingkatan + ', Kumpulan ' + noKump + '.' +
+          (names.length > 0 ? ' ' + ditambah + " mad'u ditambah" + (ditambah < names.length ? ' (' + (names.length - ditambah) + ' dilangkau: nama sudah ada atau terlalu pendek)' : '') + '.' : ''),
+      });
       setFormOpen(false);
     } catch (caught) {
       setBanner({ tone: 'negative', message: toMalayErrorVerbose(caught, 'Gagal menyimpan kumpulan.') });
     } finally {
       setBusy(false);
     }
-  }, [busy, load, madUText, naqib3Id, naqibCount, naqibId, noKump, partnerId, sekolah, tingkatan]);
+  }, [busy, load, madUText, naqib3Id, naqib4Id, naqibCount, naqibId, noKump, partnerId, sekolah, tingkatan]);
 
   // --- Urus senarai sekolah ---
   const [managingSekolah, setManagingSekolah] = useState(false);
@@ -278,7 +277,10 @@ export default function NaqibAssignmentsScreen() {
               {naqibCount >= 3 ? (
                 <MemberPickerField label="Naqib/Naqibah 3" value={naqib3Id} candidates={candidates} onChange={setNaqib3Id} placeholder="Pilih naqib" disabled={busy} />
               ) : null}
-              {naqibCount < 3 ? <Button label="+ Tambah Naqib" variant="secondary" disabled={busy} onPress={() => setNaqibCount((n) => Math.min(3, n + 1))} /> : null}
+              {naqibCount >= 4 ? (
+                <MemberPickerField label="Naqib/Naqibah 4" value={naqib4Id} candidates={candidates} onChange={setNaqib4Id} placeholder="Pilih naqib" disabled={busy} />
+              ) : null}
+              {naqibCount < 4 ? <Button label="+ Tambah Naqib" variant="secondary" disabled={busy} onPress={() => setNaqibCount((n) => Math.min(4, n + 1))} /> : null}
               <TextField
                 label={editing ? "Tambah Mad'u (satu nama setiap baris)" : "Nama Mad'u (satu nama setiap baris)"}
                 value={madUText}

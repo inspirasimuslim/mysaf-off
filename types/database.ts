@@ -1088,6 +1088,9 @@ export type UsrahMadU = {
   is_active: boolean;
   nyahaktif_at: string | null;
   added_at: string;
+  /** Usrah sebelum garis import (hadir / jumlah) — diubah admin melalui `perkaderan_set_asas` (migration 191). */
+  usrah_import_hadir?: number | null;
+  usrah_import_jumlah?: number | null;
 };
 
 export type UsrahSession = {
@@ -1102,6 +1105,9 @@ export type UsrahSession = {
   jenis: 'fikrah' | 'bonding';
   silibus_ids: string[];
   refleksi: string | null;
+  /** Masa sesi ('HH:MM:SS' daripada Postgres `time`), pilihan. */
+  masa_mula?: string | null;
+  masa_tamat?: string | null;
   /** Bilangan ringkas daripada laporan Google Form lama (tiada nama mad'u). */
   hadir_rekod?: number | null;
   jumlah_rekod?: number | null;

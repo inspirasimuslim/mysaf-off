@@ -20,7 +20,7 @@ const W = { no: 34, nama: 190, sek: 150, kump: 52, usrah: 64, tamrin: 62, mata: 
 const TABLE_W = W.no + W.nama + W.sek + W.kump + W.usrah + W.tamrin * 3 + W.mata + 16;
 
 /**
- * Ranking kelayakan Tamrin 3K — admin Lajnah Perkaderan / Super Admin sahaja. 1 item = 1 mata:
+ * Ranking penyertaan Tamrin 3K (rujukan Jawatankuasa Merit; kelayakan diputuskan oleh mereka) — admin Lajnah Perkaderan / Super Admin sahaja. 1 item = 1 mata:
  * setiap usrah dihadiri + TAQ + TAMPENOR + QTC. Data terus daripada kehadiran usrah naqib dan
  * kehadiran tamrin (RPC `perkaderan_ranking_3k`), jadi kumpulan/mad'u baharu masuk sendiri.
  */

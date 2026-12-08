@@ -177,18 +177,47 @@ export async function fetchPrestasiUjianMadU(madUId: string): Promise<PrestasiUj
 }
 
 // ----- Silibus (migration 179) -----
-export type SilibusRow = { id: string; tingkatan: string; urutan: number; tajuk: string };
+/** `sekolah` null = senarai lalai (semua sekolah). Senarai khusus sekolah menggantikan lalai bagi (sekolah, tingkatan) itu. */
+export type SilibusRow = { id: string; sekolah: string | null; tingkatan: string; urutan: number; tajuk: string };
 
 export async function fetchSilibus(tingkatan?: string | null): Promise<SilibusRow[]> {
-  let query = supabase.from('perkaderan_silibus').select('id, tingkatan, urutan, tajuk').order('tingkatan').order('urutan');
+  let query = supabase.from('perkaderan_silibus').select('id, sekolah, tingkatan, urutan, tajuk').order('tingkatan').order('urutan');
   if (tingkatan) query = query.eq('tingkatan', tingkatan);
   const { data, error } = await query;
   if (error) throw error;
   return (data as SilibusRow[] | null) ?? [];
 }
 
-export async function saveSilibus(input: { id?: string; tingkatan: string; urutan: number; tajuk: string }): Promise<void> {
-  const row = { tingkatan: input.tingkatan, urutan: input.urutan, tajuk: input.tajuk.trim() };
+/** Senarai tepat bagi satu skop (sekolah null = lalai) dan tingkatan — untuk skrin admin Silibus. */
+export async function fetchSilibusScope(sekolah: string | null, tingkatan: string): Promise<SilibusRow[]> {
+  let query = supabase.from('perkaderan_silibus').select('id, sekolah, tingkatan, urutan, tajuk').eq('tingkatan', tingkatan).order('urutan');
+  query = sekolah ? query.eq('sekolah', sekolah) : query.is('sekolah', null);
+  const { data, error } = await query;
+  if (error) throw error;
+  return (data as SilibusRow[] | null) ?? [];
+}
+
+/** Senarai yang SEBENARNYA terpakai bagi satu kumpulan: khusus sekolah jika ada, jika tidak lalai (RPC `perkaderan_silibus_kumpulan`). */
+export async function fetchSilibusKumpulan(sekolah: string, tingkatan: string): Promise<(SilibusRow & { khusus: boolean })[]> {
+  const { data, error } = await supabase.rpc('perkaderan_silibus_kumpulan', { p_sekolah: sekolah, p_tingkatan: tingkatan });
+  if (error) throw error;
+  type R = { id: string; urutan: number; tajuk: string; khusus: boolean };
+  return ((data as R[] | null) ?? []).map((r) => ({ id: r.id, sekolah: r.khusus ? sekolah : null, tingkatan, urutan: r.urutan, tajuk: r.tajuk, khusus: r.khusus }));
+}
+
+/** Salin senarai lalai ke senarai khusus sekolah (titik mula untuk disunting). Pulangkan bilangan disalin. */
+export async function salinSilibusLalai(sekolah: string, tingkatan: string): Promise<number> {
+  const lalai = await fetchSilibusScope(null, tingkatan);
+  if (lalai.length === 0) return 0;
+  const { error } = await supabase
+    .from('perkaderan_silibus')
+    .insert(lalai.map((r) => ({ sekolah, tingkatan, urutan: r.urutan, tajuk: r.tajuk })));
+  if (error) throw error;
+  return lalai.length;
+}
+
+export async function saveSilibus(input: { id?: string; sekolah?: string | null; tingkatan: string; urutan: number; tajuk: string }): Promise<void> {
+  const row = { sekolah: input.sekolah ?? null, tingkatan: input.tingkatan, urutan: input.urutan, tajuk: input.tajuk.trim() };
   const { error } = input.id
     ? await supabase.from('perkaderan_silibus').update(row).eq('id', input.id)
     : await supabase.from('perkaderan_silibus').insert(row);
@@ -249,7 +278,7 @@ export async function downloadAnalisaUsrah(
     "Bil. Mad'u": x.madu,
     'Bil. Sesi': x.sesi,
     'Sesi Bonding': x.sesi_bonding,
-    'Fikrah Diliputi': x.unit_silibus,
+    'Fikrah Berbeza Diliputi': x.unit_silibus,
     'Bulan Ada Sesi': x.bulan_ada,
     'Bulan Sepatutnya': x.bulan_sepatutnya,
     'Liputan (%)': pct(x.bulan_ada, x.bulan_sepatutnya) ?? '',
