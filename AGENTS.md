@@ -953,3 +953,12 @@ Rujukan: `components/zoomable-poster.tsx`, `components/event-qr-card.tsx` (+prop
 - `lib/google-maps.ts` `ANDROID_PACKAGE` ditukar sama. Header REST Places menghantar package + SHA-1 debug (`5E8F...`) — kunci Maps Android MESTI ada baris `com.iraudhah.iman.mysaff` + SHA-1 debug (untuk REST) DAN + SHA-1 app signing Play baharu (untuk Maps SDK asli). Baris lama dikekalkan.
 - `google-services.json` MASIH untuk pakej lama — WAJIB diganti dengan fail Firebase app Android baharu SEBELUM build, jika tidak Gradle gagal ("No matching client found").
 - Folder `android/` (tidak dijejak git) perlu dijana semula; tetapan tandatangan keystore muat naik (SHA-1 `1D:BF:4A:12...`) mesti disambung semula selepas prebuild. Versi 1.3.35, versionCode 43.
+
+# Play Store MySAFF-i + peta kelabu (2026-12-08, tiada migration)
+- App Play baharu `com.iraudhah.iman.mysaff` (nama kedai "MySAFF-i", akaun organisasi) dihantar untuk semakan Google 2026-12-07: keluaran Production versionCode 43 / 1.3.35, negara Malaysia SAHAJA (tambah negara luar selepas lulus),
+  piawai keselamatan kanak-kanak = https://mysaff.iraudhah.com/piawai-keselamatan-kanak (`app/piawai-keselamatan-kanak.tsx`). Teks kedai sengaja generik (tiada perkataan PIPIS/usrah/yuran/MBM dll).
+- Akaun semak Google: reviewer@iraudhah.com (blok/padam selepas lulus). FCM V1 untuk pakej baharu sudah dimuat naik ke EAS; kunci Firebase disimpan di `C:\Users\Hafiz\keystore\firebase-keys\` (di luar repo; `.gitignore` menyekat `*-firebase-adminsdk-*.json`).
+- **PEPIJAT peta kelabu (logo Google sahaja) pada APK daripada Play**: kunci "MySAFF Android Key" (projek Google Cloud `mysaff-media`) hanya ada SHA-1 kunci muat naik/debug, bukan SHA-1 kunci TANDATANGAN PLAY (Play menandatangani semula app). Dibetulkan 2026-12-08 dengan menambah
+  `58:BA:32:73:B0:ED:05:54:5F:B9:8E:A0:32:A8:2D:E2:B8:6E:25:E6` (deployment cert) dan `EE:D7:C8:8A:BA:25:0A:BE:9D:20:3C:CF:34:45:63:11:EA:92:E8:C6` (PQC) untuk `com.iraudhah.iman.mysaff`; `B8:7F:C5:27:â€¦:76:EE` (classical) sudah ada. Disahkan peta berfungsi.
+  PELAJARAN: setiap kali pakej/kunci tandatangan Play bertukar, semak halaman Play Console > App signing (Download certificates -> kira SHA-1) dan tambah pada kunci Maps (Android restrictions). Carian tempat (REST) tidak terjejas kerana ia guna header pakej + SHA-1 debug.
+

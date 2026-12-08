@@ -57,3 +57,6 @@ backups/
 
 # fail gabungan Edge Function untuk ditampal ke Dashboard (scripts/build-deploy.mjs)
 scratchpad/
+
+# Kunci rahsia Firebase (jangan commit)
+*-firebase-adminsdk-*.json
