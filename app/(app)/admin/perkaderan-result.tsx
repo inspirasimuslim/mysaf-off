@@ -48,7 +48,7 @@ function Cell({ w, strong, children }: { w: number; strong?: boolean; children: 
 
 /**
  * Result Perkaderan untuk Jawatankuasa Merit — admin Lajnah Perkaderan / Super Admin sahaja.
- * Skrin ini ringkasan; analisis penuh (setiap mad'u, kumpulan, naqib, sesi, tamrin, kualiti data) ada dalam fail Excel.
+ * Skrin ini ringkasan; analisis penuh (setiap mad'u, kumpulan bersama naqibnya, sesi, tamrin, kualiti data) ada dalam fail Excel.
  * Sistem hanya memantau dan menyediakan data: kelayakan Tamrin 3K diputuskan Jawatankuasa Merit.
  */
 export default function PerkaderanResultScreen() {
@@ -184,7 +184,11 @@ export default function PerkaderanResultScreen() {
                       <Text className="text-sm font-semibold text-ink">
                         {g.sekolah} · {tingkatanPendek(g.tingkatan)} · K{g.no_kumpulan ?? '?'}
                       </Text>
-                      <Text className="text-xs text-ink-muted">{g.naqib.join(' & ') || 'Tiada naqib'}</Text>
+                      <Text className="text-xs text-ink-muted">
+                        {g.naqib_senarai.length === 0
+                          ? 'Tiada naqib'
+                          : g.naqib_senarai.map((n) => n.nama + (n.peranan === 'Utama' ? '' : ' (' + n.peranan.toLowerCase() + ')')).join(' & ')}
+                      </Text>
                       <Text className="text-xs text-ink">{g.bendera.join(' · ')}</Text>
                     </View>
                   ))}

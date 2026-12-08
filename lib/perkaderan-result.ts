@@ -201,8 +201,20 @@ export type MadUAnalisa = ResultMadU & {
   bendera: string[];
 };
 
+/** Naqib/naqibah dalam satu kumpulan: utama dahulu, kemudian kedua, kemudian tambahan. */
+export type NaqibDalamKumpulan = {
+  nama: string;
+  generasi: string | null;
+  peranan: 'Utama' | 'Kedua' | 'Tambahan';
+  perlu_tukar_kata_laluan: boolean;
+  disekat: boolean;
+  sesi_direkod: number;
+};
+
 export type KumpulanAnalisa = ResultKumpulan & {
+  /** Nama naqib/naqibah kumpulan ini (utama, kedua, tambahan). */
   naqib: string[];
+  naqib_senarai: NaqibDalamKumpulan[];
   sesi_jumlah: number;
   liputan: number | null;
   kehadiran_laporan: number | null;
@@ -220,6 +232,26 @@ export type KumpulanAnalisa = ResultKumpulan & {
   tamrin_nisbah: number | null;
   bendera: string[];
 };
+
+/** Empat lajur naqib sehelai Kumpulan: nama + (generasi), kosong jika tiada; tambah "- belum tukar kata laluan" jika berkenaan. */
+function naqibLajur(g: KumpulanAnalisa): (string | null)[] {
+  const urut = [
+    g.naqib_senarai.find((n) => n.peranan === 'Utama'),
+    g.naqib_senarai.find((n) => n.peranan === 'Kedua'),
+    ...g.naqib_senarai.filter((n) => n.peranan === 'Tambahan'),
+  ];
+  const lajur = urut.slice(0, 4).map((n) =>
+    n ? n.nama + (n.generasi ? ' (' + n.generasi + ')' : '') + (n.perlu_tukar_kata_laluan ? ' - belum tukar kata laluan' : '') : null,
+  );
+  while (lajur.length < 4) lajur.push(null);
+  return lajur;
+}
+
+function kumpLabel(g: { sekolah: string; tingkatan: string | null; no_kumpulan: number | null }): string {
+  return g.sekolah + ' ' + tingkatanPendek(g.tingkatan) + ' K' + (g.no_kumpulan ?? '?');
+}
+
+const PERANAN_URUT: Record<string, number> = { Utama: 1, Kedua: 2, Tambahan: 3 };
 
 export type NaqibAnalisa = {
   member_id: string;
@@ -361,9 +393,20 @@ export function analisaResult(r: PerkaderanResult): ResultAnalisa {
     if (anggota.length === 0) bendera.push("Tiada mad'u aktif");
     const bawah50 = berdata.filter((m) => m.usrah_jumlah >= MIN_SESI_BERMAKNA && (m.usrah_nisbah as number) < BAND_SEDERHANA).length;
     const nisbahBerdata = berdata.map((m) => m.usrah_nisbah as number);
+    const senaraiNaqib: NaqibDalamKumpulan[] = [...(naqibIkutKumpulan.get(g.group_id) ?? [])]
+      .sort((a, b) => (PERANAN_URUT[a.peranan] ?? 9) - (PERANAN_URUT[b.peranan] ?? 9))
+      .map((n) => ({
+        nama: n.nama,
+        generasi: n.generasi,
+        peranan: n.peranan,
+        perlu_tukar_kata_laluan: n.perlu_tukar_kata_laluan,
+        disekat: n.disekat,
+        sesi_direkod: n.sesi_direkod,
+      }));
     return {
       ...g,
-      naqib: (naqibIkutKumpulan.get(g.group_id) ?? []).map((n) => n.nama),
+      naqib: senaraiNaqib.map((n) => n.nama),
+      naqib_senarai: senaraiNaqib,
       sesi_jumlah: sesiJumlah,
       liputan,
       kehadiran_laporan: ratio(g.hadir_sesi, g.peluang_sesi),
@@ -490,10 +533,14 @@ export function analisaResult(r: PerkaderanResult): ResultAnalisa {
   }
   const tukarKata = naqib.filter((n) => n.perlu_tukar_kata_laluan);
   if (tukarKata.length) {
+    const ikutKumpulan = kumpulan
+      .map((g) => ({ g, nama: g.naqib_senarai.filter((n) => n.perlu_tukar_kata_laluan).map((n) => n.nama) }))
+      .filter((x) => x.nama.length > 0)
+      .map((x) => kumpLabel(x.g) + ': ' + x.nama.join(', '));
     masalah.push({
       kategori: 'Naqib belum tukar kata laluan sementara',
       bilangan: tukarKata.length,
-      butiran: tukarKata.map((n) => n.nama).join('; ') + '. Akaun begini tidak boleh merekod sesi dalam aplikasi sehingga kata laluan ditukar.',
+      butiran: ikutKumpulan.join('; ') + '. Akaun begini tidak boleh merekod sesi dalam aplikasi sehingga kata laluan ditukar.',
     });
   }
   const tiadaSesi = kumpulan.filter((g) => g.sesi_jumlah === 0 || (g.hari_sejak_sesi !== null && g.hari_sejak_sesi > 45));
@@ -561,8 +608,6 @@ function buatSheet(
 }
 
 const ya = (b: boolean) => (b ? 'Ya' : 'Tidak');
-const kumpLabel = (g: { sekolah: string; tingkatan: string | null; no_kumpulan: number | null }) =>
-  g.sekolah + ' ' + tingkatanPendek(g.tingkatan) + ' K' + (g.no_kumpulan ?? '?');
 
 export function binaNota(r: PerkaderanResult): string[][] {
   const garis = r.meta.program?.data_import_hingga ?? null;
@@ -580,7 +625,7 @@ export function binaNota(r: PerkaderanResult): string[][] {
     ['Band kehadiran', 'Cemerlang 85% ke atas; Baik 70-84%; Sederhana 50-69%; Perlu perhatian bawah 50%. Ambang rujukan sahaja; Jawatankuasa Merit boleh menapis sendiri. Mad\'u dengan kurang ' + MIN_SESI_BERMAKNA + ' sesi ditanda Sampel kecil dan tidak diberi kedudukan, kerana 1 sesi sahaja menjadikan peratus 0% atau 100%.'],
     ['Kedudukan dan persentil', "Dalam tingkatan yang sama (merentas sekolah), mengikut peratus kehadiran usrah. Nilai seri berkongsi kedudukan. Persentil = peratus rakan sama tingkatan yang kehadirannya lebih rendah (separuh bagi yang sama)."],
     ['Beza vs tingkatan', 'Kehadiran gabungan mad\'u kumpulan tolak kehadiran gabungan semua mad\'u tingkatan yang sama, dalam mata peratus.'],
-    ['Prestasi naqib', "Naqib dinilai melalui kumpulan yang diurusnya (liputan, kehadiran). Kumpulan yang dikongsi beberapa naqib dikira penuh bagi setiap naqib. 'Sesi direkod dalam aplikasi' ialah bilangan sesi yang direkod akaun naqib itu sendiri."],
+    ['Naqib/naqibah', "Naqib dipaparkan dalam kumpulan masing-masing (helaian Kumpulan: Naqib utama, kedua, tambahan 1 dan 2); tiada senarai naqib berasingan. Prestasi naqib ialah prestasi kumpulan yang diuruskannya: liputan bulan, kehadiran kumpulan dan kehadiran mad'u. Naqib yang menguruskan lebih satu kumpulan muncul dalam setiap kumpulannya. '- belum tukar kata laluan' bermakna akaun itu tidak boleh merekod sesi dalam aplikasi lagi."],
     ['Kelayakan 3K', 'Sistem tidak menentukan kelayakan. Keputusan diambil Jawatankuasa Merit; fail ini hanya menyediakan data dan analisis.'],
     ['Privasi', "Fail ini mengandungi nama pelajar di bawah umur 18. Kongsi hanya dengan Jawatankuasa Merit dan jangan muat naik ke tempat awam."],
   ];
@@ -637,35 +682,24 @@ export async function downloadPerkaderanResult(
     buatSheet(
       XLSX,
       [
-        'Sekolah', 'Tingkatan', 'Kumpulan', 'Naqib/naqibah', "Bil. mad'u", 'Sesi (jumlah)', 'Sesi import', 'Sesi aplikasi', 'Sesi bonding',
+        'Sekolah', 'Tingkatan', 'Kumpulan', 'Naqib utama', 'Naqib kedua', 'Naqib tambahan 1', 'Naqib tambahan 2', "Bil. mad'u", 'Sesi (jumlah)', 'Sesi import', 'Sesi aplikasi', 'Sesi bonding',
         'Bulan ada sesi', 'Bulan sepatutnya', 'Liputan bulan', 'Kehadiran kumpulan (laporan sesi)', "Kehadiran mad'u (data nama)", "Purata mad'u", "Median mad'u",
         "Mad'u terendah", "Mad'u bawah 50%", "Mad'u tanpa data", 'Beza vs tingkatan (mata %)', 'Fikrah berbeza diliputi', 'Fikrah dalam silibus', 'Liputan Fikrah', 'Sesi Fikrah tanpa silibus dikenal',
         'Kehadiran tamrin', 'Sesi terakhir', 'Hari sejak sesi', 'Purata lewat rekod (hari)', 'Sesi aplikasi tanpa masa', 'Bendera',
       ],
       a.kumpulan.map((g) => [
-        g.sekolah, tingkatanPendek(g.tingkatan), g.no_kumpulan, g.naqib.join(' & '), g.madu, g.sesi_jumlah, g.sesi_import, g.sesi_asal, g.sesi_bonding,
+        g.sekolah, tingkatanPendek(g.tingkatan), g.no_kumpulan, ...naqibLajur(g), g.madu, g.sesi_jumlah, g.sesi_import, g.sesi_asal, g.sesi_bonding,
         g.bulan_ada, g.bulan_sepatutnya, g.liputan, g.kehadiran_laporan, g.kehadiran_madu, g.purata_madu, g.median_madu,
         g.terendah_madu, g.bawah_50, g.tanpa_data, g.beza_tingkatan === null ? null : Math.round(g.beza_tingkatan * 10) / 10, g.fikrah_diliputi, g.fikrah_jumlah, g.fikrah_nisbah, g.sesi_fikrah_tanpa_kod,
         g.tamrin_nisbah, g.sesi_terakhir, g.hari_sejak_sesi, g.lewat_rekod_purata, g.sesi_asal_tanpa_masa, g.bendera.join('; '),
       ]),
-      { lebar: [22, 10, 9, 36, 10, 12, 11, 12, 11, 12, 14, 12, 18, 18, 12, 12, 12, 14, 14, 16, 14, 14, 12, 18, 14, 13, 12, 16, 16, 44], peratus: [11, 12, 13, 14, 15, 16, 22, 24], perpuluhan: [19, 27] },
+      { lebar: [22, 10, 9, 36, 36, 36, 36, 10, 12, 11, 12, 11, 12, 14, 12, 18, 18, 12, 12, 12, 14, 14, 16, 14, 14, 12, 18, 14, 13, 12, 16, 16, 44], peratus: [14, 15, 16, 17, 18, 19, 25, 27], perpuluhan: [22, 30] },
     ),
     'Kumpulan',
   );
 
-  // ---- 3. Naqib ----
-  XLSX.utils.book_append_sheet(
-    book,
-    buatSheet(
-      XLSX,
-      ['Nama', 'Generasi', 'Peranan', 'Kumpulan', "Bil. mad'u", 'Sesi kumpulan', 'Sesi direkod dalam aplikasi', 'Liputan bulan', 'Kehadiran kumpulan (laporan sesi)', "Kehadiran mad'u (data nama)", 'Bendera'],
-      a.naqib.map((n) => [n.nama, n.generasi, n.peranan.join(', '), n.kumpulan.join('; '), n.madu, n.sesi, n.sesi_direkod, n.liputan, n.kehadiran_laporan, n.kehadiran_madu, n.bendera.join('; ')]),
-      { lebar: [38, 10, 18, 52, 10, 13, 18, 12, 18, 18, 60], peratus: [7, 8, 9] },
-    ),
-    'Naqib',
-  );
-
-  // ---- 4. Mad'u ----
+  // ---- 3. Mad'u ----
+  const naqibKumpulan = new Map(a.kumpulan.map((g) => [g.group_id, g.naqib.join(' & ')]));
   XLSX.utils.book_append_sheet(
     book,
     buatSheet(
@@ -677,7 +711,7 @@ export async function downloadPerkaderanResult(
         'Ujian dinilai', 'Purata ujian', 'Bendera',
       ],
       a.madu.map((m) => [
-        m.sekolah, tingkatanPendek(m.tingkatan), m.kelas, m.no_kumpulan === null ? '-' : 'K' + m.no_kumpulan, m.naqib_nama, m.nama, m.ditambah, m.usrah_hadir, m.usrah_jumlah, m.usrah_nisbah, m.band,
+        m.sekolah, tingkatanPendek(m.tingkatan), m.kelas, m.no_kumpulan === null ? '-' : 'K' + m.no_kumpulan, naqibKumpulan.get(m.group_id) ?? m.naqib_nama, m.nama, m.ditambah, m.usrah_hadir, m.usrah_jumlah, m.usrah_nisbah, m.band,
         m.kedudukan, m.daripada || null, m.persentil, m.asas_hadir, m.asas_jumlah, m.baru_hadir, m.baru_jumlah,
         m.usrah_ganti, ya(m.taq), ya(m.tampenor), ya(m.qtc), m.tamrin_hadir, m.tamrin_jumlah, m.tamrin_nisbah, m.mata,
         m.ujian_bil, m.ujian_pct === null ? null : m.ujian_pct / 100, m.bendera.join('; '),
@@ -687,7 +721,7 @@ export async function downloadPerkaderanResult(
     "Mad'u",
   );
 
-  // ---- 5. Sesi ----
+  // ---- 4. Sesi ----
   const gLabel = new Map(r.kumpulan.map((g) => [g.group_id, kumpLabel(g)]));
   XLSX.utils.book_append_sheet(
     book,

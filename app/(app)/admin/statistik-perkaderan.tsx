@@ -31,7 +31,7 @@ export default function StatistikPerkaderanScreen() {
     <StatShell
       eyebrow="Perkaderan"
       title="Statistik Perkaderan"
-      subtitle="Naqib/naqibah mengikut sekolah dan kekerapan usrah"
+      subtitle="Naqib/naqibah dalam kumpulan masing-masing dan kekerapan usrah"
       year={year}
       onYear={setYear}
       data={data}
@@ -65,21 +65,40 @@ export default function StatistikPerkaderanScreen() {
             />
           </Panel>
 
-          <Panel full title="Senarai naqib/naqibah mengikut sekolah">
-            <View className="flex-row flex-wrap gap-x-6 gap-y-3">
+          <Panel
+            full
+            title="Naqib/naqibah dalam kumpulan masing-masing"
+            caption="Setiap kumpulan disenaraikan dengan naqib/naqibah yang menguruskannya (utama, kedua dan tambahan).">
+            <View className="flex-row flex-wrap gap-x-6 gap-y-4">
               {stat.sekolah.map((row) => (
-                <View key={row.sekolah} style={{ flexBasis: 240, flexGrow: 1 }}>
+                <View key={row.sekolah} style={{ flexBasis: 280, flexGrow: 1 }}>
                   <Text className="text-sm font-bold text-ink">
-                    {sekolahLabel(row.sekolah) + ' (' + row.bilangan_naqib + ')'}
+                    {sekolahLabel(row.sekolah) + ' (' + row.bilangan_naqib + ' naqib)'}
                   </Text>
-                  {row.naqib.map((naqib, index) => (
-                    <View key={naqib.nama + index} className="mt-1 flex-row items-baseline gap-2">
-                      <Text className="flex-1 text-sm text-ink" numberOfLines={2}>
-                        {naqib.nama}
-                      </Text>
-                      {naqib.kumpulan ? <Text className="text-xs text-ink-muted">{naqib.mad_u + ' mad’u'}</Text> : null}
-                    </View>
-                  ))}
+                  {row.kumpulan && row.kumpulan.length > 0
+                    ? row.kumpulan.map((k) => (
+                        <View key={k.nama} className="mt-2">
+                          <View className="flex-row items-baseline justify-between gap-2">
+                            <Text className="text-sm font-semibold text-ink">
+                              {(k.tingkatan ? k.tingkatan.replace('Tingkatan ', 'T') : '') + (k.no ? ' K' + k.no : '')}
+                            </Text>
+                            <Text className="text-xs text-ink-muted">{k.mad_u + ' mad’u'}</Text>
+                          </View>
+                          {k.naqib.map((n, index) => (
+                            <Text key={n.nama + index} className="text-sm text-ink" numberOfLines={2}>
+                              {n.nama + (n.peranan === 'Utama' ? '' : ' (' + n.peranan.toLowerCase() + ')')}
+                            </Text>
+                          ))}
+                        </View>
+                      ))
+                    : row.naqib.map((naqib, index) => (
+                        <View key={naqib.nama + index} className="mt-1 flex-row items-baseline gap-2">
+                          <Text className="flex-1 text-sm text-ink" numberOfLines={2}>
+                            {naqib.nama}
+                          </Text>
+                          {naqib.kumpulan ? <Text className="text-xs text-ink-muted">{naqib.mad_u + ' mad’u'}</Text> : null}
+                        </View>
+                      ))}
                 </View>
               ))}
             </View>

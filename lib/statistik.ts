@@ -41,6 +41,14 @@ export type PerkaderanStat = {
     sekolah: string;
     bilangan_naqib: number;
     naqib: { nama: string; kumpulan: string | null; mad_u: number }[];
+    /** Kumpulan sekolah itu, setiap satu dengan naqib/naqibahnya (utama, kedua, tambahan). Tiada pada pelayan lama. */
+    kumpulan?: {
+      tingkatan: string | null;
+      no: number | null;
+      nama: string;
+      mad_u: number;
+      naqib: { nama: string; generasi: string | null; peranan: 'Utama' | 'Kedua' | 'Tambahan' }[];
+    }[];
   }[];
 };
 

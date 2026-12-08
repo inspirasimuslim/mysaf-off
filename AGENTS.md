@@ -993,3 +993,18 @@ sistem hanya memantau usrah + kehadiran mad'u (usrah, tamrin) dan menyediakan re
   17 naqib belum tukar kata laluan sementara (tidak boleh rekod sesi); 17 daripada 22 kumpulan tiada sesi >45 hari; 21 sesi tanpa data kehadiran.
 - **Perlu build Android baharu** untuk borang sesi, silibus, naqib 4, garis asas dan skrin Result (DB sudah live; APK/web lama tidak nampak ciri baharu).
 - Fungsi yang di-drop+create (`perkaderan_ranking_3k`, `perkaderan_metrik_kumpulan`) kehilangan REVOKE — sentiasa `revoke ... from public, anon` + `grant ... to authenticated` semula.
+
+
+## Susulan: naqib dipaparkan dalam kumpulan masing-masing (2026-12-08, migration 194, sudah live di produksi)
+
+Rujukan: `20261208000194_naqib_dalam_kumpulan.sql`, `app/(app)/admin/statistik-perkaderan.tsx`, `lib/statistik.ts`, `lib/perkaderan-result.ts`.
+- **PEPIJAT**: `stat_perkaderan()`, `perkaderan_naqib_overview()` dan `perkaderan_naqib_sessions()` hanya memadankan `naqib_member_id` (naqib UTAMA). Naqib kedua
+  (`default_partner_naqib_member_id`) dan ketiga/keempat (`naqib_tambahan`) tersenarai "Belum ada kumpulan" / 0 kumpulan / 0 sesi walhal semua 35 naqib aktif ada kumpulan
+  (13 naqib kedua/tambahan dilaporkan salah di Statistik Perkaderan). Kini ketiga-tiganya merangkumi SEMUA peranan. PELAJARAN: apabila kuota naqib dinaikkan (184), semak semua
+  fungsi lama yang padan `naqib_member_id =` sahaja (`grep -n "naqib_member_id *="` merentas migration).
+- Statistik Perkaderan: kunci lama `sekolah[].naqib[]` kekal (klien lama selamat); kunci baharu `sekolah[].kumpulan[]` (tingkatan, no, mad'u, naqib[{nama, generasi, peranan}]).
+  Skrin kini "Naqib/naqibah dalam kumpulan masing-masing" (sekolah > kumpulan > naqib).
+- Result Jawatankuasa Merit: TIADA senarai/helaian naqib berasingan lagi (8 -> 7 helaian). Helaian Kumpulan ada lajur Naqib utama / kedua / tambahan 1 / tambahan 2
+  (nama + generasi, "- belum tukar kata laluan" jika berkenaan); helaian Mad'u memaparkan semua naqib kumpulan itu. Prestasi naqib = prestasi kumpulannya. Kualiti Data
+  menyenaraikan naqib belum tukar kata laluan ikut kumpulan. Susunan antara dua naqib "tambahan" tidak dijamin (RPC tidak membawa nombor urutan).
+- Klien perlu build/deploy baharu untuk skrin Statistik Perkaderan dan Excel Result yang baharu; pembetulan DB sudah berkesan untuk APK lama.
