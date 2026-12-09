@@ -1138,3 +1138,19 @@ Migration 197 diuji dalam transaksi yang di-rollback (hash keluaran SEBELUM/SESU
   (sekolah yang dipadam menyembunyikan data lamanya).
 - **Program & Tamrin -> Kehadiran**: hasil carian ada lencana sekolah berwarna; "Telah direkod" dikumpul ikut sekolah (kiraan, susun tingkatan/kumpulan/nama) + butang **Muat Turun Senarai Hadir (.xlsx)** (helaian "Senarai Hadir" + "Ikut Sekolah").
 - Diketahui: tarikh rekod tamrin import masih PLACEHOLDER 2026-01-01 (betulkan di Program & Tamrin). Corak `react-hooks/set-state-in-effect` pada hook baharu sama seperti `lib/statistik.ts` sedia ada (tidak diubah). Reka bentuk web belum disemak secara visual (pratonton dev memerlukan log masuk) — semak selepas deploy.
+
+## Susulan: ujian muat turun Excel Perkaderan (2026-12-09, migration 198, sudah live di produksi)
+
+Rujukan: `supabase/migrations/20261209000198_perkaderan_export_sesi_import.sql`, `lib/perkaderan-report.ts`, `lib/perkaderan-program.ts` (`downloadAnalisaUsrah`), `app/(app)/admin/perkaderan-ranking.tsx`.
+Semua butang muat turun Excel Perkaderan diuji dengan membaca bait fail yang dijana (bukan sekadar mesej "berjaya") dan dibandingkan dengan data atas skrin. Dijalankan terus (runsql), tidak direkod dalam sejarah CLI.
+
+- **PEPIJAT DIBETULKAN — Laporan Usrah Sekolah**: `perkaderan_export()` mengira kehadiran sesi import Google Form (`sumber = 'import_google_form'`, hanya bilangan `hadir_rekod`/`jumlah_rekod`, tiada nama mad'u) daripada baris `sekolah_usrah_attendance` yang tiada -> semua sesi import nampak "0 hadir" dan
+  kehadiran terperinci menanda setiap mad'u "Tidak". Kini: `bilangan_hadir` = `hadir_rekod` jika ada; sesi import tanpa baris kehadiran TIDAK disenaraikan dalam kehadiran terperinci; ringkasan membawa `jumlah_rekod` + `jenis_rekod`
+  ('Senarai nama' / 'Bilangan sahaja (sesi import, nama tidak disimpan)' / 'Tiada rekod kehadiran (sesi import)'). 21 sesi import tiada SEBARANG data hadir -> `bilangan_hadir = null` (kosong dalam Excel, bukan 0). Hasil produksi: 112 sesi, 607 hadir, 8 baris terperinci.
+  Lajur Excel baharu: "Daripada Jumlah", "Jenis Rekod".
+- **Analisa Usrah Excel** (helaian "Mengikut Bulan") kini TIDAK memasukkan bulan yang sedang berjalan (sama seperti carta) — sebelum ini Disember muncul 100% liputan palsu.
+- **Ranking 3K**: carian satu perkataan >= 3 aksara yang padan awalan nama sekolah (cth "naim", "falahiah") menapis ikut SEKOLAH sahaja (bukan semua pelajar yang namanya mengandungi perkataan itu); nama pelajar masih dicari bagi perkataan lain ("ahmad"). Fail Excel ikut senarai yang dipapar.
+- Disahkan betul: Ranking (semua / satu sekolah / carian), Analisa, Pantauan ringkasan + laporan, Senarai Hadir Tamrin (41 = Falahiah 28 + Naim 13).
+- **Cara uji muat turun pada pane terbina dalam** (pane TIDAK menyimpan fail ke Downloads): tampal pembantu yang menampal `URL.createObjectURL` untuk menangkap `Blob`, klik butang, huraikan xlsx (unzip) dalam halaman. Pengesahan "fail benar-benar masuk folder Downloads" perlu dibuat pada pelayar biasa.
+- **Kebersihan data ditemui (BELUM disentuh, admin semak)**: mad'u sampah (abu/Ahmad/Ali/Alan) dalam T5 Falahiah; dua sesi ujian "makan2" (2026-12-08) dan "test" (2026-12-09) dalam T5 K8 Falahiah oleh akaun pembangun dikira dalam statistik; sasaran program = 0; T5 K3/K6 Falahiah 0 sesi;
+  nombor kedudukan Ranking ditapis ikut sekolah masih kedudukan peringkat tingkatan (1,1,3,3,3,8).

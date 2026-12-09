@@ -179,12 +179,26 @@ export default function PerkaderanRankingScreen() {
   }, [dalamTingkatan]);
 
   const q = search.trim().toLowerCase();
+  // Menaip nama sekolah (atau awalan sesuatu perkataan dalam nama sekolah, sekurang-kurangnya 3 huruf) menyempitkan kepada
+  // sekolah itu SAHAJA, bukan pelajar yang kebetulan bernama sama (cth "naim"). Selainnya padan nama atau sekolah.
+  const sekolahCarian = useMemo(() => {
+    if (q.length < 3) return null;
+    const padan = senaraiSekolah
+      .map(([nama]) => nama)
+      .filter((nama) => {
+        const l = nama.toLowerCase();
+        return q.includes(' ') ? l.includes(q) : l.split(/\s+/).some((w) => w.startsWith(q));
+      });
+    return padan.length > 0 ? new Set(padan) : null;
+  }, [q, senaraiSekolah]);
   const shown = useMemo(
     () =>
       dalamTingkatan.filter(
-        (r) => (sekolah === SEMUA || r.sekolah === sekolah) && (!q || r.nama.toLowerCase().includes(q) || r.sekolah.toLowerCase().includes(q)),
+        (r) =>
+          (sekolah === SEMUA || r.sekolah === sekolah) &&
+          (sekolahCarian ? sekolahCarian.has(r.sekolah) : !q || r.nama.toLowerCase().includes(q) || r.sekolah.toLowerCase().includes(q)),
       ),
-    [dalamTingkatan, sekolah, q],
+    [dalamTingkatan, sekolah, q, sekolahCarian],
   );
 
   // Apa yang dimuat turun = apa yang dipaparkan. Skop dalam nama fail: sekolah dipilih, atau sekolah tunggal yang dipadankan carian.

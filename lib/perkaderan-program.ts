@@ -339,12 +339,17 @@ export async function downloadAnalisaUsrah(
     'Sesi Terakhir': x.sesi_terakhir ?? '',
     'Bulan Tiada Sesi': x.bulan_tiada.join(', '),
   }));
-  const bulanan = data.bulanan.map((b) => ({
-    Bulan: b.bulan,
-    'Kumpulan Ada Sesi': b.kumpulan_ada,
-    'Kumpulan Sepatutnya': b.kumpulan_sepatutnya,
-    'Liputan (%)': pct(b.kumpulan_ada, b.kumpulan_sepatutnya) ?? '',
-  }));
+  // Bulan yang sedang berjalan (waktu Malaysia) tidak disertakan: hanya kumpulan yang sudah ada sesi dikira
+  // "sepatutnya" pada bulan itu, jadi peratusnya mengelirukan (sama seperti graf dalam Statistik Perkaderan).
+  const bulanSemasa = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 7);
+  const bulanan = data.bulanan
+    .filter((b) => b.bulan !== bulanSemasa)
+    .map((b) => ({
+      Bulan: b.bulan,
+      'Kumpulan Ada Sesi': b.kumpulan_ada,
+      'Kumpulan Sepatutnya': b.kumpulan_sepatutnya,
+      'Liputan (%)': pct(b.kumpulan_ada, b.kumpulan_sepatutnya) ?? '',
+    }));
   XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet(ringkas), 'Setiap Kumpulan');
   XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet(bulanan), 'Mengikut Bulan');
   const fileName = 'analisa-usrah-' + data.dari + '-hingga-' + data.hingga + '.xlsx';

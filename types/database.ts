@@ -1133,7 +1133,12 @@ export type PerkaderanExportRow = {
   tarikh: string;
   lokasi: string | null;
   topik: string | null;
-  bilangan_hadir: number;
+  /** Sesi import: bilangan direkod (`hadir_rekod`); selainnya bilangan baris kehadiran. `null` = sesi import tanpa sebarang data hadir (tidak diketahui). */
+  bilangan_hadir: number | null;
+  /** Jumlah mad'u pada sesi import (`jumlah_rekod`); `null` bila tiada. */
+  jumlah_rekod?: number | null;
+  /** 'Senarai nama' atau 'Bilangan sahaja (sesi import, nama tidak disimpan)'. */
+  jenis_rekod?: string;
   partner_naqib: string | null;
   /** `null` bila tiada partner untuk sesi ini — berbeza daripada `false` (partner ada, tak hadir). */
   partner_hadir: boolean | null;
