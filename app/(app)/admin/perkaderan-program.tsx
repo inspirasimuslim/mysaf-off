@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { Text, View } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
 
 import { ScreenHeader } from '@/components/screen-header';
 import { Button } from '@/components/ui/button';
@@ -8,22 +8,26 @@ import { Card } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FormModal } from '@/components/ui/form-modal';
+import { IconAction } from '@/components/ui/icon-action';
 import { IconButton } from '@/components/ui/icon-button';
 import { LoadingScreen } from '@/components/ui/loading-screen';
 import { Notice } from '@/components/ui/notice';
 import { Screen } from '@/components/ui/screen';
 import { SectionTitle } from '@/components/ui/section-title';
+import { TabBar } from '@/components/ui/tab-bar';
 import { TextField } from '@/components/ui/text-field';
 import { DateTimeField } from '@/components/ui/date-time-field';
 import { ToggleRow } from '@/components/ui/toggle-row';
 import { PickerField } from '@/components/ui/picker-field';
-import { TINGKATAN_OPTIONS } from '@/types/database';
 import { usePerkaderanAccess } from '@/lib/department-access';
 import { toMalayErrorVerbose } from '@/lib/errors';
 import { useGoBack } from '@/lib/navigation';
 import {
   deleteTamrin,
-  TAMRIN_JENIS_OPTIONS,
+  TAMRIN_LAIN_OPTIONS,
+  TAMRIN_UTAMA,
+  TAMRIN_UTAMA_JENIS,
+  fetchTamrinHadirCounts,
   deleteUjian,
   fetchUjian,
   saveUjian,
@@ -61,21 +65,37 @@ export default function PerkaderanProgramScreen() {
   const mayEdit = isSuperAdmin() || canEdit;
 
   const [programs, setPrograms] = useState<PerkaderanProgram[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [tamrin, setTamrin] = useState<PerkaderanTamrin[]>([]);
+  const [counts, setCounts] = useState<Record<string, number>>({});
   const [ujian, setUjian] = useState<PerkaderanUjian[]>([]);
   const [loading, setLoading] = useState(true);
   const [banner, setBanner] = useState<Banner>(null);
+  const selectedRef = useRef<string | null>(null);
+  const loadedRef = useRef(false);
 
-  const program = programs.find((p) => p.aktif) ?? programs[0] ?? null;
+  // Tab = satu program (satu tahun). Lalai: program aktif (tahun tertinggi).
+  const program = programs.find((p) => p.id === selectedId) ?? null;
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (wanted: string | null, silent: boolean) => {
+    if (!silent) setLoading(true);
     try {
       const list = await fetchPrograms();
       setPrograms(list);
-      const current = list.find((p) => p.aktif) ?? list[0];
-      setTamrin(current ? await fetchTamrin(current.id) : []);
-      setUjian(current ? await fetchUjian(current.id) : []);
+      const current = list.find((p) => p.id === wanted) ?? list.find((p) => p.aktif) ?? list[0] ?? null;
+      selectedRef.current = current?.id ?? null;
+      setSelectedId(current?.id ?? null);
+      if (current) {
+        const t = await fetchTamrin(current.id);
+        setTamrin(t);
+        setCounts(await fetchTamrinHadirCounts(t.map((x) => x.id)));
+        setUjian(await fetchUjian(current.id));
+      } else {
+        setTamrin([]);
+        setCounts({});
+        setUjian([]);
+      }
+      loadedRef.current = true;
     } catch (caught) {
       setBanner({ tone: 'negative', message: toMalayErrorVerbose(caught, 'Gagal memuatkan program.') });
     } finally {
@@ -86,12 +106,13 @@ export default function PerkaderanProgramScreen() {
   useFocusEffect(
     useCallback(() => {
       if (permLoading || accessLoading) return;
-      void load();
+      void load(selectedRef.current, loadedRef.current);
     }, [accessLoading, load, permLoading]),
   );
 
-  // --- Program ---
+  // --- Program (satu setahun) ---
   const [progOpen, setProgOpen] = useState(false);
+  const [progTahun, setProgTahun] = useState('');
   const [progNama, setProgNama] = useState('');
   const [progSasaran, setProgSasaran] = useState('');
   const [progAktif, setProgAktif] = useState(true);
@@ -100,24 +121,31 @@ export default function PerkaderanProgramScreen() {
 
   const openProgram = (p: PerkaderanProgram | null) => {
     setProgEditId(p?.id);
+    setProgTahun(p ? String(p.tahun) : '');
     setProgNama(p?.nama ?? '');
-    setProgSasaran(p ? String(p.sasaran_usrah) : '');
+    setProgSasaran(p ? String(p.sasaran_usrah) : '0');
     setProgAktif(p?.aktif ?? true);
     setProgOpen(true);
   };
 
   const submitProgram = async () => {
+    const tahun = Number(progTahun);
     const sasaran = Number(progSasaran || '0');
-    if (!progNama.trim() || !Number.isInteger(sasaran) || sasaran < 0 || sasaran > 200) {
-      setBanner({ tone: 'negative', message: 'Isi nama program dan sasaran usrah (0–200).' });
+    if (!Number.isInteger(tahun) || tahun < 2000 || tahun > 2100 || !Number.isInteger(sasaran) || sasaran < 0 || sasaran > 200) {
+      setBanner({ tone: 'negative', message: 'Isi tahun (cth 2026) dan sasaran usrah (0–200).' });
+      return;
+    }
+    if (!progEditId && programs.some((p) => p.tahun === tahun)) {
+      setBanner({ tone: 'negative', message: 'Tahun ' + tahun + ' sudah ada.' });
       return;
     }
     setBusy(true);
     try {
-      await saveProgram({ id: progEditId, nama: progNama, sasaran_usrah: sasaran, aktif: progAktif });
+      await saveProgram({ id: progEditId, tahun, nama: progNama.trim() || 'Pra-Keahlian ' + tahun, sasaran_usrah: sasaran, aktif: progAktif });
       setProgOpen(false);
-      setBanner({ tone: 'positive', message: 'Program disimpan.' });
-      await load();
+      setBanner({ tone: 'positive', message: 'Program ' + tahun + ' disimpan.' });
+      const saved = (await fetchPrograms()).find((p) => p.tahun === tahun);
+      await load(saved?.id ?? selectedRef.current, true);
     } catch (caught) {
       setBanner({ tone: 'negative', message: toMalayErrorVerbose(caught, 'Gagal menyimpan program.') });
     } finally {
@@ -126,33 +154,36 @@ export default function PerkaderanProgramScreen() {
   };
 
   // --- Tamrin ---
+  // TAQ/Tampenor/QTC: nama tetap (ikut jenis), hanya tarikh + lokasi. Jenis lain: nama + jenis bebas.
   const [tOpen, setTOpen] = useState(false);
   const [tId, setTId] = useState<string | undefined>();
   const [tNama, setTNama] = useState('');
   const [tTarikh, setTTarikh] = useState(todayIso());
   const [tLokasi, setTLokasi] = useState('');
-  const [tJenis, setTJenis] = useState('lain');
-  const [tTingkatan, setTTingkatan] = useState<string | null>(null);
+  const [tJenis, setTJenis] = useState('kuiz_3k');
   const [pendingDelete, setPendingDelete] = useState<PerkaderanTamrin | null>(null);
 
-  const openTamrin = (t: PerkaderanTamrin | null) => {
+  const utama = TAMRIN_UTAMA.find((u) => u.jenis === tJenis) ?? null;
+
+  const openTamrin = (jenis: string | null, t: PerkaderanTamrin | null) => {
     setTId(t?.id);
+    setTJenis(t?.jenis ?? jenis ?? 'kuiz_3k');
     setTNama(t?.nama ?? '');
     setTTarikh(t?.tarikh ?? todayIso());
     setTLokasi(t?.lokasi ?? '');
-    setTJenis(t?.jenis ?? 'lain');
-    setTTingkatan(t?.tingkatan ?? null);
     setTOpen(true);
   };
 
   const submitTamrin = async () => {
-    if (!program || !tNama.trim()) return;
+    if (!program) return;
+    const nama = utama ? utama.nama : tNama.trim();
+    if (!nama) return;
     setBusy(true);
     try {
-      await saveTamrin({ id: tId, program_id: program.id, nama: tNama, tarikh: tTarikh, lokasi: tLokasi, jenis: tJenis, tingkatan: tTingkatan });
+      await saveTamrin({ id: tId, program_id: program.id, nama, tarikh: tTarikh, lokasi: tLokasi, jenis: tJenis });
       setTOpen(false);
-      setBanner({ tone: 'positive', message: 'Tamrin disimpan.' });
-      await load();
+      setBanner({ tone: 'positive', message: nama + ' ' + program.tahun + ' disimpan.' });
+      await load(program.id, true);
     } catch (caught) {
       setBanner({ tone: 'negative', message: toMalayErrorVerbose(caught, 'Gagal menyimpan tamrin.') });
     } finally {
@@ -190,7 +221,7 @@ export default function PerkaderanProgramScreen() {
       await saveUjian({ id: uId, program_id: program.id, nama: uNama, tarikh: uTarikh, markah_penuh: penuh, markah_lulus: lulus });
       setUOpen(false);
       setBanner({ tone: 'positive', message: 'Ujian disimpan.' });
-      await load();
+      await load(selectedRef.current, true);
     } catch (caught) {
       setBanner({ tone: 'negative', message: toMalayErrorVerbose(caught, 'Gagal menyimpan ujian.') });
     } finally {
@@ -205,7 +236,7 @@ export default function PerkaderanProgramScreen() {
       await deleteUjian(pendingDeleteUjian.id);
       setPendingDeleteUjian(null);
       setBanner({ tone: 'positive', message: 'Ujian dipadam beserta markahnya.' });
-      await load();
+      await load(selectedRef.current, true);
     } catch (caught) {
       setPendingDeleteUjian(null);
       setBanner({ tone: 'negative', message: toMalayErrorVerbose(caught, 'Gagal memadam ujian.') });
@@ -221,7 +252,7 @@ export default function PerkaderanProgramScreen() {
       await deleteTamrin(pendingDelete.id);
       setPendingDelete(null);
       setBanner({ tone: 'positive', message: 'Tamrin dipadam beserta rekod kehadirannya.' });
-      await load();
+      await load(selectedRef.current, true);
     } catch (caught) {
       setPendingDelete(null);
       setBanner({ tone: 'negative', message: toMalayErrorVerbose(caught, 'Gagal memadam tamrin.') });
@@ -236,68 +267,116 @@ export default function PerkaderanProgramScreen() {
     <>
       <Screen padTop={false}>
         <ScreenHeader title="Program & Tamrin" onBackPress={goBack} />
-        <View className="gap-5 px-gutter pb-10">
+        <View className="gap-4 px-gutter pb-10">
           {banner ? <Notice tone={banner.tone} message={banner.message} /> : null}
+
+          {/* Tab ikut tahun */}
+          <View className="flex-row items-center gap-2">
+            <View className="flex-1">
+              {programs.length > 0 ? (
+                <TabBar value={selectedId ?? programs[0]?.id ?? ''} options={programs.map((p) => ({ value: p.id, label: String(p.tahun) }))} onChange={(id) => void load(id, true)} />
+              ) : null}
+            </View>
+            {mayEdit ? <IconButton icon="add" accessibilityLabel="Tambah tahun" onPress={() => openProgram(null)} /> : null}
+          </View>
 
           {!program ? (
             <EmptyState
               icon="calendar-outline"
               title="Belum ada program"
-              description={mayEdit ? 'Cipta program pra-keahlian dahulu, kemudian tambah tarikh tamrin.' : 'Admin Lajnah Perkaderan belum menetapkan program.'}
+              description={mayEdit ? 'Tekan + untuk menambah tahun (cth 2026), kemudian jadualkan TAQ, Tampenor dan QTC.' : 'Admin Lajnah Perkaderan belum menetapkan program.'}
             />
           ) : (
-            <Card>
-              <View className="flex-row items-center gap-3">
-                <View className="flex-1">
-                  <Text className="text-base font-bold text-ink">{program.nama}</Text>
-                  <Text className="text-xs text-ink-muted">
-                    Sasaran {program.sasaran_usrah} sesi usrah{program.aktif ? '' : ' · tidak aktif'}
-                  </Text>
+            <>
+              <Card className="p-3">
+                <View className="flex-row items-center gap-3">
+                  <View className="flex-1">
+                    <Text className="text-sm font-bold text-ink">{program.nama}</Text>
+                    <Text className="text-xs text-ink-muted">
+                      Sasaran {program.sasaran_usrah} sesi usrah{program.aktif ? ' · aktif' : ' · tidak aktif'}
+                    </Text>
+                  </View>
+                  {mayEdit ? <IconAction icon="create-outline" accessibilityLabel="Sunting program" onPress={() => openProgram(program)} /> : null}
                 </View>
-                {mayEdit ? <IconButton icon="create-outline" accessibilityLabel="Sunting program" onPress={() => openProgram(program)} /> : null}
+              </Card>
+
+              <View className="gap-2">
+                <SectionTitle title={'Tamrin ' + program.tahun} />
+                {TAMRIN_UTAMA.map((u) => {
+                  const t = tamrin.find((x) => x.jenis === u.jenis) ?? null;
+                  return (
+                    <Card key={u.jenis} className="gap-2 p-3">
+                      <View className="flex-row items-center gap-3">
+                        <View className="flex-1">
+                          <Text className="text-base font-bold text-ink">
+                            {u.nama} <Text className="text-xs font-normal text-ink-muted">{u.penuh}</Text>
+                          </Text>
+                          <Text className="text-xs text-ink-muted">
+                            {t
+                              ? (t.tarikh_dianggar ? 'Tarikh belum ditetapkan' : dateLabel(t.tarikh)) + (t.lokasi ? ' · ' + t.lokasi : '') + ' · ' + (counts[t.id] ?? 0) + ' hadir'
+                              : 'Belum dijadualkan'}
+                          </Text>
+                        </View>
+                        {t && mayEdit ? (
+                          <>
+                            <IconAction icon="create-outline" accessibilityLabel={'Sunting ' + u.nama} onPress={() => openTamrin(u.jenis, t)} />
+                            <IconAction icon="trash-outline" tone="danger" accessibilityLabel={'Padam ' + u.nama} onPress={() => setPendingDelete(t)} />
+                          </>
+                        ) : null}
+                      </View>
+                      {t ? (
+                        <Button
+                          label="Rekod Kehadiran"
+                          variant="secondary"
+                          size="sm"
+                          onPress={() => router.push({ pathname: '/(app)/admin/perkaderan-tamrin', params: { id: t.id } })}
+                        />
+                      ) : mayEdit ? (
+                        <Button label="Jadualkan" variant="secondary" size="sm" onPress={() => openTamrin(u.jenis, null)} />
+                      ) : null}
+                    </Card>
+                  );
+                })}
+
+                {tamrin
+                  .filter((t) => !TAMRIN_UTAMA_JENIS.includes(t.jenis))
+                  .map((t) => (
+                    <Card key={t.id} className="gap-2 p-3">
+                      <View className="flex-row items-center gap-3">
+                        <View className="flex-1">
+                          <Text className="text-base font-bold text-ink">{t.nama}</Text>
+                          <Text className="text-xs text-ink-muted">
+                            {TAMRIN_LAIN_OPTIONS.find((o) => o.value === t.jenis)?.label ?? 'Tamrin'} · {t.tarikh_dianggar ? 'Tarikh belum ditetapkan' : dateLabel(t.tarikh)}
+                            {t.lokasi ? ' · ' + t.lokasi : ''} · {counts[t.id] ?? 0} hadir
+                          </Text>
+                        </View>
+                        {mayEdit ? (
+                          <>
+                            <IconAction icon="create-outline" accessibilityLabel="Sunting tamrin" onPress={() => openTamrin(null, t)} />
+                            <IconAction icon="trash-outline" tone="danger" accessibilityLabel="Padam tamrin" onPress={() => setPendingDelete(t)} />
+                          </>
+                        ) : null}
+                      </View>
+                      <Button
+                        label="Rekod Kehadiran"
+                        variant="secondary"
+                        size="sm"
+                        onPress={() => router.push({ pathname: '/(app)/admin/perkaderan-tamrin', params: { id: t.id } })}
+                      />
+                    </Card>
+                  ))}
+                {mayEdit ? (
+                  <Pressable accessibilityRole="button" hitSlop={8} onPress={() => openTamrin(null, null)} className="self-start py-1 active:opacity-60">
+                    <Text className="text-xs font-semibold text-primary">+ Tamrin lain (Kuiz 3K, Tamrin 3K...)</Text>
+                  </Pressable>
+                ) : null}
               </View>
-            </Card>
+            </>
           )}
 
-          {mayEdit && !program ? <Button label="Cipta Program" onPress={() => openProgram(null)} /> : null}
-
           {program ? (
             <View className="gap-3">
-              <SectionTitle title="Jadual Tamrin" />
-              {tamrin.length === 0 ? <Text className="text-sm text-ink-muted">Belum ada tamrin dijadualkan.</Text> : null}
-              {tamrin.map((t) => (
-                <Card key={t.id}>
-                  <View className="flex-row items-center gap-3">
-                    <View className="flex-1">
-                      <Text className="text-base font-semibold text-ink">{t.nama}</Text>
-                      <Text className="text-xs text-ink-muted">
-                        {TAMRIN_JENIS_OPTIONS.find((o) => o.value === t.jenis)?.label.split(' — ')[0] ?? 'Tamrin'}
-                        {t.tingkatan ? ' · ' + t.tingkatan : ''} · {dateLabel(t.tarikh)}
-                        {t.lokasi ? ' · ' + t.lokasi : ''}
-                      </Text>
-                    </View>
-                    {mayEdit ? (
-                      <>
-                        <IconButton icon="create-outline" accessibilityLabel="Sunting tamrin" onPress={() => openTamrin(t)} />
-                        <IconButton icon="trash-outline" accessibilityLabel="Padam tamrin" onPress={() => setPendingDelete(t)} />
-                      </>
-                    ) : null}
-                  </View>
-                  <View className="mt-3">
-                    <Button
-                      label="Rekod Kehadiran"
-                      variant="secondary"
-                      onPress={() => router.push({ pathname: '/(app)/admin/perkaderan-tamrin', params: { id: t.id } })}
-                    />
-                  </View>
-                </Card>
-              ))}
-              {mayEdit ? <Button label="Tambah Tamrin" onPress={() => openTamrin(null)} /> : null}
-            </View>
-          ) : null}
-          {program ? (
-            <View className="gap-3">
-              <SectionTitle title="Ujian" caption="Markah dimasukkan oleh naqib; markah lulus ditetapkan di sini." />
+              <SectionTitle title="Ujian" caption="Markah dimasukkan oleh Lajnah Perkaderan; markah lulus ditetapkan di sini." />
               {ujian.length === 0 ? <Text className="text-sm text-ink-muted">Belum ada ujian.</Text> : null}
               {ujian.map((u) => (
                 <Card key={u.id}>
@@ -332,25 +411,29 @@ export default function PerkaderanProgramScreen() {
 
       <FormModal
         visible={progOpen}
-        title={progEditId ? 'Sunting Program' : 'Cipta Program'}
+        title={progEditId ? 'Sunting Program' : 'Tambah Tahun'}
         dismissable={!busy}
         onClose={() => setProgOpen(false)}
         footer={<Button label="Simpan" loading={busy} disabled={busy} onPress={() => void submitProgram()} />}>
-        <TextField label="Nama program" value={progNama} onChangeText={setProgNama} editable={!busy} />
+        <TextField label="Tahun" value={progTahun} onChangeText={setProgTahun} keyboardType="number-pad" placeholder="cth 2026" editable={!busy} />
+        <TextField label="Nama program (pilihan)" value={progNama} onChangeText={setProgNama} placeholder={progTahun ? 'Pra-Keahlian ' + progTahun : 'Pra-Keahlian'} editable={!busy} />
         <TextField label="Sasaran bilangan sesi usrah" value={progSasaran} onChangeText={setProgSasaran} keyboardType="number-pad" editable={!busy} />
         <ToggleRow icon="flag-outline" title="Program aktif" value={progAktif} onValueChange={setProgAktif} />
       </FormModal>
 
       <FormModal
         visible={tOpen}
-        title={tId ? 'Sunting Tamrin' : 'Tambah Tamrin'}
+        title={(tId ? 'Sunting ' : 'Jadualkan ') + (utama ? utama.nama + (program ? ' ' + program.tahun : '') : 'Tamrin')}
         dismissable={!busy}
         onClose={() => setTOpen(false)}
-        footer={<Button label="Simpan" loading={busy} disabled={busy || !tNama.trim()} onPress={() => void submitTamrin()} />}>
-        <TextField label="Nama tamrin" value={tNama} onChangeText={setTNama} editable={!busy} />
+        footer={<Button label="Simpan" loading={busy} disabled={busy || (!utama && !tNama.trim())} onPress={() => void submitTamrin()} />}>
+        {utama ? null : (
+          <>
+            <TextField label="Nama tamrin" value={tNama} onChangeText={setTNama} editable={!busy} />
+            <PickerField label="Jenis" value={tJenis} options={TAMRIN_LAIN_OPTIONS} onChange={(v) => setTJenis(v ?? 'lain')} clearable={false} disabled={busy} />
+          </>
+        )}
         <DateTimeField label="Tarikh" mode="date" value={tTarikh} onChange={setTTarikh} />
-        <PickerField label="Jenis tamrin" value={tJenis} options={TAMRIN_JENIS_OPTIONS} onChange={(v) => setTJenis(v ?? "lain")} disabled={busy} />
-        <PickerField label="Tingkatan (pilihan)" value={tTingkatan} options={TINGKATAN_OPTIONS} onChange={setTTingkatan} disabled={busy} />
         <TextField label="Lokasi (pilihan)" value={tLokasi} onChangeText={setTLokasi} editable={!busy} />
       </FormModal>
 

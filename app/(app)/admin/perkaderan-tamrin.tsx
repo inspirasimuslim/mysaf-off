@@ -1,119 +1,184 @@
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
 
 import { ScreenHeader } from '@/components/screen-header';
-import { Button } from '@/components/ui/button';
-import { EmptyState } from '@/components/ui/empty-state';
+import { IconAction } from '@/components/ui/icon-action';
 import { LoadingScreen } from '@/components/ui/loading-screen';
 import { Notice } from '@/components/ui/notice';
 import { Screen } from '@/components/ui/screen';
+import { TextField } from '@/components/ui/text-field';
 import { toMalayErrorVerbose } from '@/lib/errors';
 import { useGoBack } from '@/lib/navigation';
-import { fetchTamrinRoster, setTamrinAttendance, type TamrinRosterRow } from '@/lib/perkaderan-program';
+import {
+  cariMadUTamrin,
+  fetchTamrinHadir,
+  fetchTamrinInfo,
+  tandaTamrin,
+  type TamrinCariRow,
+  type TamrinInfo,
+  type TamrinMadU,
+} from '@/lib/perkaderan-program';
 import { useColors } from '@/lib/theme';
 
+/** "SMKA FALAHIAH T4 K1" — sekolah, tingkatan dan kumpulan dipendekkan supaya mad'u senama mudah dibezakan. */
+function kumpulanLabel(m: TamrinMadU): string {
+  return m.sekolah + (m.tingkatan ? ' T' + m.tingkatan.replace('Tingkatan ', '') : '') + (m.no_kumpulan ? ' K' + m.no_kumpulan : '');
+}
+
 /**
- * Rekod kehadiran satu tamrin. Naqib melihat mad'u kumpulan SENDIRI; admin Lajnah/Super Admin
- * melihat semua mad'u program. Disimpan sekali gus (senarai yang dipapar sahaja disentuh).
+ * Rekod kehadiran satu tamrin (TAQ/Tampenor/QTC bagi satu tahun). Admin Lajnah Perkaderan / Super Admin sahaja.
+ * Cari nama dalam SEMUA mad'u, tanda — setiap tanda disimpan terus. Senarai yang sudah direkod dipapar di bawah.
  */
 export default function PerkaderanTamrinScreen() {
   const goBack = useGoBack();
   const colors = useColors();
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const [rows, setRows] = useState<TamrinRosterRow[]>([]);
-  const [hadir, setHadir] = useState<Set<string>>(new Set());
+
+  const [info, setInfo] = useState<TamrinInfo | null>(null);
+  const [hadirList, setHadirList] = useState<TamrinMadU[]>([]);
   const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
+  const [q, setQ] = useState('');
+  const [results, setResults] = useState<TamrinCariRow[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [pending, setPending] = useState<Set<string>>(new Set());
   const [banner, setBanner] = useState<{ tone: 'positive' | 'negative'; message: string } | null>(null);
+
+  const term = q.trim();
+  const showResults = term.length >= 2;
+
+  const loadHadir = useCallback(async () => {
+    if (!id) return;
+    const [i, list] = await Promise.all([fetchTamrinInfo(id), fetchTamrinHadir(id)]);
+    setInfo(i);
+    setHadirList(list);
+  }, [id]);
 
   useFocusEffect(
     useCallback(() => {
-      if (!id) return;
       let active = true;
       setLoading(true);
-      fetchTamrinRoster(id)
-        .then((list) => {
-          if (!active) return;
-          setRows(list);
-          setHadir(new Set(list.filter((r) => r.hadir).map((r) => r.mad_u_id)));
-        })
-        .catch((caught) => active && setBanner({ tone: 'negative', message: toMalayErrorVerbose(caught, 'Gagal memuatkan senarai.') }))
+      loadHadir()
+        .catch((caught) => active && setBanner({ tone: 'negative', message: toMalayErrorVerbose(caught, 'Gagal memuatkan kehadiran.') }))
         .finally(() => active && setLoading(false));
       return () => {
         active = false;
       };
-    }, [id]),
+    }, [loadHadir]),
   );
 
-  const toggle = (madUId: string) =>
-    setHadir((prev) => {
-      const next = new Set(prev);
-      if (next.has(madUId)) next.delete(madUId);
-      else next.add(madUId);
-      return next;
-    });
+  // Carian (tangguh 300ms; jawapan lapuk dibuang). Hasil lama disorok bila kata kunci terlalu pendek.
+  useEffect(() => {
+    if (!id || term.length < 2) return;
+    let active = true;
+    const timer = setTimeout(() => {
+      setSearching(true);
+      cariMadUTamrin(id, term)
+        .then((rows) => active && setResults(rows))
+        .catch((caught) => active && setBanner({ tone: 'negative', message: toMalayErrorVerbose(caught, 'Gagal mencari.') }))
+        .finally(() => active && setSearching(false));
+    }, 300);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [id, term]);
 
-  const groups = useMemo(() => {
-    const map = new Map<string, TamrinRosterRow[]>();
-    for (const r of rows) {
-      const key = r.sekolah + ' — ' + r.group_name;
-      map.set(key, [...(map.get(key) ?? []), r]);
-    }
-    return [...map.entries()];
-  }, [rows]);
-
-  const save = async () => {
-    if (!id) return;
-    setBusy(true);
+  const toggle = async (m: TamrinMadU, hadir: boolean) => {
+    if (!id || pending.has(m.mad_u_id)) return;
+    setBanner(null);
+    setPending((prev) => new Set(prev).add(m.mad_u_id));
+    // Papar serta-merta; dipulihkan jika gagal disimpan.
+    setResults((prev) => prev.map((r) => (r.mad_u_id === m.mad_u_id ? { ...r, hadir } : r)));
+    setHadirList((prev) => (hadir ? [m, ...prev.filter((x) => x.mad_u_id !== m.mad_u_id)] : prev.filter((x) => x.mad_u_id !== m.mad_u_id)));
     try {
-      await setTamrinAttendance(id, rows.map((r) => r.mad_u_id), [...hadir]);
-      setBanner({ tone: 'positive', message: 'Kehadiran disimpan (' + hadir.size + ' hadir).' });
+      await tandaTamrin(id, m.mad_u_id, hadir);
     } catch (caught) {
-      setBanner({ tone: 'negative', message: toMalayErrorVerbose(caught, 'Gagal menyimpan kehadiran.') });
+      setResults((prev) => prev.map((r) => (r.mad_u_id === m.mad_u_id ? { ...r, hadir: !hadir } : r)));
+      await loadHadir().catch(() => undefined);
+      setBanner({ tone: 'negative', message: toMalayErrorVerbose(caught, 'Gagal menyimpan. Cuba lagi.') });
     } finally {
-      setBusy(false);
+      setPending((prev) => {
+        const next = new Set(prev);
+        next.delete(m.mad_u_id);
+        return next;
+      });
     }
   };
 
   if (loading) return <LoadingScreen />;
 
+  const tajuk = info ? info.nama + (info.tahun ? ' ' + info.tahun : '') : 'Kehadiran Tamrin';
+
   return (
     <Screen padTop={false}>
-      <ScreenHeader title="Kehadiran Tamrin" onBackPress={goBack} />
-      <View className="gap-4 px-gutter pb-10">
+      <ScreenHeader eyebrow="Kehadiran Tamrin" title={tajuk} onBackPress={goBack} />
+      <View className="gap-3 px-gutter pb-10 pt-4">
         {banner ? <Notice tone={banner.tone} message={banner.message} /> : null}
-        {rows.length === 0 ? (
-          <EmptyState icon="people-outline" title="Tiada mad'u" description="Tiada mad'u aktif dalam kumpulan anda untuk program ini." />
-        ) : (
-          <>
-            {groups.map(([title, list]) => (
-              <View key={title} className="gap-2">
-                <Text className="text-sm font-bold text-ink">{title}</Text>
-                {list.map((r) => {
-                  const on = hadir.has(r.mad_u_id);
-                  return (
-                    <Pressable
-                      key={r.mad_u_id}
-                      accessibilityRole="checkbox"
-                      accessibilityState={{ checked: on }}
-                      onPress={() => toggle(r.mad_u_id)}
-                      className="flex-row items-center gap-3 rounded-card border border-line bg-surface p-card">
-                      <Ionicons name={on ? 'checkbox' : 'square-outline'} size={24} color={on ? colors.primary : colors.inkMuted} />
-                      <View className="flex-1">
-                        <Text className="text-base text-ink">{r.nama}</Text>
-                        <Text className="text-xs text-ink-muted">{r.tingkatan}</Text>
-                      </View>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            ))}
-            <Text className="text-xs text-ink-muted">{hadir.size} daripada {rows.length} hadir</Text>
-            <Button label="Simpan Kehadiran" loading={busy} disabled={busy} onPress={() => void save()} />
-          </>
-        )}
+
+        <TextField label="Cari nama mad'u" value={q} onChangeText={setQ} placeholder="Taip sekurang-kurangnya 2 huruf" autoCapitalize="none" autoCorrect={false} topAnchored />
+
+        {showResults ? (
+          <View className="overflow-hidden rounded-field border border-line bg-surface">
+            {searching && results.length === 0 ? (
+              <Text className="px-3 py-3 text-sm text-ink-muted">Mencari...</Text>
+            ) : results.length === 0 ? (
+              <Text className="px-3 py-3 text-sm text-ink-muted">Tiada mad&apos;u dijumpai.</Text>
+            ) : (
+              results.map((r, i) => (
+                <Pressable
+                  key={r.mad_u_id}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: r.hadir, disabled: pending.has(r.mad_u_id) }}
+                  accessibilityLabel={r.nama}
+                  onPress={() => void toggle(r, !r.hadir)}
+                  className={'flex-row items-center gap-3 px-3 py-2 active:opacity-70 ' + (i > 0 ? 'border-t border-line' : '')}>
+                  <Ionicons name={r.hadir ? 'checkbox' : 'square-outline'} size={24} color={r.hadir ? colors.primary : colors.inkMuted} />
+                  <View className="flex-1">
+                    <Text className="text-sm text-ink" numberOfLines={1}>
+                      {r.nama}
+                    </Text>
+                    <Text className="text-[11px] text-ink-muted" numberOfLines={1}>
+                      {kumpulanLabel(r)}
+                    </Text>
+                  </View>
+                </Pressable>
+              ))
+            )}
+          </View>
+        ) : null}
+
+        <View className="gap-2 pt-1">
+          <Text className="text-sm font-bold text-ink">Telah direkod ({hadirList.length})</Text>
+          {hadirList.length === 0 ? (
+            <Text className="rounded-field border border-line bg-surface px-3 py-3 text-sm text-ink-muted">Belum ada kehadiran direkod. Cari nama di atas dan tanda.</Text>
+          ) : (
+            <View className="overflow-hidden rounded-field border border-line bg-surface">
+              {hadirList.map((m, i) => (
+                <View key={m.mad_u_id} className={'flex-row items-center gap-2 px-3 py-1.5 ' + (i > 0 ? 'border-t border-line' : '')}>
+                  <Text className="w-7 text-xs text-ink-faint">{i + 1}</Text>
+                  <View className="flex-1">
+                    <Text className="text-sm text-ink" numberOfLines={1}>
+                      {m.nama}
+                    </Text>
+                    <Text className="text-[11px] text-ink-muted" numberOfLines={1}>
+                      {kumpulanLabel(m)}
+                    </Text>
+                  </View>
+                  <IconAction
+                    icon="close-circle-outline"
+                    size={20}
+                    tone="danger"
+                    disabled={pending.has(m.mad_u_id)}
+                    accessibilityLabel={'Buang kehadiran ' + m.nama}
+                    onPress={() => void toggle(m, false)}
+                  />
+                </View>
+              ))}
+            </View>
+          )}
+        </View>
       </View>
     </Screen>
   );

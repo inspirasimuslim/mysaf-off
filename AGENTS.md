@@ -1035,3 +1035,23 @@ Rujukan: `app/(app)/admin/urus-kumpulan.tsx`, `components/perkaderan-group-form.
 - Butiran kumpulan: tajuk "SMKA FALAHIAH T4 K1"; kad maklumat satu baris + pensel edit + senarai naqib dengan peranan; mad'u dalam SATU bekas bergaris (nombor, nama satu baris, T/kelas/telefon kecil di bawah,
   ikon sunting/buang tanpa bingkai); "+ Tambah" ialah pautan teks; senarai tidak aktif serupa. Logik simpan/buang/padam tidak berubah.
 - `IconAction` = ikon tindakan tanpa bingkai dengan `hitSlop` 10 (kawasan sentuh tetap selesa walaupun ikon 16-18px). Perlu build/deploy klien baharu.
+
+# Program & Tamrin ikut TAHUN + kehadiran cari-nama (2026-12-09, migration 195–196, sudah live di produksi)
+
+Rujukan: `20261209000195_tamrin_ikut_tahun.sql`, `20261209000196_program_resolve_ikut_tahun.sql`, `app/(app)/admin/perkaderan-program.tsx`,
+`app/(app)/admin/perkaderan-tamrin.tsx`, `lib/perkaderan-program.ts`. Snapshot: `backup_20260929.perkaderan_{program,tamrin,tamrin_attendance}_pre_tahun`.
+- **Satu TAQ, satu Tampenor, satu QTC bagi setiap TAHUN** — TIADA lagi "TAQ T4"/"TAQ T5". Tab = program (satu program setiap tahun, `perkaderan_program.tahun`, unik).
+  Skrin: tab tahun (+ butang tambah tahun), tiga kad tetap TAQ/Tampenor/QTC (Jadualkan -> tarikh + lokasi sahaja; nama automatik), "+ Tamrin lain" untuk Kuiz 3K/Tamrin 3K/lain-lain
+  (boleh berganda), kemudian Ujian program itu. Unik `(program_id, jenis)` bagi tiga jenis utama (indeks separa).
+- **Data digabung (195)**: 6 rekod import T4/T5 -> 3 (TAQ 41 hadir, Tampenor 36, QTC 0; jumlah kehadiran 77 tidak berubah). `tingkatan` tamrin dikosongkan (kolum KEKAL, tidak lagi digunakan
+  UI; fungsi result/ranking sudah null-safe: tamrin tanpa tingkatan = untuk semua mad'u). `tarikh_dianggar` KEKAL true — tarikh 1 Jan 2026 masih sementara; kad memaparkan
+  "Tarikh belum ditetapkan" sehingga admin menyunting tarikh (pencetus 191 menjadikannya sebenar).
+- Tahun 2025 TIDAK dicipta (tiada data); admin tambah melalui butang + (program aktif/tidak). Program "semasa" (lalai kumpulan baharu, `perkaderan_program_resolve`, prestasi/result) =
+  program AKTIF dengan TAHUN tertinggi (bukan lagi yang terakhir dicipta) supaya menambah tahun lama tidak merampas "semasa".
+- **Kehadiran** (`perkaderan-tamrin`): cari nama dalam SEMUA mad'u aktif (semua kumpulan/program; min 2 huruf, tangguh 300ms), tick = DISIMPAN TERUS (tiada butang Simpan, dipulihkan jika gagal),
+  senarai "Telah direkod (N)" di bawah (termasuk mad'u yang kemudian dinyahaktifkan; yang baru ditanda di atas; butang buang). RPC baharu `perkaderan_tamrin_cari/hadir` (admin Lajnah can_view / Super Admin)
+  dan `perkaderan_tamrin_tanda` (can_edit / Super Admin). RPC lama `perkaderan_tamrin_roster/set` kekal di DB tetapi TIDAK digunakan lagi klien.
+- Kehadiran satu mad'u pada TAQ tahun 2025 TIDAK mempengaruhi peratus tamrin program 2026 (penyebut ikut program), tetapi Ranking Tamrin 3K (`perkaderan_ada_tamrin` ikut jenis, semua tahun) mengira ia.
+- Diuji pada produksi dalam transaksi di-rollback (gabung, kehadiran, tanda idempoten, bukan-admin 42501, unik) sebelum dijalankan. Klien perlu build/deploy baharu; APK lama masih berfungsi (skrin lama
+  memaparkan tiga tamrin tanpa T4/T5).
+- Caption bahagian Ujian dibetulkan ("dimasukkan oleh Lajnah Perkaderan" — naqib tidak lagi memasukkan markah sejak 186).

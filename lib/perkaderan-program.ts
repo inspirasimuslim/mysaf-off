@@ -6,7 +6,7 @@ import { supabase } from './supabase';
  * RPC menolak orang lain (42501). Naqib hanya merekod kehadiran tamrin.
  */
 
-export type PerkaderanProgram = { id: string; nama: string; sasaran_usrah: number; aktif: boolean };
+export type PerkaderanProgram = { id: string; tahun: number; nama: string; sasaran_usrah: number; aktif: boolean };
 export const TAMRIN_JENIS_OPTIONS = [
   { value: 'taq', label: 'TAQ — Tamrin Asas Qiadi' },
   { value: 'tampenor', label: 'Tampenor — Tamrin Pengurusan Organisasi' },
@@ -15,8 +15,19 @@ export const TAMRIN_JENIS_OPTIONS = [
   { value: 'tamrin_3k', label: 'Tamrin 3K' },
   { value: 'lain', label: 'Lain-lain' },
 ];
-export type PerkaderanTamrin = { id: string; program_id: string; nama: string; tarikh: string; lokasi: string | null; jenis: string; tingkatan: string | null };
-export type TamrinRosterRow = { mad_u_id: string; nama: string; tingkatan: string; sekolah: string; group_name: string; hadir: boolean };
+/** Tiga tamrin tetap setiap tahun (satu setiap jenis — bukan satu setiap tingkatan). */
+export const TAMRIN_UTAMA = [
+  { jenis: 'taq', nama: 'TAQ', penuh: 'Tamrin Asas Qiadi' },
+  { jenis: 'tampenor', nama: 'Tampenor', penuh: 'Tamrin Pengurusan Organisasi' },
+  { jenis: 'qtc', nama: 'QTC', penuh: 'Qiadi Training Course' },
+] as const;
+export const TAMRIN_UTAMA_JENIS: string[] = TAMRIN_UTAMA.map((t) => t.jenis);
+/** Jenis tambahan (boleh lebih daripada satu setahun). */
+export const TAMRIN_LAIN_OPTIONS = TAMRIN_JENIS_OPTIONS.filter((o) => !TAMRIN_UTAMA_JENIS.includes(o.value));
+export type PerkaderanTamrin = { id: string; program_id: string; nama: string; tarikh: string; lokasi: string | null; jenis: string; tarikh_dianggar: boolean };
+/** Mad'u dalam carian kehadiran / senarai direkod. */
+export type TamrinMadU = { mad_u_id: string; nama: string; sekolah: string; tingkatan: string | null; no_kumpulan: number | null };
+export type TamrinCariRow = TamrinMadU & { hadir: boolean };
 
 export type PrestasiMadU = {
   mad_u_id: string;
@@ -53,14 +64,14 @@ export type PrestasiDetail = {
 export async function fetchPrograms(): Promise<PerkaderanProgram[]> {
   const { data, error } = await supabase
     .from('perkaderan_program')
-    .select('id, nama, sasaran_usrah, aktif')
-    .order('created_at', { ascending: false });
+    .select('id, tahun, nama, sasaran_usrah, aktif')
+    .order('tahun', { ascending: false });
   if (error) throw error;
   return (data as PerkaderanProgram[] | null) ?? [];
 }
 
-export async function saveProgram(input: { id?: string; nama: string; sasaran_usrah: number; aktif: boolean }): Promise<void> {
-  const row = { nama: input.nama.trim(), sasaran_usrah: input.sasaran_usrah, aktif: input.aktif };
+export async function saveProgram(input: { id?: string; tahun: number; nama: string; sasaran_usrah: number; aktif: boolean }): Promise<void> {
+  const row = { tahun: input.tahun, nama: input.nama.trim(), sasaran_usrah: input.sasaran_usrah, aktif: input.aktif };
   const { error } = input.id
     ? await supabase.from('perkaderan_program').update(row).eq('id', input.id)
     : await supabase.from('perkaderan_program').insert(row);
@@ -70,15 +81,15 @@ export async function saveProgram(input: { id?: string; nama: string; sasaran_us
 export async function fetchTamrin(programId: string): Promise<PerkaderanTamrin[]> {
   const { data, error } = await supabase
     .from('perkaderan_tamrin')
-    .select('id, program_id, nama, tarikh, lokasi, jenis, tingkatan')
+    .select('id, program_id, nama, tarikh, lokasi, jenis, tarikh_dianggar')
     .eq('program_id', programId)
     .order('tarikh', { ascending: true });
   if (error) throw error;
   return (data as PerkaderanTamrin[] | null) ?? [];
 }
 
-export async function saveTamrin(input: { id?: string; program_id: string; nama: string; tarikh: string; lokasi: string; jenis: string; tingkatan: string | null }): Promise<void> {
-  const row = { program_id: input.program_id, nama: input.nama.trim(), tarikh: input.tarikh, lokasi: input.lokasi.trim() || null, jenis: input.jenis, tingkatan: input.tingkatan };
+export async function saveTamrin(input: { id?: string; program_id: string; nama: string; tarikh: string; lokasi: string; jenis: string }): Promise<void> {
+  const row = { program_id: input.program_id, nama: input.nama.trim(), tarikh: input.tarikh, lokasi: input.lokasi.trim() || null, jenis: input.jenis };
   const { error } = input.id
     ? await supabase.from('perkaderan_tamrin').update(row).eq('id', input.id)
     : await supabase.from('perkaderan_tamrin').insert(row);
@@ -90,14 +101,53 @@ export async function deleteTamrin(id: string): Promise<void> {
   if (error) throw error;
 }
 
-export async function fetchTamrinRoster(tamrinId: string): Promise<TamrinRosterRow[]> {
-  const { data, error } = await supabase.rpc('perkaderan_tamrin_roster', { p_tamrin: tamrinId });
-  if (error) throw error;
-  return (data as TamrinRosterRow[] | null) ?? [];
+/** Bilangan hadir bagi setiap tamrin (kiraan sebenar, bukan bergantung pada had baris). */
+export async function fetchTamrinHadirCounts(ids: string[]): Promise<Record<string, number>> {
+  const entries = await Promise.all(
+    ids.map(async (id) => {
+      const { count, error } = await supabase
+        .from('perkaderan_tamrin_attendance')
+        .select('tamrin_id', { count: 'exact', head: true })
+        .eq('tamrin_id', id);
+      if (error) throw error;
+      return [id, count ?? 0] as const;
+    }),
+  );
+  return Object.fromEntries(entries);
 }
 
-export async function setTamrinAttendance(tamrinId: string, semua: string[], hadir: string[]): Promise<void> {
-  const { error } = await supabase.rpc('perkaderan_tamrin_set', { p_tamrin: tamrinId, p_semua: semua, p_hadir: hadir });
+export type TamrinInfo = { id: string; nama: string; jenis: string; tarikh: string; tahun: number | null };
+
+export async function fetchTamrinInfo(id: string): Promise<TamrinInfo | null> {
+  const { data, error } = await supabase
+    .from('perkaderan_tamrin')
+    .select('id, nama, jenis, tarikh, program:perkaderan_program(tahun)')
+    .eq('id', id)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const row = data as unknown as { id: string; nama: string; jenis: string; tarikh: string; program: { tahun: number } | { tahun: number }[] | null };
+  const program = Array.isArray(row.program) ? row.program[0] : row.program;
+  return { id: row.id, nama: row.nama, jenis: row.jenis, tarikh: row.tarikh, tahun: program?.tahun ?? null };
+}
+
+/** Cari mad'u aktif (semua kumpulan) ikut nama; sekurang-kurangnya 2 huruf. */
+export async function cariMadUTamrin(tamrinId: string, q: string, limit = 30): Promise<TamrinCariRow[]> {
+  const { data, error } = await supabase.rpc('perkaderan_tamrin_cari', { p_tamrin: tamrinId, p_q: q, p_limit: limit });
+  if (error) throw error;
+  return (data as TamrinCariRow[] | null) ?? [];
+}
+
+/** Semua mad'u yang sudah direkod hadir (susunan nama). */
+export async function fetchTamrinHadir(tamrinId: string): Promise<TamrinMadU[]> {
+  const { data, error } = await supabase.rpc('perkaderan_tamrin_hadir', { p_tamrin: tamrinId });
+  if (error) throw error;
+  return (data as TamrinMadU[] | null) ?? [];
+}
+
+/** Tanda / nyahtanda satu mad'u (disimpan terus). */
+export async function tandaTamrin(tamrinId: string, madUId: string, hadir: boolean): Promise<void> {
+  const { error } = await supabase.rpc('perkaderan_tamrin_tanda', { p_tamrin: tamrinId, p_mad_u: madUId, p_hadir: hadir });
   if (error) throw error;
 }
 
