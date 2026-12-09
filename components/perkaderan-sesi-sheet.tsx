@@ -21,6 +21,10 @@ type Props = {
   dikesan?: boolean;
   /** Kod tulisan naqib yang diganti kerana tidak sepadan dengan tajuk. */
   ditulis?: string | null;
+  /** Penerangan kod (cth kod berawalan diutamakan atau tajuk diajar awal). */
+  catatan?: string | null;
+  /** Baris silibus yang padan dengan kod (sesi tanpa silibus dipilih). */
+  padanan?: string[];
   onClose: () => void;
 };
 
@@ -90,7 +94,23 @@ function Senarai({ judul, nama, muted = false }: { judul: string; nama: string[]
 }
 
 /** Isi helaian — dipasang semula (`key`) bagi setiap sesi supaya keadaan muat tidak perlu ditetapkan dalam effect. */
-function Isi({ sesiId, naqib, kod, dikesan, ditulis }: { sesiId: string; naqib: string[]; kod?: string; dikesan?: boolean; ditulis?: string | null }) {
+function Isi({
+  sesiId,
+  naqib,
+  kod,
+  dikesan,
+  ditulis,
+  catatan,
+  padanan,
+}: {
+  sesiId: string;
+  naqib: string[];
+  kod?: string;
+  dikesan?: boolean;
+  ditulis?: string | null;
+  catatan?: string | null;
+  padanan?: string[];
+}) {
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -128,7 +148,22 @@ function Isi({ sesiId, naqib, kod, dikesan, ditulis }: { sesiId: string; naqib: 
         {silibus.map((s) => (
           <Baris key={s} label="Silibus" value={s} />
         ))}
-        {kod ? <Baris label="Kod" value={kod + (dikesan ? ' — diambil daripada tajuk' + (ditulis ? ' (naqib tulis ' + ditulis + ')' : '') : '')} /> : null}
+        {(padanan ?? []).map((p) => (
+          <Baris key={p} label="Silibus" value={p + ' (padanan kod)'} />
+        ))}
+        {kod ? (
+          <Baris
+            label="Kod"
+            value={
+              kod +
+              (catatan
+                ? ' — ' + catatan + (ditulis ? ' (naqib tulis ' + ditulis + ')' : '')
+                : dikesan
+                  ? ' — diambil daripada tajuk' + (ditulis ? ' (naqib tulis ' + ditulis + ')' : '')
+                  : '')
+            }
+          />
+        ) : null}
         {session.topik ? <Baris label="Tajuk" value={session.topik} /> : null}
         {session.refleksi ? <Baris label="Ulasan" value={session.refleksi} /> : null}
         <Baris label="Direkod" value={tarikhPendek(session.created_at)} />
@@ -161,10 +196,10 @@ function Isi({ sesiId, naqib, kod, dikesan, ditulis }: { sesiId: string; naqib: 
 }
 
 /** Butiran satu sesi usrah (view-only): tarikh, tempat, silibus, ulasan, senarai mad'u hadir / tidak hadir. */
-export function SesiSheet({ sesiId, tajuk, naqib, kod, dikesan, ditulis, onClose }: Props) {
+export function SesiSheet({ sesiId, tajuk, naqib, kod, dikesan, ditulis, catatan, padanan, onClose }: Props) {
   return (
     <FormModal visible={sesiId !== null} title={tajuk} description="Butiran sesi usrah" onClose={onClose}>
-      {sesiId ? <Isi key={sesiId} sesiId={sesiId} naqib={naqib} kod={kod} dikesan={dikesan} ditulis={ditulis} /> : null}
+      {sesiId ? <Isi key={sesiId} sesiId={sesiId} naqib={naqib} kod={kod} dikesan={dikesan} ditulis={ditulis} catatan={catatan} padanan={padanan} /> : null}
     </FormModal>
   );
 }

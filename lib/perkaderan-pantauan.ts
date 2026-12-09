@@ -19,7 +19,12 @@ type SesiRow = {
  * Satu sel bulan: tiada sesi -> kosong. `kod` ringkas untuk skrin (F1, B2, TA, KZ, ?), `penuh` = tajuk asal.
  * `sesiId` = sesi asal (satu sesi boleh ada dua kod). `dikesan` = kod diambil daripada tajuk, bukan ditulis naqib; `ditulis` = kod tulisan naqib yang diganti.
  */
-export type SelBulan = { kod: string; penuh: string; jenis: 'fikrah' | 'bonding' | 'lain'; no: number | null; sesiId: string; dikesan: boolean; ditulis: string | null };
+export type SelBulan = { kod: string; penuh: string; jenis: 'fikrah' | 'bonding' | 'lain'; no: number | null; sesiId: string; dikesan: boolean; ditulis: string | null;
+  /** Penerangan kod (cth kod berawalan mengatasi tajuk, tajuk diajar awal). */
+  catatan?: string | null;
+  /** Baris silibus yang padan dengan kod (cth "F4 · Konsep Kepimpinan") untuk sesi tanpa `silibus_ids`. */
+  padanan?: string | null;
+};
 
 /** Peta `group_id` -> 12 bulan (indeks 0 = Januari) bagi satu tahun. */
 export async function fetchPantauanBulanan(tahun: number): Promise<Map<string, (SelBulan[] | null)[]>> {
@@ -54,7 +59,18 @@ export async function fetchPantauanBulanan(tahun: number): Promise<Map<string, (
         const teks = (s.topik ?? '').trim();
         const grup = Array.isArray(s.group) ? s.group[0] : s.group;
         for (const k of kesanKodSesi(teks, 'fikrah', grup?.tingkatan ?? null)) {
-          sel.push({ kod: k.kod, penuh: teks || 'Tiada tajuk', jenis: k.jenis, no: k.no, sesiId: s.id, dikesan: k.dikesan, ditulis: k.ditulis });
+          const rowSil = k.jenis === 'fikrah' && k.no !== null ? silibus.find((r) => r.tingkatan === grup?.tingkatan && r.urutan === k.no) : undefined;
+          sel.push({
+            kod: k.kod,
+            penuh: teks || 'Tiada tajuk',
+            jenis: k.jenis,
+            no: k.no,
+            sesiId: s.id,
+            dikesan: k.dikesan,
+            ditulis: k.ditulis,
+            catatan: k.catatan ?? null,
+            padanan: rowSil ? 'F' + rowSil.urutan + ' · ' + rowSil.tajuk : null,
+          });
         }
       }
     }
@@ -160,7 +176,7 @@ export async function downloadPantauanBulanan(
     });
     aoa.push([], []);
   }
-  aoa.push(['Petunjuk: F/N = Falahiah/Naim; F = Fikrah, B = Bonding (cth FF1 = Falahiah Fikrah 1, NB1 = Naim Bonding 1); TA = Taaruf; KZ = Kuiz; ? = tajuk tiada kod; X = tiada usrah.']);
+  aoa.push(['Petunjuk: F/N = Falahiah/Naim; F = Fikrah, B = Bonding (cth FF1 = Falahiah Fikrah 1, NB1 = Naim Bonding 1); TA = Taaruf; KZ = Kuiz; T5F5 = tajuk Fikrah 5 Tingkatan 5 yang diajar awal; ? = tajuk tiada kod; X = tiada usrah.']);
 
   const sheet = XLSX.utils.aoa_to_sheet(aoa);
   sheet['!merges'] = merges;

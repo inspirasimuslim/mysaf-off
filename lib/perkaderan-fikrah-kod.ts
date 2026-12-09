@@ -4,19 +4,27 @@
  * yang ditulis sendiri oleh naqib (F1, FF2, NF3, "Fikrah 4").
  *
  * Rujukan penomboran = senarai silibus dalam app (`perkaderan_silibus`, `urutan`). Keputusan pemilik (2026-12-09):
- *  - TAJUK MENANG: jika kod yang ditulis naqib tidak sepadan dengan tajuk, kod dianggap tersalah tulis dan diganti kod bagi tajuk itu.
+ *  - KOD BIASA (F1, "Fikrah 2"): TAJUK MENANG. Jika kod tidak sepadan dengan tajuk, kod dianggap tersalah tulis dan diganti kod bagi tajuk itu.
+ *  - KOD BERAWALAN SEKOLAH (FF1 = Falahiah Fikrah 1, NF1 = Naim Fikrah 1; FB1/NB1 = Bonding): KOD MENANG. Jika tajuk tiada atau
+ *    tidak merangkumi kod itu, kod diambil dan tajuk dipadankan ikut silibus (dipaparkan di helaian sesi).
  *  - "Dakwah dan Amar Ma'ruf" dalam satu laporan = F1 + F2 (dua tajuk dalam satu sesi). "Dakwah Fardiyyah" ialah F6, bukan F1.
+ *  - Laporan kod sahaja tanpa tajuk dibiarkan seperti ditulis (TIDAK ditukar ke penomboran lain). Ia kesilapan taip manual yang
+ *    tidak akan berlaku lagi selepas laporan menggunakan dropdown silibus.
+ *  - Jihad kekal dalam silibus Tingkatan 5 sahaja. Jika kumpulan Tingkatan 4 mengajarnya, itu pilihan naqib mengajar awal:
+ *    dipapar "T5F5" dan TIDAK dikira sebagai Fikrah Tingkatan 4 yang dilaksanakan.
  */
 
 export type KodSesi = {
   kod: string;
-  /** Nombor Fikrah / Bonding; `null` bagi 'TA', 'KZ', '?'. */
+  /** Nombor Fikrah / Bonding; `null` bagi 'TA', 'KZ', 'T5F5', '?'. */
   no: number | null;
   jenis: 'fikrah' | 'bonding' | 'lain';
   /** `true` = kod dikesan daripada tajuk (bukan ditulis naqib). */
   dikesan: boolean;
   /** Kod yang naqib tulis jika berbeza daripada kod tajuk (cth "F2"); selainnya `null`. */
   ditulis: string | null;
+  /** Penerangan untuk helaian sesi bila kod tidak sekadar dibaca terus (cth kod berawalan mengatasi tajuk, tajuk diajar awal). */
+  catatan?: string | null;
 };
 
 type Peraturan = { no: number; re: RegExp };
@@ -57,8 +65,19 @@ const PERATURAN: Record<string, Peraturan[]> = {
   ],
 };
 
-/** Tajuk yang diajar tetapi TIADA dalam senarai silibus tingkatan itu: dipaparkan '?' (bukan diteka). */
-const LUAR_SENARAI: Record<string, RegExp> = { 'Tingkatan 4': /\bjihad\b/ };
+/**
+ * Tajuk yang bukan dalam silibus tingkatan itu tetapi diajar awal oleh naqib (tajuk tingkatan lebih tinggi).
+ * Dipapar dengan kod tajuk asalnya (cth "T5F5") dan TIDAK dikira sebagai silibus tingkatan kumpulan.
+ */
+const DIAJAR_AWAL: Record<string, { re: RegExp; kod: string; catatan: string }[]> = {
+  'Tingkatan 4': [
+    {
+      re: /\bjihad\b/,
+      kod: 'T5F5',
+      catatan: 'tajuk Jihad (Fikrah 5, Tingkatan 5) diajar awal oleh naqib; tiada dalam silibus Tingkatan 4',
+    },
+  ],
+};
 
 const normal = (s: string) =>
   s
@@ -70,20 +89,26 @@ const normal = (s: string) =>
     .replace(/\s+/g, ' ')
     .trim();
 
-/** 'Fikrah 2', 'FF4', 'NF7', 'F5', juga "fikrah 1&2" dan "F1, 2". Awalan F/N = Falahiah/Naim. */
-const KOD_FIKRAH = /\b(?:fikrah|ff|nf|f)\s*(\d{1,2})((?:\s*(?:&|,|\/|\+|dan)\s*\d{1,2}\b)*)/g;
+/**
+ * 'Fikrah 2', 'F5' (kod biasa) dan 'FF4', 'NF7' (berawalan sekolah: Falahiah/Naim), juga "fikrah 1&2" dan "F1, 2".
+ * Kumpulan 1 = awalan, 2 = nombor pertama, 3 = nombor tambahan.
+ */
+const KOD_FIKRAH = /\b(fikrah|ff|nf|f)\s*(\d{1,2})((?:\s*(?:&|,|\/|\+|dan)\s*\d{1,2}\b)*)/g;
 /** 'NB3', 'FB3' — Bonding bernombor di dalam laporan sesi Fikrah. */
 const KOD_BONDING = /\b(?:nb|fb)\s*(\d{1,2})\b/g;
 
 function nombor(m: RegExpMatchArray): number[] {
-  const out = [Number.parseInt(m[1]!, 10)];
-  for (const x of (m[2] ?? '').matchAll(/\d{1,2}/g)) out.push(Number.parseInt(x[0], 10));
+  const out = [Number.parseInt(m[2]!, 10)];
+  for (const x of (m[3] ?? '').matchAll(/\d{1,2}/g)) out.push(Number.parseInt(x[0], 10));
   return out;
 }
 
+const kodF = (nombors: number[]) => nombors.map((n) => 'F' + n).join(', ');
+
 /**
  * Kod bagi satu sesi yang TIADA `silibus_ids`.
- * Keutamaan: tajuk silibus (ikut tingkatan; menang atas kod tulisan naqib) -> kod yang ditulis naqib -> bonding bernombor -> Taaruf/Kuiz -> '?'.
+ * Keutamaan: kod berawalan FF/NF (jika tajuk tiada atau tidak merangkumi kod itu) -> tajuk silibus (ikut tingkatan; menang atas kod biasa)
+ * -> tajuk diajar awal (cth Jihad pada T4) -> kod biasa tulisan naqib -> bonding bernombor -> Taaruf/Kuiz -> '?'.
  */
 export function kesanKodSesi(topik: string | null, jenisSesi: 'fikrah' | 'bonding', tingkatan: string | null): KodSesi[] {
   const teks = normal(topik ?? '');
@@ -97,18 +122,38 @@ export function kesanKodSesi(topik: string | null, jenisSesi: 'fikrah' | 'bondin
   };
 
   if (jenisSesi === 'fikrah') {
-    const tulis: number[] = [];
-    for (const m of teks.matchAll(KOD_FIKRAH)) for (const n of nombor(m)) if (n >= 1 && n <= 15 && !tulis.includes(n)) tulis.push(n);
+    const awalan: number[] = [];
+    const awalanTeks: string[] = [];
+    const biasa: number[] = [];
+    for (const m of teks.matchAll(KOD_FIKRAH)) {
+      const berawalan = m[1] === 'ff' || m[1] === 'nf';
+      for (const n of nombor(m)) {
+        const senarai = berawalan ? awalan : biasa;
+        if (n < 1 || n > 15 || senarai.includes(n)) continue;
+        senarai.push(n);
+        if (berawalan) awalanTeks.push(m[1]!.toUpperCase() + n);
+      }
+    }
+    const tulis = [...new Set([...awalan, ...biasa])];
     const tajuk = (PERATURAN[tingkatan ?? ''] ?? []).filter((p) => p.re.test(teks)).map((p) => p.no);
-    const sama = tajuk.length === tulis.length && tajuk.every((n) => tulis.includes(n));
-    const ditulis = tulis.length > 0 && !sama ? tulis.map((n) => 'F' + n).join(', ') : null;
+    // Kod berawalan menang kecuali tajuk sudah merangkumi kod itu (cth NF1 + "Dakwah dan Amar Ma'ruf" = F1 + F2).
+    const awalanMenang = awalan.length > 0 && !(tajuk.length > 0 && awalan.every((n) => tajuk.includes(n)));
 
-    if (tajuk.length > 0) {
+    if (awalanMenang) {
+      const catatan = tajuk.length > 0 ? 'kod yang naqib tulis (' + awalanTeks.join(', ') + ') diutamakan; tajuk yang ditulis sepadan ' + kodF(tajuk) : null;
+      for (const n of awalan) tambah({ kod: 'F' + n, no: n, jenis: 'fikrah', dikesan: false, ditulis: null, catatan });
+    } else if (tajuk.length > 0) {
+      const sama = tajuk.length === tulis.length && tajuk.every((n) => tulis.includes(n));
+      // Kod tulisan hanya dianggap bercanggah jika tajuk tidak merangkumi kod itu.
+      const ditulis = tulis.length > 0 && !tulis.every((n) => tajuk.includes(n)) ? kodF(tulis) : null;
       for (const n of tajuk) tambah({ kod: 'F' + n, no: n, jenis: 'fikrah', dikesan: !sama, ditulis });
-    } else if (tingkatan && LUAR_SENARAI[tingkatan]?.test(teks)) {
-      tambah({ kod: '?', no: null, jenis: 'lain', dikesan: true, ditulis });
     } else {
-      for (const n of tulis) tambah({ kod: 'F' + n, no: n, jenis: 'fikrah', dikesan: false, ditulis: null });
+      const awal = tingkatan ? DIAJAR_AWAL[tingkatan]?.find((d) => d.re.test(teks)) : undefined;
+      if (awal) {
+        tambah({ kod: awal.kod, no: null, jenis: 'lain', dikesan: true, ditulis: tulis.length > 0 ? kodF(tulis) : null, catatan: awal.catatan });
+      } else {
+        for (const n of tulis) tambah({ kod: 'F' + n, no: n, jenis: 'fikrah', dikesan: false, ditulis: null });
+      }
     }
     for (const m of teks.matchAll(KOD_BONDING)) {
       const n = Number.parseInt(m[1]!, 10);

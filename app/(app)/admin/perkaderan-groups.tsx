@@ -53,7 +53,7 @@ const BULAN_HURUF = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'O', 'S', 'O', 'N', 'D']
 const LEBAR_NAQIB = 1180;
 
 type Mod = 'luas' | 'sempit' | 'mudah-alih';
-type SesiBuka = { id: string; tajuk: string; naqib: string[]; kod: string; dikesan: boolean; ditulis: string | null };
+type SesiBuka = { id: string; tajuk: string; naqib: string[]; kod: string; dikesan: boolean; ditulis: string | null; catatan: string | null; padanan: string[] };
 type Orang = GroupRow['people'][number];
 
 const jumlahSesi = (bulan: (SelBulan[] | null)[]) => bulan.reduce((n, sel) => n + (sel ? new Set(sel.map((x) => x.sesiId)).size : 0), 0);
@@ -297,6 +297,8 @@ export default function PerkaderanGroupsScreen() {
       kod: milik.map((x) => x.kod).join(', '),
       dikesan: milik.some((x) => x.dikesan),
       ditulis: milik.find((x) => x.ditulis)?.ditulis ?? null,
+      catatan: milik.find((x) => x.catatan)?.catatan ?? null,
+      padanan: milik.map((x) => x.padanan).filter((p): p is string => Boolean(p)),
     });
   };
 
@@ -422,7 +424,7 @@ export default function PerkaderanGroupsScreen() {
                 ))}
               </View>
               <Text className="text-xs text-ink-muted">
-                F = Fikrah · B = Bonding · TA = Taaruf · KZ = Kuiz · ? = tajuk tiada kod Fikrah. Kod diambil daripada tajuk sesi; jika kod tulisan naqib tidak sepadan dengan tajuk, kod tajuk digunakan (ketik kod untuk lihat tajuk).
+                F = Fikrah · B = Bonding · TA = Taaruf · KZ = Kuiz · ? = tajuk tiada kod Fikrah · T5F5 = tajuk Fikrah 5 Tingkatan 5 yang diajar awal. Kod F biasa yang tidak sepadan dengan tajuk diganti kod tajuk; kod berawalan FF/NF yang ditulis naqib diutamakan (ketik kod untuk lihat tajuk).
                 {mod === 'luas' ? ' Tiada = tiada usrah bulan itu.' : ' – = tiada usrah bulan itu.'}
               </Text>
             </View>
@@ -486,7 +488,7 @@ export default function PerkaderanGroupsScreen() {
         </View>
       </Screen>
 
-      <SesiSheet sesiId={sesiBuka?.id ?? null} tajuk={sesiBuka?.tajuk ?? ''} naqib={sesiBuka?.naqib ?? []} kod={sesiBuka?.kod} dikesan={sesiBuka?.dikesan} ditulis={sesiBuka?.ditulis} onClose={() => setSesiBuka(null)} />
+      <SesiSheet sesiId={sesiBuka?.id ?? null} tajuk={sesiBuka?.tajuk ?? ''} naqib={sesiBuka?.naqib ?? []} kod={sesiBuka?.kod} dikesan={sesiBuka?.dikesan} ditulis={sesiBuka?.ditulis} catatan={sesiBuka?.catatan} padanan={sesiBuka?.padanan} onClose={() => setSesiBuka(null)} />
 
       <FormModal
         visible={detail !== null}
