@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import { SaveShareButtons } from '@/components/save-share-buttons';
 import { ScreenHeader } from '@/components/screen-header';
 import { IconAction } from '@/components/ui/icon-action';
 import { LoadingScreen } from '@/components/ui/loading-screen';
@@ -10,11 +11,14 @@ import { Notice } from '@/components/ui/notice';
 import { Screen } from '@/components/ui/screen';
 import { TextField } from '@/components/ui/text-field';
 import { toMalayErrorVerbose } from '@/lib/errors';
+import { deliveryMessage, type DeliveryMode } from '@/lib/file-delivery';
 import { useGoBack } from '@/lib/navigation';
 import {
   cariMadUTamrin,
+  downloadTamrinHadir,
   fetchTamrinHadir,
   fetchTamrinInfo,
+  sekolahLabel,
   tandaTamrin,
   type TamrinCariRow,
   type TamrinInfo,
@@ -22,9 +26,27 @@ import {
 } from '@/lib/perkaderan-program';
 import { useColors } from '@/lib/theme';
 
-/** "SMKA FALAHIAH T4 K1" — sekolah, tingkatan dan kumpulan dipendekkan supaya mad'u senama mudah dibezakan. */
+/** "T4 K1" — tingkatan dan kumpulan dipendekkan; sekolah dibezakan dengan lencana berwarna. */
 function kumpulanLabel(m: TamrinMadU): string {
-  return m.sekolah + (m.tingkatan ? ' T' + m.tingkatan.replace('Tingkatan ', '') : '') + (m.no_kumpulan ? ' K' + m.no_kumpulan : '');
+  return (m.tingkatan ? 'T' + m.tingkatan.replace('Tingkatan ', '') : '') + (m.no_kumpulan ? ' K' + m.no_kumpulan : '');
+}
+
+/** Warna tetap bagi setiap sekolah (ikut nama, jadi sama di setiap skrin dan tidak berubah bila senarai berubah). */
+const WARNA_SEKOLAH = ['#2F6B4F', '#2B5C8A', '#8A5A12', '#7A3E6B', '#5B6B2F', '#8A3B3B'];
+function warnaSekolah(sekolah: string): string {
+  let h = 0;
+  for (let i = 0; i < sekolah.length; i++) h = (h * 31 + sekolah.charCodeAt(i)) >>> 0;
+  return WARNA_SEKOLAH[h % WARNA_SEKOLAH.length]!;
+}
+
+function LencanaSekolah({ sekolah }: { sekolah: string }) {
+  return (
+    <View style={{ backgroundColor: warnaSekolah(sekolah), borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, alignSelf: 'flex-start' }}>
+      <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '700' }} numberOfLines={1}>
+        {sekolahLabel(sekolah)}
+      </Text>
+    </View>
+  );
 }
 
 /**
@@ -43,7 +65,8 @@ export default function PerkaderanTamrinScreen() {
   const [results, setResults] = useState<TamrinCariRow[]>([]);
   const [searching, setSearching] = useState(false);
   const [pending, setPending] = useState<Set<string>>(new Set());
-  const [banner, setBanner] = useState<{ tone: 'positive' | 'negative'; message: string } | null>(null);
+  const [banner, setBanner] = useState<{ tone: 'positive' | 'negative' | 'info'; message: string } | null>(null);
+  const [exporting, setExporting] = useState<DeliveryMode | null>(null);
 
   const term = q.trim();
   const showResults = term.length >= 2;
@@ -107,6 +130,41 @@ export default function PerkaderanTamrinScreen() {
     }
   };
 
+  // Senarai direkod dikumpul ikut sekolah (susunan sekolah, tingkatan, kumpulan, nama).
+  const ikutSekolah = useMemo(() => {
+    const peta = new Map<string, TamrinMadU[]>();
+    for (const m of hadirList) {
+      const arr = peta.get(m.sekolah) ?? [];
+      arr.push(m);
+      peta.set(m.sekolah, arr);
+    }
+    return [...peta.entries()]
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([sekolah, list]) => ({
+        sekolah,
+        list: [...list].sort(
+          (a, b) => (a.tingkatan ?? '').localeCompare(b.tingkatan ?? '') || (a.no_kumpulan ?? 0) - (b.no_kumpulan ?? 0) || a.nama.localeCompare(b.nama),
+        ),
+      }));
+  }, [hadirList]);
+
+  const exportHadir = async (mode: DeliveryMode) => {
+    if (exporting || hadirList.length === 0) return;
+    setBanner(null);
+    setExporting(mode);
+    try {
+      const report = await downloadTamrinHadir(hadirList, info, mode);
+      setBanner({
+        tone: report.result === 'cancelled' ? 'info' : 'positive',
+        message: deliveryMessage(report.result, report.fileName, report.rows + " mad'u"),
+      });
+    } catch (caught) {
+      setBanner({ tone: 'negative', message: toMalayErrorVerbose(caught, 'Gagal menjana fail.') });
+    } finally {
+      setExporting(null);
+    }
+  };
+
   if (loading) return <LoadingScreen />;
 
   const tajuk = info ? info.nama + (info.tahun ? ' ' + info.tahun : '') : 'Kehadiran Tamrin';
@@ -135,13 +193,16 @@ export default function PerkaderanTamrinScreen() {
                   onPress={() => void toggle(r, !r.hadir)}
                   className={'flex-row items-center gap-3 px-3 py-2 active:opacity-70 ' + (i > 0 ? 'border-t border-line' : '')}>
                   <Ionicons name={r.hadir ? 'checkbox' : 'square-outline'} size={24} color={r.hadir ? colors.primary : colors.inkMuted} />
-                  <View className="flex-1">
+                  <View className="flex-1 gap-0.5">
                     <Text className="text-sm text-ink" numberOfLines={1}>
                       {r.nama}
                     </Text>
-                    <Text className="text-[11px] text-ink-muted" numberOfLines={1}>
-                      {kumpulanLabel(r)}
-                    </Text>
+                    <View className="flex-row items-center gap-2">
+                      <LencanaSekolah sekolah={r.sekolah} />
+                      <Text className="text-[11px] text-ink-muted" numberOfLines={1}>
+                        {kumpulanLabel(r)}
+                      </Text>
+                    </View>
                   </View>
                 </Pressable>
               ))
@@ -149,34 +210,62 @@ export default function PerkaderanTamrinScreen() {
           </View>
         ) : null}
 
-        <View className="gap-2 pt-1">
+        <View className="gap-3 pt-1">
           <Text className="text-sm font-bold text-ink">Telah direkod ({hadirList.length})</Text>
-          {hadirList.length === 0 ? (
-            <Text className="rounded-field border border-line bg-surface px-3 py-3 text-sm text-ink-muted">Belum ada kehadiran direkod. Cari nama di atas dan tanda.</Text>
-          ) : (
-            <View className="overflow-hidden rounded-field border border-line bg-surface">
-              {hadirList.map((m, i) => (
-                <View key={m.mad_u_id} className={'flex-row items-center gap-2 px-3 py-1.5 ' + (i > 0 ? 'border-t border-line' : '')}>
-                  <Text className="w-7 text-xs text-ink-faint">{i + 1}</Text>
-                  <View className="flex-1">
-                    <Text className="text-sm text-ink" numberOfLines={1}>
-                      {m.nama}
-                    </Text>
-                    <Text className="text-[11px] text-ink-muted" numberOfLines={1}>
-                      {kumpulanLabel(m)}
-                    </Text>
-                  </View>
-                  <IconAction
-                    icon="close-circle-outline"
-                    size={20}
-                    tone="danger"
-                    disabled={pending.has(m.mad_u_id)}
-                    accessibilityLabel={'Buang kehadiran ' + m.nama}
-                    onPress={() => void toggle(m, false)}
-                  />
+
+          {ikutSekolah.length > 0 ? (
+            <View className="flex-row flex-wrap gap-2">
+              {ikutSekolah.map((g) => (
+                <View key={g.sekolah} className="flex-row items-center gap-2 rounded-pill border border-line bg-surface py-1 pl-1 pr-3">
+                  <LencanaSekolah sekolah={g.sekolah} />
+                  <Text className="text-sm font-bold text-ink">{g.list.length}</Text>
                 </View>
               ))}
             </View>
+          ) : null}
+
+          <SaveShareButtons
+            kind="file"
+            variant="secondary"
+            disabled={hadirList.length === 0}
+            webLabel="Muat Turun Senarai Hadir (.xlsx)"
+            nativeCaption={'Senarai hadir ' + tajuk + ' (.xlsx)'}
+            busy={exporting}
+            onPress={(mode) => void exportHadir(mode)}
+          />
+
+          {hadirList.length === 0 ? (
+            <Text className="rounded-field border border-line bg-surface px-3 py-3 text-sm text-ink-muted">Belum ada kehadiran direkod. Cari nama di atas dan tanda.</Text>
+          ) : (
+            ikutSekolah.map((g) => (
+              <View key={g.sekolah} className="overflow-hidden rounded-field border border-line bg-surface">
+                <View className="flex-row items-center justify-between border-b border-line bg-surface-muted px-3 py-2" style={{ borderLeftWidth: 4, borderLeftColor: warnaSekolah(g.sekolah) }}>
+                  <Text className="text-sm font-bold text-ink">{sekolahLabel(g.sekolah)}</Text>
+                  <Text className="text-xs text-ink-muted">{g.list.length + ' hadir'}</Text>
+                </View>
+                {g.list.map((m, i) => (
+                  <View key={m.mad_u_id} className={'flex-row items-center gap-2 px-3 py-1.5 ' + (i > 0 ? 'border-t border-line' : '')}>
+                    <Text className="w-7 text-xs text-ink-faint">{i + 1}</Text>
+                    <View className="flex-1">
+                      <Text className="text-sm text-ink" numberOfLines={1}>
+                        {m.nama}
+                      </Text>
+                      <Text className="text-[11px] text-ink-muted" numberOfLines={1}>
+                        {kumpulanLabel(m)}
+                      </Text>
+                    </View>
+                    <IconAction
+                      icon="close-circle-outline"
+                      size={20}
+                      tone="danger"
+                      disabled={pending.has(m.mad_u_id)}
+                      accessibilityLabel={'Buang kehadiran ' + m.nama}
+                      onPress={() => void toggle(m, false)}
+                    />
+                  </View>
+                ))}
+              </View>
+            ))
           )}
         </View>
       </View>

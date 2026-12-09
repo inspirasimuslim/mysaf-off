@@ -1115,3 +1115,26 @@ Rujukan: `app/(app)/admin/naqib-urus-sesi.tsx` (dulu `naqib-sejarah-sesi.tsx`, d
   melalui `useFocusEffect`. Jika simpan gagal separuh jalan, borang kekal dengan banner ralat dan `id` sesi sudah ditetapkan supaya Simpan semula mengemas kini sesi SAMA (tiada pendua).
 - Aliran admin (Lajnah Perkaderan dari `perkaderan-group-detail` / `naqib-session-history`, tanpa `kembali`) TIDAK berubah: kekal pada borang selepas simpan.
 - Typed routes: `.expo/types` dalam checkout ini lapuk, jadi `tsc` melaporkan laluan `naqib-urus-sesi` "tidak boleh ditetapkan" (sama seperti ~70 ralat laluan sedia ada); hilang selepas `expo start` menjana semula jenis.
+
+# Lajnah Perkaderan siap untuk tahun-tahun akan datang + Ranking/Statistik bertab (2026-12-09, migration 197, sudah live di produksi)
+
+Rujukan: `supabase/migrations/20261209000197_perkaderan_ikut_tahun.sql`, `lib/perkaderan-tahun.ts` (`usePerkaderanProgram`, `programUntukTahun`), `components/perkaderan-tahun-bar.tsx`,
+`components/perkaderan-analisa-panels.tsx`, `components/perkaderan-prestasi-panels.tsx`, `app/(app)/admin/{statistik-perkaderan,perkaderan-ranking,perkaderan-tamrin,perkaderan-groups}.tsx`.
+Migration 197 diuji dalam transaksi yang di-rollback (hash keluaran SEBELUM/SESUDAH sama untuk 2026; simulasi program 2027: 2026 utuh, 2027 kosong). Ia dijalankan terus (runsql) dan TIDAK direkod dalam sejarah CLI (sejarah CLI berhenti pada 167).
+
+- **Model tahun**: satu program setiap tahun (`perkaderan_program.tahun` unik). "Semasa" = program aktif dengan tahun tertinggi (`perkaderan_program_resolve(null)`); pembantu baharu `perkaderan_program_semasa(uuid)`.
+  Metrik program SEMASA hanya mengira kumpulan aktif; program LAIN mengira kumpulan terarkib juga (`g.is_active or not semasa`) supaya tahun lepas kekal boleh dilihat selepas kumpulan diarkibkan.
+- RPC kini menerima `p_program` (lalai null = semasa): `perkaderan_analisa_usrah(p_dari, p_hingga, p_program)` (tahun = tahun program; tahun akan datang = hasil kosong), `perkaderan_ranking_3k(p_tingkatan, p_program)`,
+  `perkaderan_slots(p_sekolah, p_program)`; `perkaderan_metrik_madu/kumpulan`, `perkaderan_result_data`, `perkaderan_prestasi_ringkasan/ujian`, `perkaderan_ujian_roster` ikut program; `perkaderan_tamrin_cari` terhad kepada program tamrin itu.
+  Lama (tanpa `p_program`) dibuang melalui drop+create; klien lama tanpa argumen masih berfungsi (lalai).
+- **CARA TAMBAH TAHUN BAHARU** (contoh 2027): (1) Program & Tamrin -> tambah program tahun 2027 (aktif); ia menjadi "semasa" dan menerima kumpulan baharu melalui pencetus `program_id`. (2) Arkibkan kumpulan lama (`is_active = false`) dan cipta kumpulan/mad'u baharu
+  (Naqib/Naqibah -> Tambah Kumpulan). (3) Semua skrin menunjukkan bar "Tahun YYYY" bila ada >=2 program; tahun lama kekal boleh dipilih. **HAD**: mad'u dalam kumpulan terarkib DIPADAM KEKAL 6 bulan kemudian (migration 176, privasi pelajar bawah umur), jadi paparan per-mad'u tahun lalu hanya
+  ada dalam tempoh itu; ringkasan kumpulan/sekolah/bulan (tanpa nama) tidak bergantung pada mad'u.
+- **Statistik Perkaderan** kini 3 tab: Ringkasan (sedia ada), **Analisa Usrah** (liputan bulanan %, liputan + kehadiran per sekolah, "Kumpulan yang perlu disemak", jadual per sekolah, Excel) dan **Prestasi Pra-Keahlian** (kehadiran usrah bulanan, taburan kehadiran,
+  tamrin per acara, ujian, per sekolah, "Mad'u yang perlu disemak" -> `perkaderan-prestasi-madu`, senarai penuh boleh dicari). Skrin berasingan `perkaderan-analisa` dan `perkaderan-prestasi` DIBUANG, begitu juga baris Hub Admin untuknya.
+- **Ranking Tamrin 3K**: tingkatan = tab (T5/T4/T3 + bilangan), chip sekolah (lalai "Semua Sekolah"), carian; butang muat turun mengikut senarai yang DIPAPAR (sekolah dipilih, atau satu sekolah yang dipadankan carian, jika tidak semua). Meja desktop satu baris setiap nama, lencana emas/perak/gangsa; mobile skrol mendatar.
+  Kedudukan dikira setiap tingkatan SEBELUM ditapis (seri berkongsi kedudukan 1,2,2,4).
+- **Pantauan Usrah Sekolah**: dua bahagian muat turun bersebelahan pada desktop (lebar >= 760), bertindan pada telefon; tahun dipilih memuat program tahun itu (`fetchSlots` ikut program). Tahun tanpa program jatuh balik ke kumpulan aktif semasa; senarai sekolah ikut `perkaderan_sekolah`
+  (sekolah yang dipadam menyembunyikan data lamanya).
+- **Program & Tamrin -> Kehadiran**: hasil carian ada lencana sekolah berwarna; "Telah direkod" dikumpul ikut sekolah (kiraan, susun tingkatan/kumpulan/nama) + butang **Muat Turun Senarai Hadir (.xlsx)** (helaian "Senarai Hadir" + "Ikut Sekolah").
+- Diketahui: tarikh rekod tamrin import masih PLACEHOLDER 2026-01-01 (betulkan di Program & Tamrin). Corak `react-hooks/set-state-in-effect` pada hook baharu sama seperti `lib/statistik.ts` sedia ada (tidak diubah). Reka bentuk web belum disemak secara visual (pratonton dev memerlukan log masuk) — semak selepas deploy.

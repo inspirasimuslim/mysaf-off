@@ -21,7 +21,9 @@ import { deliveryMessage, type DeliveryMode } from '@/lib/file-delivery';
 import { useGoBack } from '@/lib/navigation';
 import { fetchNaqibOverview, fetchSekolahList, fetchSlots, type PerkaderanSlot } from '@/lib/perkaderan';
 import { BULAN_PENDEK, downloadPantauanBulanan, fetchPantauanBulanan, fetchTahunSesi, namaPendek, type PantauanBaris, type SelBulan } from '@/lib/perkaderan-pantauan';
+import { fetchPrograms, type PerkaderanProgram } from '@/lib/perkaderan-program';
 import { downloadPerkaderanReport } from '@/lib/perkaderan-report';
+import { programUntukTahun } from '@/lib/perkaderan-tahun';
 import { useIsDesktop } from '@/lib/use-desktop';
 import { generationLabel, MONTH_OPTIONS, type NaqibOverview } from '@/types/database';
 
@@ -185,6 +187,8 @@ export default function PerkaderanGroupsScreen() {
   const { width } = useWindowDimensions();
   const desktop = useIsDesktop();
   const mod: Mod = !desktop ? 'mudah-alih' : width >= LEBAR_NAQIB ? 'luas' : 'sempit';
+  // Dua bahagian muat turun bersebelahan di desktop; bertindan di telefon dan tetingkap sempit.
+  const sebelah = desktop && width >= 760;
   const { loading: accessLoading, canView } = usePerkaderanAccess();
 
   const tahunIni = new Date().getFullYear();
@@ -193,6 +197,9 @@ export default function PerkaderanGroupsScreen() {
   const [tahunList, setTahunList] = useState<number[]>([tahunIni]);
   const tahunRef = useRef(tahunIni);
   const seqRef = useRef(0);
+  // Kumpulan dipaparkan ikut program (tahun) yang dipilih, termasuk kumpulan tahun lama yang sudah diarkibkan.
+  const programsRef = useRef<PerkaderanProgram[]>([]);
+  const sekolahRef = useRef<{ nama: string }[]>([]);
   const [sesiBuka, setSesiBuka] = useState<SesiBuka | null>(null);
 
   const [naqibs, setNaqibs] = useState<NaqibOverview[]>([]);
@@ -209,19 +216,24 @@ export default function PerkaderanGroupsScreen() {
 
   const load = useCallback(async () => {
     try {
-      const [overview, sekolahList, sesi, tahunSenarai] = await Promise.all([
+      const [overview, sekolahList, sesi, tahunSenarai, programList] = await Promise.all([
         fetchNaqibOverview(),
         fetchSekolahList(),
         fetchPantauanBulanan(tahunRef.current),
         fetchTahunSesi(),
+        fetchPrograms().catch(() => [] as PerkaderanProgram[]),
       ]);
+      programsRef.current = programList;
+      sekolahRef.current = sekolahList;
       setNaqibs(overview);
       setBulanan(sesi);
-      setTahunList(tahunSenarai);
+      // Tahun daripada sesi digabung dengan tahun program (tahun baharu muncul sebaik programnya ditambah).
+      setTahunList([...new Set([...tahunSenarai, ...programList.map((p) => p.tahun)])].sort((a, b) => b - a));
+      const prog = programUntukTahun(programList, tahunRef.current);
       const perSekolah = await Promise.all(
         sekolahList.map(async (x) => ({
           sekolah: x.nama,
-          slots: await fetchSlots(x.nama),
+          slots: await fetchSlots(x.nama, prog?.id ?? null),
         })),
       );
       setSlots(perSekolah.filter((x) => x.slots.length > 0));
@@ -235,14 +247,21 @@ export default function PerkaderanGroupsScreen() {
     }
   }, []);
 
-  // Tukar tahun: hanya sesi dimuat semula (kumpulan/naqib tidak berubah ikut tahun).
+  // Tukar tahun: sesi DAN kumpulan program tahun itu dimuat semula (kumpulan tahun lama diarkibkan bila tahun baharu bermula).
   const pilihTahun = useCallback(async (y: number) => {
     tahunRef.current = y;
     setTahun(y);
     const seq = ++seqRef.current;
     try {
-      const sesi = await fetchPantauanBulanan(y);
-      if (seq === seqRef.current) setBulanan(sesi);
+      const prog = programUntukTahun(programsRef.current, y);
+      const [sesi, perSekolah] = await Promise.all([
+        fetchPantauanBulanan(y),
+        Promise.all(sekolahRef.current.map(async (x) => ({ sekolah: x.nama, slots: await fetchSlots(x.nama, prog?.id ?? null) }))),
+      ]);
+      if (seq === seqRef.current) {
+        setBulanan(sesi);
+        setSlots(perSekolah.filter((x) => x.slots.length > 0));
+      }
     } catch (caught) {
       setBanner({ tone: 'negative', message: toMalayErrorVerbose(caught, 'Gagal memuatkan sesi tahun ' + y + '.') });
     }
@@ -430,7 +449,8 @@ export default function PerkaderanGroupsScreen() {
             </View>
           )}
 
-          <View>
+          <View className={sebelah ? 'flex-row items-start gap-4 pb-8' : 'gap-6 pb-8'}>
+          <View style={sebelah ? { flex: 1 } : undefined}>
             <SectionTitle
               title="Muat Turun Ringkasan Bulanan"
               caption={'Format sama dengan dokumen Laporan Usrah 2026 (General): jadual setiap tingkatan, bulan di baris, kumpulan di lajur (FF1, NB1, X = tiada usrah).'}
@@ -447,7 +467,7 @@ export default function PerkaderanGroupsScreen() {
             </Card>
           </View>
 
-          <View className="pb-8">
+          <View style={sebelah ? { flex: 1 } : undefined}>
             <SectionTitle
               title="Muat Turun Laporan"
               caption="Ringkasan sesi dan kehadiran terperinci, boleh ditapis ikut bulan/tahun (.xlsx)."
@@ -484,6 +504,7 @@ export default function PerkaderanGroupsScreen() {
                 />
               </View>
             </Card>
+          </View>
           </View>
         </View>
       </Screen>

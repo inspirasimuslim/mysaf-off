@@ -528,18 +528,6 @@ export default function AdminHubScreen() {
               onPress={() => router.push('/(app)/admin/perkaderan-result')}
             />
             <ActionRow
-              icon="analytics-outline"
-              title="Analisa Usrah"
-              subtitle="Liputan bulan dan kehadiran setiap kumpulan"
-              onPress={() => router.push('/(app)/admin/perkaderan-analisa')}
-            />
-            <ActionRow
-              icon="trending-up-outline"
-              title="Prestasi Pra-Keahlian"
-              subtitle="Kehadiran usrah dan tamrin mad'u, dengan carta"
-              onPress={() => router.push('/(app)/admin/perkaderan-prestasi')}
-            />
-            <ActionRow
               icon="podium-outline"
               title="Ranking Tamrin 3K"
               subtitle="Mata penyertaan: usrah dihadiri + TAQ, TAMPENOR, QTC (rujukan sahaja)"
@@ -549,7 +537,7 @@ export default function AdminHubScreen() {
             <ActionRow
               icon="stats-chart-outline"
               title="Statistik Perkaderan"
-              subtitle="Naqib mengikut sekolah dan kekerapan usrah mengikut bulan"
+              subtitle="Naqib, kekerapan usrah, analisa kumpulan dan prestasi pra-keahlian"
               onPress={() => router.push('/(app)/admin/statistik-perkaderan')}
             />
 

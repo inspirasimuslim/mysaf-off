@@ -306,8 +306,9 @@ export type AnalisaUsrah = {
   bulanan: { bulan: string; kumpulan_ada: number; kumpulan_sepatutnya: number }[];
 };
 
-export async function fetchAnalisaUsrah(dari: string | null, hingga: string | null): Promise<AnalisaUsrah> {
-  const { data, error } = await supabase.rpc('perkaderan_analisa_usrah', { p_dari: dari, p_hingga: hingga });
+/** `programId` memilih TAHUN program (julat tarikh = tahun itu, kumpulan program itu walau sudah diarkibkan); tanpanya = program semasa. */
+export async function fetchAnalisaUsrah(dari: string | null, hingga: string | null, programId: string | null = null): Promise<AnalisaUsrah> {
+  const { data, error } = await supabase.rpc('perkaderan_analisa_usrah', { p_dari: dari, p_hingga: hingga, p_program: programId });
   if (error) throw error;
   return data as AnalisaUsrah;
 }
@@ -366,8 +367,109 @@ export type RankingRow = {
   mata: number;
 };
 
-export async function fetchRanking3K(tingkatan: string | null): Promise<RankingRow[]> {
-  const { data, error } = await supabase.rpc('perkaderan_ranking_3k', { p_tingkatan: tingkatan });
+export async function fetchRanking3K(tingkatan: string | null, programId: string | null = null): Promise<RankingRow[]> {
+  const { data, error } = await supabase.rpc('perkaderan_ranking_3k', { p_tingkatan: tingkatan, p_program: programId });
   if (error) throw error;
   return (data as RankingRow[] | null) ?? [];
+}
+
+export type RankingBaris = RankingRow & { rank: number };
+
+/** Kedudukan dengan mata sama = kedudukan sama (1, 2, 2, 4). `rows` mesti sudah disusun mata tertinggi dahulu (RPC berbuat begitu). */
+export function rankRows(rows: RankingRow[]): RankingBaris[] {
+  let rank = 0;
+  let prev: number | null = null;
+  return rows.map((r, i) => {
+    if (prev === null || r.mata !== prev) {
+      rank = i + 1;
+      prev = r.mata;
+    }
+    return { ...r, rank };
+  });
+}
+
+/** Nama fail selamat: huruf kecil, tanpa aksara khas. */
+function slugFail(teks: string): string {
+  return teks
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+/** Muat turun Excel senarai ranking yang sedang dipaparkan (tingkatan dipilih + tapisan sekolah/carian). */
+export async function downloadRanking3K(
+  rows: RankingBaris[],
+  meta: { tahun: number | null; tingkatan: string; skop: string },
+  mode: import('./file-delivery').DeliveryMode,
+): Promise<{ rows: number; fileName: string; result: import('./file-delivery').DeliveryResult }> {
+  const XLSX = await import('xlsx');
+  const { deliverWorkbook } = await import('./xlsx-download');
+  const book = XLSX.utils.book_new();
+  const data = rows.map((r) => ({
+    Kedudukan: r.rank,
+    Nama: r.nama,
+    Sekolah: r.sekolah,
+    Tingkatan: r.tingkatan,
+    Kumpulan: r.no_kumpulan ?? '',
+    'Usrah Dihadiri': r.usrah_hadir,
+    'Jumlah Usrah': r.usrah_jumlah,
+    TAQ: r.taq ? 'Hadir' : 'Tidak',
+    Tampenor: r.tampenor ? 'Hadir' : 'Tidak',
+    QTC: r.qtc ? 'Hadir' : 'Tidak',
+    Mata: r.mata,
+  }));
+  const sheet = XLSX.utils.json_to_sheet(data);
+  sheet['!cols'] = [{ wch: 10 }, { wch: 38 }, { wch: 28 }, { wch: 12 }, { wch: 9 }, { wch: 15 }, { wch: 13 }, { wch: 8 }, { wch: 10 }, { wch: 8 }, { wch: 7 }];
+  XLSX.utils.book_append_sheet(book, sheet, ('Ranking ' + meta.tingkatan).slice(0, 31));
+  const fileName = 'ranking-tamrin-3k-' + [meta.tahun ? String(meta.tahun) : '', slugFail(meta.tingkatan), slugFail(meta.skop)].filter(Boolean).join('-') + '.xlsx';
+  const result = await deliverWorkbook(book, fileName, 'Ranking Tamrin 3K', mode);
+  return { rows: data.length, fileName, result };
+}
+
+/** Nama sekolah dalam huruf besar penuh dari DB — dilembutkan untuk dibaca (SMKA kekal huruf besar). */
+export function sekolahLabel(label: string): string {
+  return label
+    .toLowerCase()
+    .replace(/\b([a-z])/g, (letter) => letter.toUpperCase())
+    .replace(/\b(Smka|Smk|Sma|Tg)\b/g, (word) => word.toUpperCase());
+}
+
+/** Muat turun Excel senarai mad'u yang direkod hadir satu tamrin, dibezakan mengikut sekolah. */
+export async function downloadTamrinHadir(
+  list: TamrinMadU[],
+  info: TamrinInfo | null,
+  mode: import('./file-delivery').DeliveryMode,
+): Promise<{ rows: number; fileName: string; result: import('./file-delivery').DeliveryResult }> {
+  const XLSX = await import('xlsx');
+  const { deliverWorkbook } = await import('./xlsx-download');
+  const book = XLSX.utils.book_new();
+  const susun = [...list].sort(
+    (a, b) =>
+      a.sekolah.localeCompare(b.sekolah) ||
+      (a.tingkatan ?? '').localeCompare(b.tingkatan ?? '') ||
+      (a.no_kumpulan ?? 0) - (b.no_kumpulan ?? 0) ||
+      a.nama.localeCompare(b.nama),
+  );
+  const senarai = susun.map((m, i) => ({
+    Bil: i + 1,
+    Nama: m.nama,
+    Sekolah: m.sekolah,
+    Tingkatan: m.tingkatan ?? '',
+    Kumpulan: m.no_kumpulan ?? '',
+  }));
+  const sheet = XLSX.utils.json_to_sheet(senarai);
+  sheet['!cols'] = [{ wch: 6 }, { wch: 38 }, { wch: 28 }, { wch: 12 }, { wch: 9 }];
+  const bilSekolah = new Map<string, number>();
+  for (const m of susun) bilSekolah.set(m.sekolah, (bilSekolah.get(m.sekolah) ?? 0) + 1);
+  const ringkasan = [...bilSekolah.entries()].map(([sekolah, bil]) => ({ Sekolah: sekolah, 'Bilangan Hadir': bil }));
+  ringkasan.push({ Sekolah: 'JUMLAH', 'Bilangan Hadir': susun.length });
+  const ringkasSheet = XLSX.utils.json_to_sheet(ringkasan);
+  ringkasSheet['!cols'] = [{ wch: 30 }, { wch: 15 }];
+  XLSX.utils.book_append_sheet(book, sheet, 'Senarai Hadir');
+  XLSX.utils.book_append_sheet(book, ringkasSheet, 'Ikut Sekolah');
+  const nama = info ? info.nama + (info.tahun ? ' ' + info.tahun : '') : 'tamrin';
+  const fileName = 'kehadiran-' + slugFail(nama) + '.xlsx';
+  const result = await deliverWorkbook(book, fileName, 'Kehadiran ' + nama, mode);
+  return { rows: senarai.length, fileName, result };
 }

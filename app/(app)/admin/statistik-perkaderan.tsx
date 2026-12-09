@@ -1,26 +1,35 @@
+import { useState } from 'react';
 import { Text, View } from 'react-native';
 
+import { AnalisaPanels } from '@/components/perkaderan-analisa-panels';
+import { PrestasiPanels } from '@/components/perkaderan-prestasi-panels';
 import { NoAccessScreen } from '@/components/no-access';
 import { MonthColumns, Panel, StatShell, SummaryStrip, ValueBars } from '@/components/stat-charts';
 import { LoadingScreen } from '@/components/ui/loading-screen';
+import { TabBar } from '@/components/ui/tab-bar';
 import { usePerkaderanAccess } from '@/lib/department-access';
+import { sekolahLabel } from '@/lib/perkaderan-program';
+import { programUntukTahun, usePerkaderanProgram } from '@/lib/perkaderan-tahun';
 import { useStat, type PerkaderanStat } from '@/lib/statistik';
 
-/** Nama sekolah dalam huruf besar penuh dari DB — dilembutkan untuk dibaca. */
-function sekolahLabel(label: string): string {
-  return label
-    .toLowerCase()
-    .replace(/\b([a-z])/g, (letter) => letter.toUpperCase())
-    .replace(/\b(Smka|Smk|Sma|Tg)\b/g, (word) => word.toUpperCase());
-}
+type Tab = 'ringkasan' | 'analisa' | 'prestasi';
+const TABS: { value: Tab; label: string }[] = [
+  { value: 'ringkasan', label: 'Ringkasan' },
+  { value: 'analisa', label: 'Analisa Usrah' },
+  { value: 'prestasi', label: 'Prestasi Pra-Keahlian' },
+];
 
 /**
- * Statistik Perkaderan — naqib/naqibah aktif dikumpul mengikut sekolah, dan
- * kekerapan sesi usrah sekolah mengikut bulan. Data daripada `stat_perkaderan()`.
+ * Statistik Perkaderan — tiga tab bagi tahun yang dipilih: Ringkasan (naqib mengikut sekolah, kekerapan usrah; `stat_perkaderan()`),
+ * Analisa Usrah (liputan bulan dan kehadiran setiap kumpulan) dan Prestasi Pra-Keahlian (kehadiran usrah/tamrin dan ujian mad'u).
+ * Tahun diambil daripada program tahun itu, jadi tahun baharu muncul sendiri bila programnya ditambah.
  */
 export default function StatistikPerkaderanScreen() {
   const access = usePerkaderanAccess();
   const { year, setYear, data, loading, error, reload } = useStat<PerkaderanStat>('stat_perkaderan', access.canView);
+  const { programs } = usePerkaderanProgram(access.canView);
+  const [tab, setTab] = useState<Tab>('ringkasan');
+  const program = programUntukTahun(programs, year);
 
   if (access.loading) return <LoadingScreen />;
   if (!access.canView) {
@@ -31,7 +40,7 @@ export default function StatistikPerkaderanScreen() {
     <StatShell
       eyebrow="Perkaderan"
       title="Statistik Perkaderan"
-      subtitle="Naqib/naqibah dalam kumpulan masing-masing dan kekerapan usrah"
+      subtitle="Naqib, kekerapan usrah, analisa kumpulan dan prestasi mad'u"
       year={year}
       onYear={setYear}
       data={data}
@@ -49,6 +58,15 @@ export default function StatistikPerkaderanScreen() {
       )}>
       {(stat) => (
         <>
+          <View style={{ width: '100%' }}>
+            <TabBar value={tab} options={TABS} onChange={setTab} />
+          </View>
+
+          {tab === 'analisa' ? <AnalisaPanels program={program} /> : null}
+          {tab === 'prestasi' ? <PrestasiPanels program={program} /> : null}
+
+          {tab === 'ringkasan' ? (
+            <>
           <Panel title="Kekerapan usrah mengikut bulan" caption={'Bilangan sesi direkod, ' + year}>
             <MonthColumns key={year} year={year} values={stat.sesi_bulanan.map((row) => row.sesi)} format={(value) => value + ' sesi'} />
           </Panel>
@@ -103,6 +121,8 @@ export default function StatistikPerkaderanScreen() {
               ))}
             </View>
           </Panel>
+            </>
+          ) : null}
         </>
       )}
     </StatShell>

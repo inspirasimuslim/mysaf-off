@@ -564,8 +564,9 @@ export async function removeSekolah(id: string): Promise<void> {
   if (error) throw error;
 }
 
-export async function fetchSlots(sekolah: string): Promise<PerkaderanSlot[]> {
-  const { data, error } = await supabase.rpc('perkaderan_slots', { p_sekolah: sekolah });
+/** `programId` = kumpulan program (tahun) itu, termasuk yang sudah diarkibkan bila ia bukan program semasa; tanpanya = kumpulan aktif. */
+export async function fetchSlots(sekolah: string, programId: string | null = null): Promise<PerkaderanSlot[]> {
+  const { data, error } = await supabase.rpc('perkaderan_slots', { p_sekolah: sekolah, p_program: programId });
   if (error) throw error;
   return (data as PerkaderanSlot[] | null) ?? [];
 }
