@@ -17,9 +17,9 @@ type SesiRow = {
 
 /**
  * Satu sel bulan: tiada sesi -> kosong. `kod` ringkas untuk skrin (F1, B2, TA, KZ, ?), `penuh` = tajuk asal.
- * `sesiId` = sesi asal (satu sesi boleh ada dua kod). `dikesan` = kod diteka daripada tajuk, bukan ditulis naqib.
+ * `sesiId` = sesi asal (satu sesi boleh ada dua kod). `dikesan` = kod diambil daripada tajuk, bukan ditulis naqib; `ditulis` = kod tulisan naqib yang diganti.
  */
-export type SelBulan = { kod: string; penuh: string; jenis: 'fikrah' | 'bonding' | 'lain'; no: number | null; sesiId: string; dikesan: boolean };
+export type SelBulan = { kod: string; penuh: string; jenis: 'fikrah' | 'bonding' | 'lain'; no: number | null; sesiId: string; dikesan: boolean; ditulis: string | null };
 
 /** Peta `group_id` -> 12 bulan (indeks 0 = Januari) bagi satu tahun. */
 export async function fetchPantauanBulanan(tahun: number): Promise<Map<string, (SelBulan[] | null)[]>> {
@@ -44,17 +44,17 @@ export async function fetchPantauanBulanan(tahun: number): Promise<Map<string, (
     if (s.jenis === 'bonding') {
       const n = (bondingNo.get(s.group_id) ?? 0) + 1;
       bondingNo.set(s.group_id, n);
-      sel.push({ kod: 'B' + n, penuh: (s.topik ?? '').trim() || 'Bonding ' + n, jenis: 'bonding', no: n, sesiId: s.id, dikesan: false });
+      sel.push({ kod: 'B' + n, penuh: (s.topik ?? '').trim() || 'Bonding ' + n, jenis: 'bonding', no: n, sesiId: s.id, dikesan: false, ditulis: null });
     } else {
       const ids = (s.silibus_ids ?? []).map((id) => byId.get(id)).filter((x): x is NonNullable<typeof x> => Boolean(x));
       if (ids.length > 0) {
-        for (const f of ids) sel.push({ kod: 'F' + f.urutan, penuh: 'F' + f.urutan + ' ' + f.tajuk, jenis: 'fikrah', no: f.urutan, sesiId: s.id, dikesan: false });
+        for (const f of ids) sel.push({ kod: 'F' + f.urutan, penuh: 'F' + f.urutan + ' ' + f.tajuk, jenis: 'fikrah', no: f.urutan, sesiId: s.id, dikesan: false, ditulis: null });
       } else {
         // Sesi import (Google Form) atau sesi tanpa silibus: kod ditulis naqib, jika tiada dikesan daripada tajuk.
         const teks = (s.topik ?? '').trim();
         const grup = Array.isArray(s.group) ? s.group[0] : s.group;
         for (const k of kesanKodSesi(teks, 'fikrah', grup?.tingkatan ?? null)) {
-          sel.push({ kod: k.kod, penuh: teks || 'Tiada tajuk', jenis: k.jenis, no: k.no, sesiId: s.id, dikesan: k.dikesan });
+          sel.push({ kod: k.kod, penuh: teks || 'Tiada tajuk', jenis: k.jenis, no: k.no, sesiId: s.id, dikesan: k.dikesan, ditulis: k.ditulis });
         }
       }
     }

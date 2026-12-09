@@ -1073,15 +1073,16 @@ Rujukan: `app/(app)/admin/perkaderan-groups.tsx`, `components/perkaderan-sesi-sh
 Rujukan: `lib/perkaderan-fikrah-kod.ts` (BAHARU), `lib/perkaderan-pantauan.ts`, `app/(app)/admin/perkaderan-groups.tsx`, `components/perkaderan-sesi-sheet.tsx`.
 Menggantikan butiran desktop (skrol mendatar <1000px, "F1+F2" digabung) dalam bahagian di atas.
 - **Sel = kod sahaja** (F1, F2, B3, TA = Taaruf, KZ = Kuiz, ? = bukan Fikrah / tiada kod). Sesi tanpa `silibus_ids` (semua sesi import + sesi lama) melalui `kesanKodSesi(topik, jenis, tingkatan)`:
-  (1) kod yang ditulis naqib menang — 'Fikrah 2', 'FF4', 'NF7', 'F5', juga "fikrah 1&2" -> F1 F2; (2) jika tiada, padanan kata kunci tajuk ikut tingkatan (cth "Dakwah & Amar Makruf" -> F1,
-  "Konsep Kepimpinan" -> F2); (3) NB#/FB# bernombor dalam laporan Fikrah -> B#; (4) Taaruf/Pengenalan usrah -> TA, Kuiz -> KZ, selebihnya '?'. Diuji pada 45 tajuk sebenar produksi.
-  Satu sesi dua kod = dua petak, kedua-duanya membuka sesi yang sama. Petak dalam satu sel disusun MENEGAK (F1 / F2 / B1), bukan melintang (arahan pemilik). Helaian sesi memaparkan baris "Kod" (+ "dikesan daripada tajuk" bila diteka) bersebelahan tajuk asal.
-- **PENOMBORAN F4 BERBEZA DENGAN SILIBUS DALAM APP**: kod di lapangan 2026 (Falahiah + Naim) Tingkatan 4 = 7 tajuk: F1 Dakwah+Amar Ma'ruf (satu), F2 Kepimpinan, F3 Tuntutan Berorganisasi,
-  F4 Amal Jama'ie, F5 Akhlak Qiadi/Jundi, F6 Tadhiyyah, F7 Jihad. `perkaderan_silibus` Tingkatan 4 pula 11 tajuk (Kepimpinan = 4, Tuntutan = 7, Amal Jama'ie = 10, Tadhiyyah = 11, tiada Jihad),
-  jadi kata kunci Tingkatan 4 mengikut penomboran lapangan, BUKAN urutan DB. Tingkatan 5 dan 3 sepadan dengan DB. Sesi baharu T4 yang dipilih daripada senarai silibus app akan memaparkan
-  nombor DB — belum diselaraskan (perlu keputusan pemilik: tukar senarai T4 dalam `perkaderan_silibus` kepada 7 tajuk lapangan).
+  (1) TAJUK MENANG (keputusan pemilik 2026-12-09): kata kunci tajuk ikut tingkatan (penomboran = `urutan` silibus app) mengatasi kod yang ditulis naqib — kod yang tidak sepadan dianggap tersalah tulis dan diganti
+  (cth T4 "Konsep Kepimpinan" -> F4, "Tuntutan Berorganisasi" -> F7, "Tadhiyyah" -> F11; "Dakwah & Amar Ma'ruf" -> F1 + F2, dua tajuk dalam satu sesi; "Dakwah Fardiyyah" = F6, bukan F1); (2) jika tajuk tiada padanan, kod yang ditulis
+  naqib digunakan ('Fikrah 2', 'FF4', 'NF7', 'F5', "fikrah 1&2" -> F1 F2); (3) NB#/FB# bernombor dalam laporan Fikrah -> B#; (4) Taaruf/Pengenalan usrah -> TA, Kuiz -> KZ, selebihnya '?'. Tajuk yang tiada dalam senarai tingkatan itu (T4 'Jihad') -> '?'.
+  Satu sesi dua kod = dua petak, kedua-duanya membuka sesi yang sama. Petak dalam satu sel disusun MENEGAK (F1 / F2 / B1), bukan melintang (arahan pemilik). Helaian sesi memaparkan baris "Kod" (+ "diambil daripada tajuk (naqib tulis F2)" bila kod tulisan diganti) bersebelahan tajuk asal.
+- **MASALAH BELUM SELESAI (T4, dilaporkan kepada pemilik 2026-12-09)**: 26 sesi T4 hanya menulis kod tanpa tajuk (FF2, FF3, FF4, NF3, NF4, NF7 ...). Sibling kumpulan pada tarikh yang sama menulis tajuk (11 Apr Kepimpinan, 25 Apr
+  Tuntutan, 8 Mei Amal Jama'ie), jadi kod-kod itu hampir pasti menggunakan senarai 7 tajuk lapangan (F2 Kepimpinan, F3 Tuntutan, F4 Amal Jama'ie, F5 Akhlak, F6 Tadhiyyah, F7 Jihad), BUKAN `urutan` silibus app (11 tajuk). Kod-kod itu
+  dipaparkan sebagaimana ditulis (tiada tajuk untuk menyelesaikannya), maka urutan beberapa kumpulan T4 kelihatan bercampur (cth F4 diulang: Kepimpinan dan "FF4"). Tiga kumpulan Naim menulis 'F7: Jihad' pada 3 Okt (dipaparkan '?',
+  Jihad tiada dalam senarai T4), dua lagi menulis 'NF7' sahaja. Menunggu keputusan pemilik: tukar kod-sahaja T4 melalui jadual 7->11 atau biarkan.
 - **Paparan sahaja**: `perkaderan_fikrah_dikenal` (Analisa/Result, migration 193) TIDAK diubah — masih hanya mengira kod yang ditulis naqib, jadi liputan Fikrah di sana kekal lebih rendah daripada
-  yang ditunjukkan jadual untuk sesi yang kodnya dikesan daripada tajuk. Satu laporan Tingkatan 4 menulis "Fikrah 6/7" mengikut penomboran DB (Dakwah Fardiyyah/Tuntutan) — kod tulisan naqib dihormati.
+  yang ditunjukkan jadual untuk sesi yang kodnya dikesan daripada tajuk. 
 - **Tanpa skrol mendatar**: satu kad setiap sekolah, lajur bulan `flex:1; minWidth:0`. Tiga mod (`Mod`): `luas` (desktop >=1180px: Kumpulan, Naqib, Jan–Dis, Sesi), `sempit` (desktop kecil: K# + bulan),
   `mudah-alih` (K# + bulan huruf J F M A..., petak kecil, "–" bagi bulan tiada). Dalam mod sempit/mudah-alih ketik K# -> naqib. Diuji dengan lakaran HTML pada 1560/1100/900/720/350/320px: tiada limpahan.
   `fetchPantauanBulanan` kini turut membaca `tingkatan` kumpulan (embed). Excel ringkasan guna kod yang sama (TA/KZ/? dicetak sebagaimana adanya).
@@ -1095,5 +1096,5 @@ Rujukan: `app/(app)/admin/usrah-session-form.tsx`, `lib/perkaderan-fikrah-kod.ts
 - **Maklumat kumpulan** (Sekolah / Tingkatan / Kumpulan) + baris "Naqib/Naqibah": naqib utama, kedua dan tambahan, nama pendek + generasi, daripada `list_members_picker()` (terbuka kepada semua ahli;
   `perkaderan_slots` hanya untuk admin). Jika carian nama gagal, baris tidak dipaparkan.
 - **Silibus Fikrah yang sudah dilaksanakan dikelabukan** (`SelectRow` disabled, nota "Telah dilaksanakan"): `silibus_ids` sesi LAIN kumpulan itu, ditambah kod (ditulis atau dikesan daripada tajuk) bagi sesi lama tanpa
-  `silibus_ids`. Sesi yang sedang disunting dikecualikan, dan baris yang sedang dipilih pada sesi itu tidak dikunci. Tingkatan 5/3: nombor Fikrah = `urutan`. Tingkatan 4: dipadankan melalui TAJUK kerana nombor lapangan
-  (7 tajuk) tidak sama dengan `urutan` silibus (11 tajuk) — F1 mengelabukan dua baris (Dakwah + Amar Ma'ruf), F7 Jihad tiada baris. Diuji dengan data tajuk sebenar. Ini UI sahaja, bukan sekatan DB (sesi boleh diulang melalui sunting).
+  `silibus_ids`. Sesi yang sedang disunting dikecualikan, dan baris yang sedang dipilih pada sesi itu tidak dikunci. Nombor Fikrah = `urutan` silibus (semua tingkatan; tajuk menang atas kod tulisan naqib, lihat atas).
+  Diuji dengan data tajuk sebenar. Ini UI sahaja, bukan sekatan DB (sesi boleh diulang melalui sunting).

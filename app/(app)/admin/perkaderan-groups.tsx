@@ -53,7 +53,7 @@ const BULAN_HURUF = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'O', 'S', 'O', 'N', 'D']
 const LEBAR_NAQIB = 1180;
 
 type Mod = 'luas' | 'sempit' | 'mudah-alih';
-type SesiBuka = { id: string; tajuk: string; naqib: string[]; kod: string; dikesan: boolean };
+type SesiBuka = { id: string; tajuk: string; naqib: string[]; kod: string; dikesan: boolean; ditulis: string | null };
 type Orang = GroupRow['people'][number];
 
 const jumlahSesi = (bulan: (SelBulan[] | null)[]) => bulan.reduce((n, sel) => n + (sel ? new Set(sel.map((x) => x.sesiId)).size : 0), 0);
@@ -296,6 +296,7 @@ export default function PerkaderanGroupsScreen() {
       naqib: g.people.map((p) => namaPendek(p.nama)),
       kod: milik.map((x) => x.kod).join(', '),
       dikesan: milik.some((x) => x.dikesan),
+      ditulis: milik.find((x) => x.ditulis)?.ditulis ?? null,
     });
   };
 
@@ -421,7 +422,7 @@ export default function PerkaderanGroupsScreen() {
                 ))}
               </View>
               <Text className="text-xs text-ink-muted">
-                F = Fikrah · B = Bonding · TA = Taaruf · KZ = Kuiz · ? = tajuk tiada kod Fikrah. Jika naqib tidak menulis kod, kod dikesan daripada tajuk sesi (ketik kod untuk lihat tajuk).
+                F = Fikrah · B = Bonding · TA = Taaruf · KZ = Kuiz · ? = tajuk tiada kod Fikrah. Kod diambil daripada tajuk sesi; jika kod tulisan naqib tidak sepadan dengan tajuk, kod tajuk digunakan (ketik kod untuk lihat tajuk).
                 {mod === 'luas' ? ' Tiada = tiada usrah bulan itu.' : ' – = tiada usrah bulan itu.'}
               </Text>
             </View>
@@ -485,7 +486,7 @@ export default function PerkaderanGroupsScreen() {
         </View>
       </Screen>
 
-      <SesiSheet sesiId={sesiBuka?.id ?? null} tajuk={sesiBuka?.tajuk ?? ''} naqib={sesiBuka?.naqib ?? []} kod={sesiBuka?.kod} dikesan={sesiBuka?.dikesan} onClose={() => setSesiBuka(null)} />
+      <SesiSheet sesiId={sesiBuka?.id ?? null} tajuk={sesiBuka?.tajuk ?? ''} naqib={sesiBuka?.naqib ?? []} kod={sesiBuka?.kod} dikesan={sesiBuka?.dikesan} ditulis={sesiBuka?.ditulis} onClose={() => setSesiBuka(null)} />
 
       <FormModal
         visible={detail !== null}

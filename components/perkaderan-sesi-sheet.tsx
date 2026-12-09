@@ -19,6 +19,8 @@ type Props = {
   /** Kod yang dipaparkan dalam jadual (cth "F2"); `dikesan` = diteka daripada tajuk, bukan ditulis naqib. */
   kod?: string;
   dikesan?: boolean;
+  /** Kod tulisan naqib yang diganti kerana tidak sepadan dengan tajuk. */
+  ditulis?: string | null;
   onClose: () => void;
 };
 
@@ -88,7 +90,7 @@ function Senarai({ judul, nama, muted = false }: { judul: string; nama: string[]
 }
 
 /** Isi helaian — dipasang semula (`key`) bagi setiap sesi supaya keadaan muat tidak perlu ditetapkan dalam effect. */
-function Isi({ sesiId, naqib, kod, dikesan }: { sesiId: string; naqib: string[]; kod?: string; dikesan?: boolean }) {
+function Isi({ sesiId, naqib, kod, dikesan, ditulis }: { sesiId: string; naqib: string[]; kod?: string; dikesan?: boolean; ditulis?: string | null }) {
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -126,7 +128,7 @@ function Isi({ sesiId, naqib, kod, dikesan }: { sesiId: string; naqib: string[];
         {silibus.map((s) => (
           <Baris key={s} label="Silibus" value={s} />
         ))}
-        {kod ? <Baris label="Kod" value={kod + (dikesan ? ' — dikesan daripada tajuk' : '')} /> : null}
+        {kod ? <Baris label="Kod" value={kod + (dikesan ? ' — diambil daripada tajuk' + (ditulis ? ' (naqib tulis ' + ditulis + ')' : '') : '')} /> : null}
         {session.topik ? <Baris label="Tajuk" value={session.topik} /> : null}
         {session.refleksi ? <Baris label="Ulasan" value={session.refleksi} /> : null}
         <Baris label="Direkod" value={tarikhPendek(session.created_at)} />
@@ -159,10 +161,10 @@ function Isi({ sesiId, naqib, kod, dikesan }: { sesiId: string; naqib: string[];
 }
 
 /** Butiran satu sesi usrah (view-only): tarikh, tempat, silibus, ulasan, senarai mad'u hadir / tidak hadir. */
-export function SesiSheet({ sesiId, tajuk, naqib, kod, dikesan, onClose }: Props) {
+export function SesiSheet({ sesiId, tajuk, naqib, kod, dikesan, ditulis, onClose }: Props) {
   return (
     <FormModal visible={sesiId !== null} title={tajuk} description="Butiran sesi usrah" onClose={onClose}>
-      {sesiId ? <Isi key={sesiId} sesiId={sesiId} naqib={naqib} kod={kod} dikesan={dikesan} /> : null}
+      {sesiId ? <Isi key={sesiId} sesiId={sesiId} naqib={naqib} kod={kod} dikesan={dikesan} ditulis={ditulis} /> : null}
     </FormModal>
   );
 }
