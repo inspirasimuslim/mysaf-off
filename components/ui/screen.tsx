@@ -12,6 +12,8 @@ const MAX_CONTENT_WIDTH = 560;
 /** Mod desktop: skrin biasa dipusatkan pada lebar munasabah; skrin `wide` (Utama) guna grid lebar. */
 const DESKTOP_CONTENT_WIDTH = 840;
 const DESKTOP_WIDE_WIDTH = 1200;
+/** Skrin berjadual lebar (cth jadual 12 bulan): guna hampir seluruh ruang desktop. */
+const DESKTOP_FLUID_WIDTH = 1680;
 
 type Props = ViewProps & {
   /** Kandungan boleh ditatal (default) atau tetap. */
@@ -21,6 +23,8 @@ type Props = ViewProps & {
   className?: string;
   /** Mod desktop sahaja: benarkan lebar grid (skrin yang sudah disusun semula untuk desktop). */
   wide?: boolean;
+  /** Mod desktop sahaja: lebih lebar daripada `wide` — untuk jadual yang perlu banyak lajur tanpa dicramkan. */
+  fluid?: boolean;
   /** Bila nilai ini berubah (dan bukan 0), skrin ditatal ke atas — cth. memaparkan ralat di atas borang. */
   scrollTopSignal?: number;
   /** Bila nilai ini berubah (dan bukan 0), skrin ditatal ke bawah — cth. mesej terbaru dalam chat. */
@@ -32,12 +36,12 @@ type Props = ViewProps & {
   refreshing?: boolean;
 };
 
-export function Screen({ scroll = true, padTop = true, wide = false, scrollTopSignal = 0, scrollEndSignal = 0, scrollTarget, onRefresh, refreshing = false, className = '', children, ...rest }: Props) {
+export function Screen({ scroll = true, padTop = true, wide = false, fluid = false, scrollTopSignal = 0, scrollEndSignal = 0, scrollTarget, onRefresh, refreshing = false, className = '', children, ...rest }: Props) {
   const insets = useSafeAreaInsets();
   const desktop = useIsDesktop();
   // Dipasang di panel kanan (panel berkembar): isi lebar panel, tanpa padding atas.
   const embedded = useEmbedded();
-  const maxWidth = desktop ? (wide ? DESKTOP_WIDE_WIDTH : DESKTOP_CONTENT_WIDTH) : MAX_CONTENT_WIDTH;
+  const maxWidth = desktop ? (fluid ? DESKTOP_FLUID_WIDTH : wide ? DESKTOP_WIDE_WIDTH : DESKTOP_CONTENT_WIDTH) : MAX_CONTENT_WIDTH;
   const paddingTop = padTop && !embedded ? insets.top + 12 : 0;
   // Semua skrin yang ditatal melalui komponen ini dibuka semula di atas.
   const scrollRef = useRef<ScrollView>(null);

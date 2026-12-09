@@ -1055,3 +1055,15 @@ Rujukan: `20261209000195_tamrin_ikut_tahun.sql`, `20261209000196_program_resolve
 - Diuji pada produksi dalam transaksi di-rollback (gabung, kehadiran, tanda idempoten, bukan-admin 42501, unik) sebelum dijalankan. Klien perlu build/deploy baharu; APK lama masih berfungsi (skrin lama
   memaparkan tiga tamrin tanpa T4/T5).
 - Caption bahagian Ujian dibetulkan ("dimasukkan oleh Lajnah Perkaderan" — naqib tidak lagi memasukkan markah sejak 186).
+
+# Pantauan Usrah Sekolah: butiran sesi, pilih tahun, jadual desktop (2026-12-09, tiada migration)
+
+Rujukan: `app/(app)/admin/perkaderan-groups.tsx`, `components/perkaderan-sesi-sheet.tsx` (BAHARU), `lib/perkaderan-pantauan.ts`, `components/ui/screen.tsx` (prop `fluid`).
+- **Ketik sesi**: setiap kod dalam jadual (F1, B1, "F1+F2" bagi satu sesi dua Fikrah) ialah butang -> helaian view-only `SesiSheet`: tarikh, naqib kumpulan, tempat, masa, silibus, tajuk, ulasan,
+  tarikh direkod, kehadiran (hadir / tidak hadir ikut nama) dan tetamu. `SelBulan` kini membawa `sesiId`. Sesi import Google Form (89 daripada 110 sesi) hanya ada BILANGAN hadir/jumlah —
+  helaian memaparkan bilangan dan nota "tiada senarai nama", bukan senarai kosong. Tiada RPC baharu (RLS `can_view_perkaderan` sedia ada meliputi sesi, kehadiran, tetamu).
+- **Pilih tahun**: `fetchTahunSesi()` (tahun sesi terawal hingga terkini + tahun semasa). `TabBar` tahun hanya dipapar bila lebih satu tahun (kini hanya 2026, jadi belum kelihatan). Tukar tahun memuat
+  semula sesi sahaja; muat turun Excel ringkasan mengikut tahun dipilih. Bulan yang belum tiba dikosongkan (bukan "Tiada") untuk tahun semasa dan akan datang. Kumpulan yang dicipta pertengahan tahun
+  masih memaparkan "Tiada" bagi bulan sebelum ia wujud (tiada tarikh cipta kumpulan dalam `PerkaderanSlot`).
+- **Desktop** (`useIsDesktop`): `Screen fluid` (lebar maks 1680 berbanding 1200 `wide`); satu kad setiap sekolah, lajur Kumpulan / Naqib (nama + generasi, ketuk -> sejarah sesi) / Jan–Dis (fleksibel,
+  min 58px) / Sesi (jumlah); baris dikumpul bawah pengepala "Tingkatan N" berwarna; skrol mendatar hanya bila lebar kurang ~1000px; tiada skrol menegak dalaman. Telefon: jadual sedia ada tetapi sel kini kod boleh diketik.

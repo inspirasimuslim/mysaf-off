@@ -5,6 +5,7 @@ import { supabase } from './supabase';
 export const BULAN_PENDEK = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'];
 
 type SesiRow = {
+  id: string;
   group_id: string;
   session_date: string;
   jenis: 'fikrah' | 'bonding';
@@ -12,8 +13,8 @@ type SesiRow = {
   silibus_ids: string[] | null;
 };
 
-/** Satu sel bulan: tiada sesi -> kosong. `kod` ringkas untuk skrin, `penuh` untuk Excel. */
-export type SelBulan = { kod: string; penuh: string; jenis: 'fikrah' | 'bonding'; no: number | null };
+/** Satu sel bulan: tiada sesi -> kosong. `kod` ringkas untuk skrin, `penuh` untuk Excel. `sesiId` = sesi asal (satu sesi boleh ada dua kod Fikrah). */
+export type SelBulan = { kod: string; penuh: string; jenis: 'fikrah' | 'bonding'; no: number | null; sesiId: string };
 
 /** Peta `group_id` -> 12 bulan (indeks 0 = Januari) bagi satu tahun. */
 export async function fetchPantauanBulanan(tahun: number): Promise<Map<string, (SelBulan[] | null)[]>> {
@@ -21,7 +22,7 @@ export async function fetchPantauanBulanan(tahun: number): Promise<Map<string, (
     fetchSilibus(),
     supabase
       .from('sekolah_usrah_sessions')
-      .select('group_id, session_date, jenis, topik, silibus_ids')
+      .select('id, group_id, session_date, jenis, topik, silibus_ids')
       .gte('session_date', tahun + '-01-01')
       .lte('session_date', tahun + '-12-31')
       .order('session_date'),
@@ -38,24 +39,40 @@ export async function fetchPantauanBulanan(tahun: number): Promise<Map<string, (
     if (s.jenis === 'bonding') {
       const n = (bondingNo.get(s.group_id) ?? 0) + 1;
       bondingNo.set(s.group_id, n);
-      sel.push({ kod: 'B' + n, penuh: 'Bonding ' + n, jenis: 'bonding', no: n });
+      sel.push({ kod: 'B' + n, penuh: 'Bonding ' + n, jenis: 'bonding', no: n, sesiId: s.id });
     } else {
       const ids = (s.silibus_ids ?? []).map((id) => byId.get(id)).filter((x): x is NonNullable<typeof x> => Boolean(x));
       if (ids.length > 0) {
-        for (const f of ids) sel.push({ kod: 'F' + f.urutan, penuh: 'F' + f.urutan + ' ' + f.tajuk, jenis: 'fikrah', no: f.urutan });
+        for (const f of ids) sel.push({ kod: 'F' + f.urutan, penuh: 'F' + f.urutan + ' ' + f.tajuk, jenis: 'fikrah', no: f.urutan, sesiId: s.id });
       } else {
         // Sesi import (Google Form): teks "Fikrah 1 : Dakwah Islamiyyah" dalam `topik`.
         const teks = (s.topik ?? '').trim();
         // Kod yang dikenali: 'Fikrah 2', 'FF4', 'NF7', 'F5' (sama padanan dengan `perkaderan_fikrah_dikenal` di DB).
         const nombor = [...teks.matchAll(/\b(?:fikrah|ff|nf|f)\s*(\d{1,2})\b/gi)].map((m) => Number.parseInt(m[1]!, 10));
-        if (nombor.length > 0) for (const n of nombor) sel.push({ kod: 'F' + n, penuh: teks, jenis: 'fikrah', no: n });
-        else sel.push({ kod: teks ? teks.slice(0, 14) : 'Ada', penuh: teks || 'Ada sesi', jenis: 'fikrah', no: null });
+        if (nombor.length > 0) for (const n of nombor) sel.push({ kod: 'F' + n, penuh: teks, jenis: 'fikrah', no: n, sesiId: s.id });
+        else sel.push({ kod: teks ? teks.slice(0, 14) : 'Ada', penuh: teks || 'Ada sesi', jenis: 'fikrah', no: null, sesiId: s.id });
       }
     }
     const baris = out.get(s.group_id) ?? Array.from({ length: 12 }, () => null as SelBulan[] | null);
     baris[bulan] = [...(baris[bulan] ?? []), ...sel];
     out.set(s.group_id, baris);
   }
+  return out;
+}
+
+/** Tahun yang ada sesi (terawal hingga terkini) + tahun semasa, terbaru dahulu. */
+export async function fetchTahunSesi(): Promise<number[]> {
+  const [awal, akhir] = await Promise.all([
+    supabase.from('sekolah_usrah_sessions').select('session_date').order('session_date', { ascending: true }).limit(1),
+    supabase.from('sekolah_usrah_sessions').select('session_date').order('session_date', { ascending: false }).limit(1),
+  ]);
+  if (awal.error) throw awal.error;
+  if (akhir.error) throw akhir.error;
+  const semasa = new Date().getFullYear();
+  const dari = Number.parseInt(((awal.data?.[0] as { session_date: string } | undefined)?.session_date ?? String(semasa)).slice(0, 4), 10);
+  const hingga = Math.max(semasa, Number.parseInt(((akhir.data?.[0] as { session_date: string } | undefined)?.session_date ?? String(semasa)).slice(0, 4), 10));
+  const out: number[] = [];
+  for (let y = hingga; y >= Math.min(dari, semasa); y--) out.push(y);
   return out;
 }
 
