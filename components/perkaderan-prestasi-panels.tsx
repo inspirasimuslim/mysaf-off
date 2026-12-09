@@ -164,7 +164,9 @@ export function PrestasiPanels({ program }: { program: PerkaderanProgram | null 
           ]}
         />
         <Text className="text-xs text-ink-muted">
-          {ringkasan.program.nama + ' - sasaran ' + ringkasan.program.sasaran_usrah + ' sesi usrah. Peratus dikira daripada sesi dan tamrin yang telah berlangsung.'}
+          {ringkasan.program.nama +
+            (ringkasan.program.sasaran_usrah ? ' - sasaran ' + ringkasan.program.sasaran_usrah + ' sesi usrah' : '') +
+            '. Peratus dikira daripada sesi dan tamrin yang telah berlangsung.'}
         </Text>
       </View>
 

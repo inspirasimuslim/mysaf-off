@@ -87,10 +87,14 @@ export function AnalisaPanels({ program }: { program: PerkaderanProgram | null }
   }, [k]);
 
   // 12 lajur Jan-Dis; bulan tanpa kumpulan "sepatutnya" (belum tiba) dibiarkan kosong.
+  // Bulan yang sedang berjalan (waktu Malaysia) TIDAK dilukis: hanya kumpulan yang sudah ada sesi dikira
+  // sebagai "sepatutnya" pada bulan itu, jadi peratusnya mengelirukan (cth 1 daripada 1 = 100%).
   const bulanan = useMemo(() => {
     const nilai: (number | null)[] = Array.from({ length: 12 }, () => null);
     const butir: (string | null)[] = Array.from({ length: 12 }, () => null);
+    const bulanSemasa = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 7);
     for (const b of data?.bulanan ?? []) {
+      if (b.bulan === bulanSemasa) continue;
       const m = Number.parseInt(b.bulan.slice(5, 7), 10) - 1;
       if (m < 0 || m > 11) continue;
       nilai[m] = pct(b.kumpulan_ada, b.kumpulan_sepatutnya);
@@ -204,7 +208,7 @@ export function AnalisaPanels({ program }: { program: PerkaderanProgram | null }
             </Text>
           </View>
 
-          <Panel title="Kumpulan yang melapor setiap bulan" caption="Peratus kumpulan yang ada sekurang-kurangnya satu sesi pada bulan itu. Ketuk lajur untuk bilangan.">
+          <Panel title="Kumpulan yang melapor setiap bulan" caption="Peratus kumpulan yang ada sekurang-kurangnya satu sesi pada bulan itu. Bulan yang sedang berjalan dipaparkan selepas ia berakhir. Ketuk lajur untuk bilangan.">
             <MonthColumns
               key={tahun}
               year={tahun}
