@@ -24,6 +24,7 @@ import { namaPendek } from '@/lib/perkaderan-pantauan';
 import { fetchSilibusKumpulan, fetchSilibusScope, type SilibusRow } from '@/lib/perkaderan-program';
 import { fetchMembersForPicker } from '@/lib/members';
 import { useGoBack } from '@/lib/navigation';
+import { sesiFlash } from '@/lib/sesi-flash';
 import {
   cariMaduLain,
   createSession,
@@ -53,7 +54,7 @@ function today(): string {
 export default function UsrahSessionFormScreen() {
   const goBack = useGoBack();
   const router = useRouter();
-  const { groupId: groupIdParam, id } = useLocalSearchParams<{ groupId?: string; id?: string }>();
+  const { groupId: groupIdParam, id, kembali } = useLocalSearchParams<{ groupId?: string; id?: string; kembali?: string }>();
   const { loading: permissionsLoading, isSuperAdmin } = usePermissions();
   const { loading: accessLoading, canEdit: departmentCanEdit } = usePerkaderanAccess();
 
@@ -221,6 +222,12 @@ export default function UsrahSessionFormScreen() {
       if (wasCreate) router.setParams({ id: savedSession.id });
       await saveAttendance(savedSession.id, [...present]);
       await saveSessionTetamu(savedSession.id, tetamuMadU.map((t) => t.mad_u_id), tetamuNama);
+      if (wasCreate && kembali === 'urus-sesi') {
+        // Naqib dari halaman Urus Sesi: terus kembali ke sana (senarai dimuat semula, notis kejayaan dipapar di sana).
+        sesiFlash.set('Sesi berjaya direkod.', groupId);
+        router.dismissTo('/(app)/admin/naqib-urus-sesi');
+        return;
+      }
       setBanner({ tone: 'positive', message: wasCreate ? 'Sesi berjaya direkod.' : 'Perubahan berjaya disimpan.' });
     } catch (caught) {
       const code = errorCode(caught);
@@ -234,7 +241,7 @@ export default function UsrahSessionFormScreen() {
     } finally {
       setSaving(false);
     }
-  }, [groupId, id, jenis, locationText, partnerHadir, partnerNaqibId, present, refleksi, router, saving, sessionDate, silibusIds, tetamuMadU, tetamuNama, topik]);
+  }, [groupId, id, jenis, kembali, locationText, partnerHadir, partnerNaqibId, present, refleksi, router, saving, sessionDate, silibusIds, tetamuMadU, tetamuNama, topik]);
 
   // Silibus mengikut sekolah + tingkatan kumpulan (khusus sekolah jika ada, jika tidak senarai lalai).
   useEffect(() => {

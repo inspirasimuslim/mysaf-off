@@ -1,13 +1,15 @@
-import { useFocusEffect } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { ScreenHeader } from '@/components/screen-header';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FormModal } from '@/components/ui/form-modal';
 import { LoadingScreen } from '@/components/ui/loading-screen';
+import { Notice } from '@/components/ui/notice';
 import { PickerField } from '@/components/ui/picker-field';
 import { Screen } from '@/components/ui/screen';
 import { toMalayErrorVerbose } from '@/lib/errors';
@@ -21,6 +23,7 @@ import {
   type AttendanceCandidate,
 } from '@/lib/perkaderan';
 import { fetchSilibus, type SilibusRow } from '@/lib/perkaderan-program';
+import { sesiFlash } from '@/lib/sesi-flash';
 import type { UsrahGroup, UsrahSession } from '@/types/database';
 
 function dateLabel(value: string): string {
@@ -35,11 +38,13 @@ function groupLabel(group: UsrahGroup): string {
 }
 
 /**
- * Sejarah sesi usrah naqib — VIEW-ONLY. Butiran setiap sesi, bilangan hadir
- * berbanding jumlah mad'u, dan senarai hadir / tidak hadir bila ditekan.
+ * Urus Sesi Usrah (panel naqib) - satu halaman: butang "Rekod Sesi Baharu" di atas dan sejarah sesi di bawah.
+ * Sejarah VIEW-ONLY (butiran setiap sesi, bilangan hadir berbanding jumlah mad'u, senarai hadir / tidak hadir bila ditekan).
+ * Selepas borang sesi disimpan ia terus kembali ke sini (`kembali=urus-sesi`) dan senarai dimuat semula.
  */
-export default function NaqibSejarahSesiScreen() {
+export default function NaqibUrusSesiScreen() {
   const goBack = useGoBack();
+  const router = useRouter();
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -49,6 +54,10 @@ export default function NaqibSejarahSesiScreen() {
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [totalMadU, setTotalMadU] = useState(0);
   const [silibus, setSilibus] = useState<SilibusRow[]>([]);
+  /** Notis kejayaan daripada borang sesi (dibaca sekali setiap kali halaman difokus). */
+  const [flash, setFlash] = useState<string | null>(null);
+  /** Kumpulan dipilih, untuk bacaan dalam `useFocusEffect` (closure `[]` tidak nampak `groupId` terkini). */
+  const groupIdRef = useRef<string | null>(null);
 
   const [viewing, setViewing] = useState<UsrahSession | null>(null);
   const [roster, setRoster] = useState<AttendanceCandidate[] | null>(null);
@@ -69,13 +78,17 @@ export default function NaqibSejarahSesiScreen() {
   useFocusEffect(
     useCallback(() => {
       let active = true;
+      const baru = sesiFlash.ambil();
+      setFlash(baru?.mesej ?? null);
+      if (baru) groupIdRef.current = baru.groupId;
       setLoading(true);
       setError(null);
       fetchMyGroups()
         .then(async (mine) => {
           if (!active) return;
           setGroups(mine);
-          const current = mine.find((g) => g.id === groupId) ?? mine[0] ?? null;
+          const current = mine.find((g) => g.id === groupIdRef.current) ?? mine[0] ?? null;
+          groupIdRef.current = current?.id ?? null;
           setGroupId(current?.id ?? null);
           if (current) await loadGroup(current);
         })
@@ -92,6 +105,7 @@ export default function NaqibSejarahSesiScreen() {
     async (next: string | null) => {
       const group = groups.find((g) => g.id === next);
       if (!group) return;
+      groupIdRef.current = group.id;
       setGroupId(group.id);
       setLoading(true);
       setError(null);
@@ -135,10 +149,18 @@ export default function NaqibSejarahSesiScreen() {
   return (
     <>
       <Screen padTop={false}>
-        <ScreenHeader eyebrow="Panel Naqib" title="Sejarah Sesi Usrah" subtitle={group ? groupLabel(group) : undefined} onBackPress={goBack} />
+        <ScreenHeader eyebrow="Panel Naqib" title="Urus Sesi Usrah" subtitle={group ? groupLabel(group) : undefined} onBackPress={goBack} />
 
         <View className="gap-4 px-gutter pt-6 pb-8">
           {error ? <Text className="text-sm text-negative">{error}</Text> : null}
+          {flash ? <Notice tone="positive" message={flash} /> : null}
+
+          {group ? (
+            <Button
+              label="Rekod Sesi Baharu"
+              onPress={() => router.push({ pathname: '/(app)/admin/usrah-session-form', params: { groupId: group.id, kembali: 'urus-sesi' } })}
+            />
+          ) : null}
 
           {groups.length > 1 ? (
             <PickerField
@@ -157,6 +179,7 @@ export default function NaqibSejarahSesiScreen() {
             <EmptyState icon="calendar-outline" title="Belum ada sesi" description="Sesi yang anda rekod akan muncul di sini." />
           ) : (
             <View className="gap-3">
+              <Text className="text-sm font-semibold text-ink-muted">Sejarah Sesi</Text>
               {sessions.map((session) => {
                 const rekod = session.jumlah_rekod != null && session.hadir_rekod != null;
                 const hadir = rekod ? (session.hadir_rekod as number) : (counts[session.id] ?? 0);

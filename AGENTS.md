@@ -1102,3 +1102,16 @@ Rujukan: `app/(app)/admin/usrah-session-form.tsx`, `lib/perkaderan-fikrah-kod.ts
 - **Silibus Fikrah yang sudah dilaksanakan dikelabukan** (`SelectRow` disabled, nota "Telah dilaksanakan"): `silibus_ids` sesi LAIN kumpulan itu, ditambah kod (ditulis atau dikesan daripada tajuk) bagi sesi lama tanpa
   `silibus_ids`. Sesi yang sedang disunting dikecualikan, dan baris yang sedang dipilih pada sesi itu tidak dikunci. Nombor Fikrah = `urutan` silibus (semua tingkatan; tajuk menang atas kod tulisan naqib, lihat atas).
   Diuji dengan data tajuk sebenar. Ini UI sahaja, bukan sekatan DB (sesi boleh diulang melalui sunting).
+
+# Urus Sesi Usrah — satu halaman untuk naqib (2026-12-09, tiada migration)
+
+Rujukan: `app/(app)/admin/naqib-urus-sesi.tsx` (dulu `naqib-sejarah-sesi.tsx`, dinamakan semula), `components/naqib-hub-section.tsx`,
+`app/(app)/admin/usrah-session-form.tsx`, `lib/sesi-flash.ts`. Menggantikan dua pilihan berasingan ("Sejarah Sesi Usrah" dan "Rekod Sesi Baharu") dalam bahagian
+"Panel naqib: dua pilihan sahaja" di atas.
+- Hub Admin -> Kumpulan Usrah Saya kini SATU butang **Urus Sesi Usrah**. Halaman itu: butang "Rekod Sesi Baharu" di atas, kemudian "Sejarah Sesi" (view-only, tidak berubah:
+  tarikh, tempat, silibus, kehadiran hadir/jumlah, ketik untuk senarai hadir/tidak hadir). Dropdown kumpulan kekal bila naqib ada lebih satu kumpulan; kumpulan yang dipilih dihantar ke borang.
+- Borang dibuka dengan param `kembali=urus-sesi`. Selepas SESI BAHARU berjaya disimpan (sesi + kehadiran + tetamu), borang terus `router.dismissTo('/(app)/admin/naqib-urus-sesi')`
+  (bukan kekal pada borang dalam mod sunting seperti aliran admin). Notis hijau "Sesi berjaya direkod." dibawa melalui `sesiFlash` (memori, dibaca SEKALI) dan senarai dimuat semula
+  melalui `useFocusEffect`. Jika simpan gagal separuh jalan, borang kekal dengan banner ralat dan `id` sesi sudah ditetapkan supaya Simpan semula mengemas kini sesi SAMA (tiada pendua).
+- Aliran admin (Lajnah Perkaderan dari `perkaderan-group-detail` / `naqib-session-history`, tanpa `kembali`) TIDAK berubah: kekal pada borang selepas simpan.
+- Typed routes: `.expo/types` dalam checkout ini lapuk, jadi `tsc` melaporkan laluan `naqib-urus-sesi` "tidak boleh ditetapkan" (sama seperti ~70 ralat laluan sedia ada); hilang selepas `expo start` menjana semula jenis.
