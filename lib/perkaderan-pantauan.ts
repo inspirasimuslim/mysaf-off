@@ -1,4 +1,5 @@
 import type { DeliveryMode, DeliveryResult } from './file-delivery';
+import { kesanKodSesi } from './perkaderan-fikrah-kod';
 import { fetchSilibus } from './perkaderan-program';
 import { supabase } from './supabase';
 
@@ -11,10 +12,14 @@ type SesiRow = {
   jenis: 'fikrah' | 'bonding';
   topik: string | null;
   silibus_ids: string[] | null;
+  group: { tingkatan: string | null } | { tingkatan: string | null }[] | null;
 };
 
-/** Satu sel bulan: tiada sesi -> kosong. `kod` ringkas untuk skrin, `penuh` untuk Excel. `sesiId` = sesi asal (satu sesi boleh ada dua kod Fikrah). */
-export type SelBulan = { kod: string; penuh: string; jenis: 'fikrah' | 'bonding'; no: number | null; sesiId: string };
+/**
+ * Satu sel bulan: tiada sesi -> kosong. `kod` ringkas untuk skrin (F1, B2, TA, KZ, ?), `penuh` = tajuk asal.
+ * `sesiId` = sesi asal (satu sesi boleh ada dua kod). `dikesan` = kod diteka daripada tajuk, bukan ditulis naqib.
+ */
+export type SelBulan = { kod: string; penuh: string; jenis: 'fikrah' | 'bonding' | 'lain'; no: number | null; sesiId: string; dikesan: boolean };
 
 /** Peta `group_id` -> 12 bulan (indeks 0 = Januari) bagi satu tahun. */
 export async function fetchPantauanBulanan(tahun: number): Promise<Map<string, (SelBulan[] | null)[]>> {
@@ -22,7 +27,7 @@ export async function fetchPantauanBulanan(tahun: number): Promise<Map<string, (
     fetchSilibus(),
     supabase
       .from('sekolah_usrah_sessions')
-      .select('id, group_id, session_date, jenis, topik, silibus_ids')
+      .select('id, group_id, session_date, jenis, topik, silibus_ids, group:sekolah_usrah_groups(tingkatan)')
       .gte('session_date', tahun + '-01-01')
       .lte('session_date', tahun + '-12-31')
       .order('session_date'),
@@ -39,18 +44,18 @@ export async function fetchPantauanBulanan(tahun: number): Promise<Map<string, (
     if (s.jenis === 'bonding') {
       const n = (bondingNo.get(s.group_id) ?? 0) + 1;
       bondingNo.set(s.group_id, n);
-      sel.push({ kod: 'B' + n, penuh: 'Bonding ' + n, jenis: 'bonding', no: n, sesiId: s.id });
+      sel.push({ kod: 'B' + n, penuh: (s.topik ?? '').trim() || 'Bonding ' + n, jenis: 'bonding', no: n, sesiId: s.id, dikesan: false });
     } else {
       const ids = (s.silibus_ids ?? []).map((id) => byId.get(id)).filter((x): x is NonNullable<typeof x> => Boolean(x));
       if (ids.length > 0) {
-        for (const f of ids) sel.push({ kod: 'F' + f.urutan, penuh: 'F' + f.urutan + ' ' + f.tajuk, jenis: 'fikrah', no: f.urutan, sesiId: s.id });
+        for (const f of ids) sel.push({ kod: 'F' + f.urutan, penuh: 'F' + f.urutan + ' ' + f.tajuk, jenis: 'fikrah', no: f.urutan, sesiId: s.id, dikesan: false });
       } else {
-        // Sesi import (Google Form): teks "Fikrah 1 : Dakwah Islamiyyah" dalam `topik`.
+        // Sesi import (Google Form) atau sesi tanpa silibus: kod ditulis naqib, jika tiada dikesan daripada tajuk.
         const teks = (s.topik ?? '').trim();
-        // Kod yang dikenali: 'Fikrah 2', 'FF4', 'NF7', 'F5' (sama padanan dengan `perkaderan_fikrah_dikenal` di DB).
-        const nombor = [...teks.matchAll(/\b(?:fikrah|ff|nf|f)\s*(\d{1,2})\b/gi)].map((m) => Number.parseInt(m[1]!, 10));
-        if (nombor.length > 0) for (const n of nombor) sel.push({ kod: 'F' + n, penuh: teks, jenis: 'fikrah', no: n, sesiId: s.id });
-        else sel.push({ kod: teks ? teks.slice(0, 14) : 'Ada', penuh: teks || 'Ada sesi', jenis: 'fikrah', no: null, sesiId: s.id });
+        const grup = Array.isArray(s.group) ? s.group[0] : s.group;
+        for (const k of kesanKodSesi(teks, 'fikrah', grup?.tingkatan ?? null)) {
+          sel.push({ kod: k.kod, penuh: teks || 'Tiada tajuk', jenis: k.jenis, no: k.no, sesiId: s.id, dikesan: k.dikesan });
+        }
       }
     }
     const baris = out.get(s.group_id) ?? Array.from({ length: 12 }, () => null as SelBulan[] | null);
@@ -147,7 +152,7 @@ export async function downloadPantauanBulanan(
           const sel = k.bulan[m];
           if (sel && sel.length > 0) {
             const a = awalanSekolah(k.sekolah);
-            return sel.map((x) => (x.jenis === 'bonding' ? a + 'B' + (x.no ?? '') : x.no !== null ? a + 'F' + x.no : x.penuh)).join(', ');
+            return sel.map((x) => (x.jenis === 'bonding' ? a + 'B' + (x.no ?? '') : x.jenis === 'fikrah' && x.no !== null ? a + 'F' + x.no : x.kod)).join(', ');
           }
           return m > bulanSemasa ? '' : 'X';
         }),
@@ -155,7 +160,7 @@ export async function downloadPantauanBulanan(
     });
     aoa.push([], []);
   }
-  aoa.push(['Petunjuk: F/N = Falahiah/Naim; F = Fikrah, B = Bonding (cth FF1 = Falahiah Fikrah 1, NB1 = Naim Bonding 1); X = tiada usrah.']);
+  aoa.push(['Petunjuk: F/N = Falahiah/Naim; F = Fikrah, B = Bonding (cth FF1 = Falahiah Fikrah 1, NB1 = Naim Bonding 1); TA = Taaruf; KZ = Kuiz; ? = tajuk tiada kod; X = tiada usrah.']);
 
   const sheet = XLSX.utils.aoa_to_sheet(aoa);
   sheet['!merges'] = merges;

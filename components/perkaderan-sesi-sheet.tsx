@@ -16,6 +16,9 @@ type Props = {
   tajuk: string;
   /** Nama pendek naqib kumpulan. */
   naqib: string[];
+  /** Kod yang dipaparkan dalam jadual (cth "F2"); `dikesan` = diteka daripada tajuk, bukan ditulis naqib. */
+  kod?: string;
+  dikesan?: boolean;
   onClose: () => void;
 };
 
@@ -23,6 +26,8 @@ type Data = {
   session: UsrahSession;
   silibus: string[];
   roster: AttendanceCandidate[] | null;
+  /** Senarai mad'u aktif kumpulan SEKARANG — untuk sesi lama yang hanya merekod bilangan hadir. */
+  madu: string[];
   tetamu: SessionTetamu[];
 };
 
@@ -41,15 +46,18 @@ async function muat(id: string): Promise<Data> {
   if (!session) throw new Error('Sesi tidak dijumpai.');
   // Sesi import lama hanya ada bilangan hadir/jumlah (tiada senarai nama).
   const rekodSahaja = session.jumlah_rekod != null && session.hadir_rekod != null;
-  const [roster, tetamu] = await Promise.all([
+  const [roster, madu, tetamu] = await Promise.all([
     rekodSahaja ? Promise.resolve(null) : fetchAttendanceCandidates(session.group_id, session.id),
+    rekodSahaja
+      ? fetchAttendanceCandidates(session.group_id, null).then((r) => r.map((x) => x.nama).sort((a, b) => a.localeCompare(b)))
+      : Promise.resolve([] as string[]),
     fetchSessionTetamu(session.id).catch(() => [] as SessionTetamu[]),
   ]);
   const silibus = (session.silibus_ids ?? [])
     .map((sid) => silibusRows.find((r) => r.id === sid))
     .filter((r): r is NonNullable<typeof r> => Boolean(r))
     .map((r) => 'F' + r.urutan + ' · ' + r.tajuk);
-  return { session, silibus, roster, tetamu };
+  return { session, silibus, roster, madu, tetamu };
 }
 
 function Baris({ label, value }: { label: string; value: string }) {
@@ -80,7 +88,7 @@ function Senarai({ judul, nama, muted = false }: { judul: string; nama: string[]
 }
 
 /** Isi helaian — dipasang semula (`key`) bagi setiap sesi supaya keadaan muat tidak perlu ditetapkan dalam effect. */
-function Isi({ sesiId, naqib }: { sesiId: string; naqib: string[] }) {
+function Isi({ sesiId, naqib, kod, dikesan }: { sesiId: string; naqib: string[]; kod?: string; dikesan?: boolean }) {
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -100,7 +108,7 @@ function Isi({ sesiId, naqib }: { sesiId: string; naqib: string[] }) {
   if (error) return <Text className="text-sm text-negative">{error}</Text>;
   if (!data) return <LoadingScreen />;
 
-  const { session, silibus, roster, tetamu } = data;
+  const { session, silibus, roster, madu, tetamu } = data;
   const masa = [session.masa_mula, session.masa_tamat].map((m) => (m ?? '').slice(0, 5)).filter(Boolean).join(' – ');
   const rekodSahaja = roster === null;
 
@@ -118,6 +126,7 @@ function Isi({ sesiId, naqib }: { sesiId: string; naqib: string[] }) {
         {silibus.map((s) => (
           <Baris key={s} label="Silibus" value={s} />
         ))}
+        {kod ? <Baris label="Kod" value={kod + (dikesan ? ' — dikesan daripada tajuk' : '')} /> : null}
         {session.topik ? <Baris label="Tajuk" value={session.topik} /> : null}
         {session.refleksi ? <Baris label="Ulasan" value={session.refleksi} /> : null}
         <Baris label="Direkod" value={tarikhPendek(session.created_at)} />
@@ -129,7 +138,10 @@ function Isi({ sesiId, naqib }: { sesiId: string; naqib: string[] }) {
             <Text className="text-sm font-semibold text-ink">
               Kehadiran: {session.hadir_rekod}/{session.jumlah_rekod} mad&apos;u
             </Text>
-            <Text className="text-xs text-ink-muted">Bilangan sahaja — laporan lama tidak menyimpan senarai nama.</Text>
+            <Text className="text-xs text-ink-muted">
+              Laporan lama hanya merekod bilangan hadir — nama yang hadir pada sesi ini tidak disimpan. Di bawah ialah senarai mad&apos;u kumpulan sekarang.
+            </Text>
+            <Senarai judul="Mad'u kumpulan" nama={madu} />
           </>
         ) : (
           <>
@@ -146,11 +158,11 @@ function Isi({ sesiId, naqib }: { sesiId: string; naqib: string[] }) {
   );
 }
 
-/** Butiran satu sesi usrah (view-only): tarikh, tempat, silibus, ulasan, senarai hadir / tidak hadir. */
-export function SesiSheet({ sesiId, tajuk, naqib, onClose }: Props) {
+/** Butiran satu sesi usrah (view-only): tarikh, tempat, silibus, ulasan, senarai mad'u hadir / tidak hadir. */
+export function SesiSheet({ sesiId, tajuk, naqib, kod, dikesan, onClose }: Props) {
   return (
     <FormModal visible={sesiId !== null} title={tajuk} description="Butiran sesi usrah" onClose={onClose}>
-      {sesiId ? <Isi key={sesiId} sesiId={sesiId} naqib={naqib} /> : null}
+      {sesiId ? <Isi key={sesiId} sesiId={sesiId} naqib={naqib} kod={kod} dikesan={dikesan} /> : null}
     </FormModal>
   );
 }

@@ -1067,3 +1067,22 @@ Rujukan: `app/(app)/admin/perkaderan-groups.tsx`, `components/perkaderan-sesi-sh
   masih memaparkan "Tiada" bagi bulan sebelum ia wujud (tiada tarikh cipta kumpulan dalam `PerkaderanSlot`).
 - **Desktop** (`useIsDesktop`): `Screen fluid` (lebar maks 1680 berbanding 1200 `wide`); satu kad setiap sekolah, lajur Kumpulan / Naqib (nama + generasi, ketuk -> sejarah sesi) / Jan–Dis (fleksibel,
   min 58px) / Sesi (jumlah); baris dikumpul bawah pengepala "Tingkatan N" berwarna; skrol mendatar hanya bila lebar kurang ~1000px; tiada skrol menegak dalaman. Telefon: jadual sedia ada tetapi sel kini kod boleh diketik.
+
+## Pantauan Usrah: kod sahaja + jadual fluid (2026-12-09, tiada migration)
+
+Rujukan: `lib/perkaderan-fikrah-kod.ts` (BAHARU), `lib/perkaderan-pantauan.ts`, `app/(app)/admin/perkaderan-groups.tsx`, `components/perkaderan-sesi-sheet.tsx`.
+Menggantikan butiran desktop (skrol mendatar <1000px, "F1+F2" digabung) dalam bahagian di atas.
+- **Sel = kod sahaja** (F1, F2, B3, TA = Taaruf, KZ = Kuiz, ? = bukan Fikrah / tiada kod). Sesi tanpa `silibus_ids` (semua sesi import + sesi lama) melalui `kesanKodSesi(topik, jenis, tingkatan)`:
+  (1) kod yang ditulis naqib menang — 'Fikrah 2', 'FF4', 'NF7', 'F5', juga "fikrah 1&2" -> F1 F2; (2) jika tiada, padanan kata kunci tajuk ikut tingkatan (cth "Dakwah & Amar Makruf" -> F1,
+  "Konsep Kepimpinan" -> F2); (3) NB#/FB# bernombor dalam laporan Fikrah -> B#; (4) Taaruf/Pengenalan usrah -> TA, Kuiz -> KZ, selebihnya '?'. Diuji pada 45 tajuk sebenar produksi.
+  Satu sesi dua kod = dua petak, kedua-duanya membuka sesi yang sama. Helaian sesi memaparkan baris "Kod" (+ "dikesan daripada tajuk" bila diteka) bersebelahan tajuk asal.
+- **PENOMBORAN F4 BERBEZA DENGAN SILIBUS DALAM APP**: kod di lapangan 2026 (Falahiah + Naim) Tingkatan 4 = 7 tajuk: F1 Dakwah+Amar Ma'ruf (satu), F2 Kepimpinan, F3 Tuntutan Berorganisasi,
+  F4 Amal Jama'ie, F5 Akhlak Qiadi/Jundi, F6 Tadhiyyah, F7 Jihad. `perkaderan_silibus` Tingkatan 4 pula 11 tajuk (Kepimpinan = 4, Tuntutan = 7, Amal Jama'ie = 10, Tadhiyyah = 11, tiada Jihad),
+  jadi kata kunci Tingkatan 4 mengikut penomboran lapangan, BUKAN urutan DB. Tingkatan 5 dan 3 sepadan dengan DB. Sesi baharu T4 yang dipilih daripada senarai silibus app akan memaparkan
+  nombor DB — belum diselaraskan (perlu keputusan pemilik: tukar senarai T4 dalam `perkaderan_silibus` kepada 7 tajuk lapangan).
+- **Paparan sahaja**: `perkaderan_fikrah_dikenal` (Analisa/Result, migration 193) TIDAK diubah — masih hanya mengira kod yang ditulis naqib, jadi liputan Fikrah di sana kekal lebih rendah daripada
+  yang ditunjukkan jadual untuk sesi yang kodnya dikesan daripada tajuk. Satu laporan Tingkatan 4 menulis "Fikrah 6/7" mengikut penomboran DB (Dakwah Fardiyyah/Tuntutan) — kod tulisan naqib dihormati.
+- **Tanpa skrol mendatar**: satu kad setiap sekolah, lajur bulan `flex:1; minWidth:0`. Tiga mod (`Mod`): `luas` (desktop >=1180px: Kumpulan, Naqib, Jan–Dis, Sesi), `sempit` (desktop kecil: K# + bulan),
+  `mudah-alih` (K# + bulan huruf J F M A..., petak kecil, "–" bagi bulan tiada). Dalam mod sempit/mudah-alih ketik K# -> naqib. Diuji dengan lakaran HTML pada 1560/1100/900/720/350/320px: tiada limpahan.
+  `fetchPantauanBulanan` kini turut membaca `tingkatan` kumpulan (embed). Excel ringkasan guna kod yang sama (TA/KZ/? dicetak sebagaimana adanya).
+- **Helaian sesi**: sesi import (hanya bilangan hadir) kini juga menyenaraikan mad'u AKTIF kumpulan sekarang dengan nota bahawa nama yang hadir pada sesi itu tidak disimpan.

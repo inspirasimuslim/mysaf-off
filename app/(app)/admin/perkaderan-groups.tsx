@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 
 import { SesiSheet } from '@/components/perkaderan-sesi-sheet';
 import { SaveShareButtons } from '@/components/save-share-buttons';
@@ -48,38 +48,130 @@ const TINGKATAN_WARNA: Record<string, string> = {
   '4': 'rgba(59, 130, 246, 0.14)',
   '5': 'rgba(16, 185, 129, 0.16)',
 };
-const W_GRUP = 64;
-const W_BLN = 66;
-const TABLE_W = W_GRUP + W_BLN * 12 + 16;
-const DESK_GRUP = 72;
-const DESK_SESI = 56;
+const BULAN_HURUF = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'O', 'S', 'O', 'N', 'D'];
+/** Lebar tetingkap (px) minimum untuk memaparkan lajur Naqib; kurang daripada ini naqib dibuka melalui K#. */
+const LEBAR_NAQIB = 1180;
 
-type SesiBuka = { id: string; tajuk: string; naqib: string[] };
-
-/** Satu sel -> senarai sesi (kod yang sama sesi digabung: "F1+F2"), mengekalkan susunan. */
-function sesiDalamSel(sel: SelBulan[]): { sesiId: string; kod: string; jenis: 'fikrah' | 'bonding' }[] {
-  const peta = new Map<string, SelBulan[]>();
-  for (const x of sel) peta.set(x.sesiId, [...(peta.get(x.sesiId) ?? []), x]);
-  return [...peta.entries()].map(([sesiId, list]) => ({ sesiId, kod: list.map((x) => x.kod).join('+'), jenis: list[0]!.jenis }));
-}
+type Mod = 'luas' | 'sempit' | 'mudah-alih';
+type SesiBuka = { id: string; tajuk: string; naqib: string[]; kod: string; dikesan: boolean };
+type Orang = GroupRow['people'][number];
 
 const jumlahSesi = (bulan: (SelBulan[] | null)[]) => bulan.reduce((n, sel) => n + (sel ? new Set(sel.map((x) => x.sesiId)).size : 0), 0);
 
 /** Kod sesi yang boleh diketik -> butiran sesi. */
-function Kod({ kod, jenis, besar, onPress }: { kod: string; jenis: 'fikrah' | 'bonding'; besar: boolean; onPress: () => void }) {
+function Kod({ kod, jenis, besar, onPress }: { kod: string; jenis: SelBulan['jenis']; besar: boolean; onPress: () => void }) {
+  const warna =
+    jenis === 'fikrah' ? 'border-transparent bg-primary-tint' : jenis === 'bonding' ? 'border-line bg-surface' : 'border-line bg-surface-muted';
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={'Butiran sesi ' + kod}
-      hitSlop={4}
+      hitSlop={6}
       onPress={onPress}
-      className={
-        (besar ? 'px-2.5 py-1 ' : 'px-1.5 py-0.5 ') +
-        'rounded-field border active:opacity-60 ' +
-        (jenis === 'bonding' ? 'border-line bg-surface' : 'border-transparent bg-primary-tint')
-      }>
-      <Text className={(besar ? 'text-xs ' : 'text-[11px] ') + 'font-semibold text-primary'}>{kod}</Text>
+      className={(besar ? 'px-2 py-1 ' : 'px-0.5 py-0.5 ') + 'rounded-field border active:opacity-60 ' + warna}>
+      <Text className={(besar ? 'text-xs ' : 'text-[10px] ') + 'font-semibold ' + (jenis === 'lain' ? 'text-ink-muted' : 'text-primary')}>{kod}</Text>
     </Pressable>
+  );
+}
+
+type JadualProps = {
+  sekolah: string;
+  rows: GroupRow[];
+  mod: Mod;
+  akan: (m: number) => boolean;
+  bukaSesi: (g: GroupRow, sesiId: string, sel: SelBulan[]) => void;
+  bukaNaqib: (p: Orang) => void;
+  bukaKumpulan: (g: GroupRow) => void;
+};
+
+/**
+ * Satu jadual setiap sekolah. Lajur bulan berkongsi lebar yang ada (flex), tiada skrol mendatar pada mana-mana resolusi:
+ * `luas` (desktop) = lajur Naqib + Sesi; `sempit` (desktop kecil) dan `mudah-alih` = hanya K# + 12 bulan.
+ */
+function JadualSekolah({ sekolah, rows, mod, akan, bukaSesi, bukaNaqib, bukaKumpulan }: JadualProps) {
+  const luas = mod === 'luas';
+  const mudahAlih = mod === 'mudah-alih';
+  const px = mudahAlih ? 'px-2' : 'px-4';
+  const lebarGrup = mudahAlih ? 30 : luas ? 56 : 44;
+  const tingkatanList = [...new Set(rows.map((g) => g.tingkatan))];
+  return (
+    <View className="overflow-hidden rounded-card border border-line bg-surface">
+      <View className={'flex-row items-baseline justify-between gap-2 border-b border-line bg-primary-tint py-2.5 ' + px}>
+        <Text className={(mudahAlih ? 'text-sm ' : 'text-base ') + 'flex-1 font-bold text-ink'} numberOfLines={1}>
+          {sekolah}
+        </Text>
+        <Text className="text-xs text-ink-muted">
+          {rows.length} kumpulan · {rows.reduce((n, g) => n + jumlahSesi(g.bulan), 0)} sesi
+        </Text>
+      </View>
+      <View className={'flex-row items-center py-2 ' + px}>
+        <Text style={{ width: lebarGrup }} className="text-xs font-semibold text-ink-muted">
+          {mudahAlih ? 'K' : 'Kump.'}
+        </Text>
+        {luas ? (
+          <Text style={{ flex: 1.5, minWidth: 0 }} className="text-xs font-semibold text-ink-muted">
+            Naqib
+          </Text>
+        ) : null}
+        {BULAN_PENDEK.map((b, m) => (
+          <Text key={b} style={{ flex: 1, minWidth: 0 }} numberOfLines={1} className={'text-xs font-semibold text-ink-muted ' + (mudahAlih ? 'text-center' : '')}>
+            {mudahAlih ? BULAN_HURUF[m] : b}
+          </Text>
+        ))}
+        {luas ? (
+          <Text style={{ width: 40 }} className="text-right text-xs font-semibold text-ink-muted">
+            Sesi
+          </Text>
+        ) : null}
+      </View>
+      {tingkatanList.map((t) => (
+        <View key={t}>
+          <View style={{ backgroundColor: TINGKATAN_WARNA[t] }} className={'border-t border-line py-1.5 ' + px}>
+            <Text className="text-xs font-bold text-ink">{'Tingkatan ' + t}</Text>
+          </View>
+          {rows
+            .filter((g) => g.tingkatan === t)
+            .map((g) => (
+              <View key={g.groupId} className={'flex-row items-start border-t border-line ' + (mudahAlih ? 'py-1.5 ' : 'py-2.5 ') + px}>
+                <Pressable accessibilityRole="button" accessibilityLabel={'Naqib kumpulan ' + g.no} hitSlop={6} onPress={() => bukaKumpulan(g)} style={{ width: lebarGrup }} className="active:opacity-60">
+                  <Text className={(mudahAlih ? 'text-xs ' : 'text-sm ') + 'font-bold ' + (luas ? 'text-ink' : 'text-primary')}>{'K' + g.no}</Text>
+                </Pressable>
+                {luas ? (
+                  <View style={{ flex: 1.5, minWidth: 0 }} className="gap-0.5 pr-3">
+                    {g.people.map((p) => (
+                      <Pressable key={p.id} accessibilityRole="button" onPress={() => bukaNaqib(p)} className="active:opacity-60">
+                        <Text className="text-sm text-ink" numberOfLines={1}>
+                          {namaPendek(p.nama)} <Text className="text-xs text-ink-muted">{p.gen}</Text>
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                ) : null}
+                {BULAN_PENDEK.map((b, m) => {
+                  const sel = g.bulan[m];
+                  return (
+                    <View
+                      key={b}
+                      style={{ flex: 1, minWidth: 0 }}
+                      className={'flex-row flex-wrap items-center ' + (mudahAlih ? 'justify-center gap-0.5' : 'gap-1 pr-1')}>
+                      {sel && sel.length > 0 ? (
+                        sel.map((x, i) => <Kod key={x.sesiId + x.kod + i} kod={x.kod} jenis={x.jenis} besar={!mudahAlih} onPress={() => bukaSesi(g, x.sesiId, sel)} />)
+                      ) : (
+                        <Text className={'text-ink-faint ' + (mudahAlih ? 'text-[10px]' : 'text-xs')}>{akan(m) ? '' : luas ? 'Tiada' : '–'}</Text>
+                      )}
+                    </View>
+                  );
+                })}
+                {luas ? (
+                  <Text style={{ width: 40 }} className="text-right text-sm font-semibold text-ink">
+                    {jumlahSesi(g.bulan)}
+                  </Text>
+                ) : null}
+              </View>
+            ))}
+        </View>
+      ))}
+    </View>
   );
 }
 
@@ -90,8 +182,9 @@ function Kod({ kod, jenis, besar, onPress }: { kod: string; jenis: 'fikrah' | 'b
 export default function PerkaderanGroupsScreen() {
   const router = useRouter();
   const goBack = useGoBack();
-  const { height } = useWindowDimensions();
+  const { width } = useWindowDimensions();
   const desktop = useIsDesktop();
+  const mod: Mod = !desktop ? 'mudah-alih' : width >= LEBAR_NAQIB ? 'luas' : 'sempit';
   const { loading: accessLoading, canView } = usePerkaderanAccess();
 
   const tahunIni = new Date().getFullYear();
@@ -195,8 +288,18 @@ export default function PerkaderanGroupsScreen() {
   // Bulan yang belum tiba dibiarkan kosong (bukan "Tiada").
   const akan = (m: number) => tahun > tahunIni || (tahun === tahunIni && m > bulanIni);
 
-  const bukaSesi = (g: GroupRow, sesiId: string) =>
-    setSesiBuka({ id: sesiId, tajuk: 'T' + g.tingkatan + ' K' + g.no + ' · ' + g.sekolah, naqib: g.people.map((p) => namaPendek(p.nama)) });
+  const bukaSesi = (g: GroupRow, sesiId: string, sel: SelBulan[]) => {
+    const milik = sel.filter((x) => x.sesiId === sesiId);
+    setSesiBuka({
+      id: sesiId,
+      tajuk: 'T' + g.tingkatan + ' K' + g.no + ' · ' + g.sekolah,
+      naqib: g.people.map((p) => namaPendek(p.nama)),
+      kod: milik.map((x) => x.kod).join(', '),
+      dikesan: milik.some((x) => x.dikesan),
+    });
+  };
+
+  const bukaNaqib = (p: Orang) => router.push({ pathname: '/(app)/admin/naqib-session-history', params: { memberId: p.id, naqibName: p.nama } });
 
   const bySekolah = useMemo(() => {
     const out: { sekolah: string; rows: GroupRow[] }[] = [];
@@ -302,9 +405,9 @@ export default function PerkaderanGroupsScreen() {
               <SectionTitle
                 title={'Usrah Setiap Bulan ' + tahun}
                 caption={
-                  desktop
-                    ? 'Ketuk kod sesi (cth F1) untuk lihat butiran sesi. Ketuk nama naqib untuk sejarah sesinya.'
-                    : 'Ketuk kod sesi (cth F1) untuk lihat butiran. Ketuk nombor kumpulan untuk lihat naqib.'
+                  mod === 'luas'
+                    ? "Ketuk kod sesi (cth F1) untuk lihat butiran dan senarai mad'u. Ketuk nama naqib untuk sejarah sesinya."
+                    : "Ketuk kod sesi (cth F1) untuk lihat butiran dan senarai mad'u. Ketuk K1, K2... untuk lihat naqib."
                 }
               />
 
@@ -312,142 +415,15 @@ export default function PerkaderanGroupsScreen() {
                 <TabBar value={String(tahun)} options={tahunList.map((y) => ({ value: String(y), label: String(y) }))} onChange={(v) => void pilihTahun(Number(v))} />
               ) : null}
 
-              {desktop ? (
-                <View className="gap-5">
-                  {bySekolah.map(({ sekolah, rows }) => {
-                    const tingkatanList = [...new Set(rows.map((g) => g.tingkatan))];
-                    return (
-                      <View key={sekolah} className="overflow-hidden rounded-card border border-line bg-surface">
-                        <View className="flex-row items-baseline justify-between border-b border-line bg-primary-tint px-5 py-3">
-                          <Text className="text-base font-bold text-ink">{sekolah}</Text>
-                          <Text className="text-xs text-ink-muted">
-                            {rows.length} kumpulan · {rows.reduce((n, g) => n + jumlahSesi(g.bulan), 0)} sesi
-                          </Text>
-                        </View>
-                        <ScrollView horizontal showsHorizontalScrollIndicator nestedScrollEnabled contentContainerStyle={{ minWidth: '100%' }}>
-                          <View style={{ flex: 1, minWidth: 1000 }}>
-                            <View className="flex-row items-center px-5 py-2.5">
-                              <Text style={{ width: DESK_GRUP }} className="text-xs font-semibold text-ink-muted">
-                                Kumpulan
-                              </Text>
-                              <Text style={{ flex: 2, minWidth: 150 }} className="text-xs font-semibold text-ink-muted">
-                                Naqib
-                              </Text>
-                              {BULAN_PENDEK.map((b) => (
-                                <Text key={b} style={{ flex: 1, minWidth: 58 }} className="text-xs font-semibold text-ink-muted">
-                                  {b}
-                                </Text>
-                              ))}
-                              <Text style={{ width: DESK_SESI }} className="text-right text-xs font-semibold text-ink-muted">
-                                Sesi
-                              </Text>
-                            </View>
-                            {tingkatanList.map((t) => (
-                              <View key={t}>
-                                <View style={{ backgroundColor: TINGKATAN_WARNA[t] }} className="border-t border-line px-5 py-1.5">
-                                  <Text className="text-xs font-bold text-ink">{'Tingkatan ' + t}</Text>
-                                </View>
-                                {rows
-                                  .filter((g) => g.tingkatan === t)
-                                  .map((g) => (
-                                    <View key={g.groupId} className="flex-row items-center border-t border-line px-5 py-3">
-                                      <Text style={{ width: DESK_GRUP }} className="text-sm font-bold text-ink">
-                                        {'K' + g.no}
-                                      </Text>
-                                      <View style={{ flex: 2, minWidth: 150 }} className="gap-0.5 pr-3">
-                                        {g.people.map((p) => (
-                                          <Pressable
-                                            key={p.id}
-                                            accessibilityRole="button"
-                                            onPress={() => router.push({ pathname: '/(app)/admin/naqib-session-history', params: { memberId: p.id, naqibName: p.nama } })}
-                                            className="active:opacity-60">
-                                            <Text className="text-sm text-ink" numberOfLines={1}>
-                                              {namaPendek(p.nama)} <Text className="text-xs text-ink-muted">{p.gen}</Text>
-                                            </Text>
-                                          </Pressable>
-                                        ))}
-                                      </View>
-                                      {BULAN_PENDEK.map((b, m) => {
-                                        const sel = g.bulan[m];
-                                        return (
-                                          <View key={b} style={{ flex: 1, minWidth: 58 }} className="flex-row flex-wrap items-center gap-1 pr-1">
-                                            {sel && sel.length > 0 ? (
-                                              sesiDalamSel(sel).map((x) => <Kod key={x.sesiId} kod={x.kod} jenis={x.jenis} besar onPress={() => bukaSesi(g, x.sesiId)} />)
-                                            ) : (
-                                              <Text className="text-xs text-ink-faint">{akan(m) ? '' : 'Tiada'}</Text>
-                                            )}
-                                          </View>
-                                        );
-                                      })}
-                                      <Text style={{ width: DESK_SESI }} className="text-right text-sm font-semibold text-ink">
-                                        {jumlahSesi(g.bulan)}
-                                      </Text>
-                                    </View>
-                                  ))}
-                              </View>
-                            ))}
-                          </View>
-                        </ScrollView>
-                      </View>
-                    );
-                  })}
-                </View>
-              ) : (
-                <View>
-                  <View className="mb-2 flex-row gap-3">
-                    {Object.entries(TINGKATAN_WARNA).map(([t, c]) => (
-                      <View key={t} className="flex-row items-center gap-1.5">
-                        <View style={{ backgroundColor: c }} className="h-3 w-3 rounded-sm border border-line" />
-                        <Text className="text-xs text-ink-muted">{'Tingkatan ' + t}</Text>
-                      </View>
-                    ))}
-                  </View>
-                  <View className="overflow-hidden rounded-card border border-line bg-surface">
-                    <ScrollView horizontal showsHorizontalScrollIndicator nestedScrollEnabled>
-                      <View style={{ width: TABLE_W }}>
-                        <View className="flex-row border-b border-line bg-primary-tint px-2 py-1.5">
-                          <Text style={{ width: W_GRUP }} className="text-[11px] font-semibold text-ink-muted">
-                            Kump.
-                          </Text>
-                          {BULAN_PENDEK.map((b) => (
-                            <Text key={b} style={{ width: W_BLN }} className="text-[11px] font-semibold text-ink-muted">
-                              {b}
-                            </Text>
-                          ))}
-                        </View>
-                        <ScrollView nestedScrollEnabled style={{ maxHeight: Math.max(320, height - 330) }}>
-                          {groups.map((g, i) => (
-                            <View key={g.groupId}>
-                              {i === 0 || groups[i - 1]!.sekolah !== g.sekolah ? (
-                                <Text className="bg-surface-muted px-2 py-1 text-xs font-bold text-ink">{g.sekolah}</Text>
-                              ) : null}
-                              <View style={{ backgroundColor: TINGKATAN_WARNA[g.tingkatan] }} className="flex-row items-center border-t border-line px-2 py-1">
-                                <Pressable accessibilityRole="button" onPress={() => setDetail(g)} style={{ width: W_GRUP }} className="active:opacity-60">
-                                  <Text className="text-xs font-semibold text-primary" numberOfLines={1}>
-                                    {'T' + g.tingkatan + ' K' + g.no}
-                                  </Text>
-                                </Pressable>
-                                {BULAN_PENDEK.map((b, m) => {
-                                  const sel = g.bulan[m];
-                                  return (
-                                    <View key={b} style={{ width: W_BLN }} className="flex-row flex-wrap items-center gap-1 pr-1">
-                                      {sel && sel.length > 0 ? (
-                                        sesiDalamSel(sel).map((x) => <Kod key={x.sesiId} kod={x.kod} jenis={x.jenis} besar={false} onPress={() => bukaSesi(g, x.sesiId)} />)
-                                      ) : (
-                                        <Text className="text-[11px] text-ink-faint">{akan(m) ? '' : 'Tiada'}</Text>
-                                      )}
-                                    </View>
-                                  );
-                                })}
-                              </View>
-                            </View>
-                          ))}
-                        </ScrollView>
-                      </View>
-                    </ScrollView>
-                  </View>
-                </View>
-              )}
+              <View className="gap-4">
+                {bySekolah.map(({ sekolah, rows }) => (
+                  <JadualSekolah key={sekolah} sekolah={sekolah} rows={rows} mod={mod} akan={akan} bukaSesi={bukaSesi} bukaNaqib={bukaNaqib} bukaKumpulan={setDetail} />
+                ))}
+              </View>
+              <Text className="text-xs text-ink-muted">
+                F = Fikrah · B = Bonding · TA = Taaruf · KZ = Kuiz · ? = tajuk tiada kod Fikrah. Jika naqib tidak menulis kod, kod dikesan daripada tajuk sesi (ketik kod untuk lihat tajuk).
+                {mod === 'luas' ? ' Tiada = tiada usrah bulan itu.' : ' – = tiada usrah bulan itu.'}
+              </Text>
             </View>
           )}
 
@@ -509,7 +485,7 @@ export default function PerkaderanGroupsScreen() {
         </View>
       </Screen>
 
-      <SesiSheet sesiId={sesiBuka?.id ?? null} tajuk={sesiBuka?.tajuk ?? ''} naqib={sesiBuka?.naqib ?? []} onClose={() => setSesiBuka(null)} />
+      <SesiSheet sesiId={sesiBuka?.id ?? null} tajuk={sesiBuka?.tajuk ?? ''} naqib={sesiBuka?.naqib ?? []} kod={sesiBuka?.kod} dikesan={sesiBuka?.dikesan} onClose={() => setSesiBuka(null)} />
 
       <FormModal
         visible={detail !== null}
