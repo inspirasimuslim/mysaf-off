@@ -1075,7 +1075,7 @@ Menggantikan butiran desktop (skrol mendatar <1000px, "F1+F2" digabung) dalam ba
 - **Sel = kod sahaja** (F1, F2, B3, TA = Taaruf, KZ = Kuiz, ? = bukan Fikrah / tiada kod). Sesi tanpa `silibus_ids` (semua sesi import + sesi lama) melalui `kesanKodSesi(topik, jenis, tingkatan)`:
   (1) kod yang ditulis naqib menang — 'Fikrah 2', 'FF4', 'NF7', 'F5', juga "fikrah 1&2" -> F1 F2; (2) jika tiada, padanan kata kunci tajuk ikut tingkatan (cth "Dakwah & Amar Makruf" -> F1,
   "Konsep Kepimpinan" -> F2); (3) NB#/FB# bernombor dalam laporan Fikrah -> B#; (4) Taaruf/Pengenalan usrah -> TA, Kuiz -> KZ, selebihnya '?'. Diuji pada 45 tajuk sebenar produksi.
-  Satu sesi dua kod = dua petak, kedua-duanya membuka sesi yang sama. Helaian sesi memaparkan baris "Kod" (+ "dikesan daripada tajuk" bila diteka) bersebelahan tajuk asal.
+  Satu sesi dua kod = dua petak, kedua-duanya membuka sesi yang sama. Petak dalam satu sel disusun MENEGAK (F1 / F2 / B1), bukan melintang (arahan pemilik). Helaian sesi memaparkan baris "Kod" (+ "dikesan daripada tajuk" bila diteka) bersebelahan tajuk asal.
 - **PENOMBORAN F4 BERBEZA DENGAN SILIBUS DALAM APP**: kod di lapangan 2026 (Falahiah + Naim) Tingkatan 4 = 7 tajuk: F1 Dakwah+Amar Ma'ruf (satu), F2 Kepimpinan, F3 Tuntutan Berorganisasi,
   F4 Amal Jama'ie, F5 Akhlak Qiadi/Jundi, F6 Tadhiyyah, F7 Jihad. `perkaderan_silibus` Tingkatan 4 pula 11 tajuk (Kepimpinan = 4, Tuntutan = 7, Amal Jama'ie = 10, Tadhiyyah = 11, tiada Jihad),
   jadi kata kunci Tingkatan 4 mengikut penomboran lapangan, BUKAN urutan DB. Tingkatan 5 dan 3 sepadan dengan DB. Sesi baharu T4 yang dipilih daripada senarai silibus app akan memaparkan

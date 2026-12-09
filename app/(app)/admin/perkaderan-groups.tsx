@@ -153,7 +153,7 @@ function JadualSekolah({ sekolah, rows, mod, akan, bukaSesi, bukaNaqib, bukaKump
                     <View
                       key={b}
                       style={{ flex: 1, minWidth: 0 }}
-                      className={'flex-row flex-wrap items-center ' + (mudahAlih ? 'justify-center gap-0.5' : 'gap-1 pr-1')}>
+                      className={'flex-col ' + (mudahAlih ? 'items-center gap-0.5' : 'items-start gap-1 pr-1')}>
                       {sel && sel.length > 0 ? (
                         sel.map((x, i) => <Kod key={x.sesiId + x.kod + i} kod={x.kod} jenis={x.jenis} besar={!mudahAlih} onPress={() => bukaSesi(g, x.sesiId, sel)} />)
                       ) : (
