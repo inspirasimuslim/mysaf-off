@@ -19,7 +19,10 @@ import { ToggleRow } from '@/components/ui/toggle-row';
 import { ToastBanner } from '@/components/ui/toast';
 import { usePerkaderanAccess } from '@/lib/department-access';
 import { errorCode, toMalayErrorVerbose } from '@/lib/errors';
+import { silibusDilaksanakan } from '@/lib/perkaderan-fikrah-kod';
+import { namaPendek } from '@/lib/perkaderan-pantauan';
 import { fetchSilibusKumpulan, fetchSilibusScope, type SilibusRow } from '@/lib/perkaderan-program';
+import { fetchMembersForPicker } from '@/lib/members';
 import { useGoBack } from '@/lib/navigation';
 import {
   cariMaduLain,
@@ -30,6 +33,7 @@ import {
   fetchMyMemberId,
   fetchSession,
   fetchSessionTetamu,
+  fetchSesiFikrahKumpulan,
   saveAttendance,
   saveSessionTetamu,
   updateSession,
@@ -37,7 +41,7 @@ import {
   type MaduLainHasil,
 } from '@/lib/perkaderan';
 import { usePermissions } from '@/lib/permissions';
-import { TINGKATAN_OPTIONS, type UsrahGroup } from '@/types/database';
+import { generationLabel, TINGKATAN_OPTIONS, type UsrahGroup } from '@/types/database';
 
 type Banner = { tone: 'positive' | 'info' | 'negative'; message: string } | null;
 
@@ -63,8 +67,6 @@ export default function UsrahSessionFormScreen() {
 
   const [sessionDate, setSessionDate] = useState(today());
   const [locationText, setLocationText] = useState('');
-  const [masaMula, setMasaMula] = useState('');
-  const [masaTamat, setMasaTamat] = useState('');
   const [topik, setTopik] = useState('');
   const [jenis, setJenis] = useState<'fikrah' | 'bonding'>('fikrah');
   const [silibusIds, setSilibusIds] = useState<string[]>([]);
@@ -76,6 +78,10 @@ export default function UsrahSessionFormScreen() {
   const [candidates, setCandidates] = useState<AttendanceCandidate[]>([]);
   const [present, setPresent] = useState<Set<string>>(new Set());
   const [silibusKhusus, setSilibusKhusus] = useState(false);
+  /** Nama naqib kumpulan (utama, kedua, tambahan) untuk kad maklumat kumpulan. */
+  const [naqibNama, setNaqibNama] = useState<string[]>([]);
+  /** Sesi Fikrah lain kumpulan ini — asas menanda silibus yang telah dilaksanakan. */
+  const [sesiLain, setSesiLain] = useState<{ topik: string | null; silibus_ids: string[] | null }[]>([]);
 
   // Tetamu: mad'u kumpulan lain (berdaftar) dan nama bebas (tidak berdaftar) yang turut hadir sesi ini.
   const [tetamuMadU, setTetamuMadU] = useState<{ mad_u_id: string; nama: string; butiran: string }[]>([]);
@@ -102,15 +108,23 @@ export default function UsrahSessionFormScreen() {
     setLoading(true);
     try {
       if (!id && myGroups.length === 0) setMyGroups(await fetchMyGroups());
-      const [group, myMemberId, session, attendanceCandidates, tetamu] = await Promise.all([
+      const [group, myMemberId, session, attendanceCandidates, tetamu, ahli, sesiKumpulan] = await Promise.all([
         fetchGroup(groupId),
         fetchMyMemberId(),
         id ? fetchSession(id) : Promise.resolve(null),
         fetchAttendanceCandidates(groupId, id ?? null),
         id ? fetchSessionTetamu(id) : Promise.resolve([]),
+        fetchMembersForPicker().catch(() => []),
+        fetchSesiFikrahKumpulan(groupId, id ?? null).catch(() => []),
       ]);
 
       setCurrentGroup(group);
+      setSesiLain(sesiKumpulan);
+      if (group) {
+        const ids = [group.naqib_member_id, group.default_partner_naqib_member_id, ...(group.naqib_tambahan ?? [])].filter((x): x is string => Boolean(x));
+        const byId = new Map(ahli.map((a) => [a.id, a]));
+        setNaqibNama(ids.map((i) => byId.get(i)).filter((a): a is NonNullable<typeof a> => Boolean(a)).map((a) => namaPendek(a.full_name) + (a.generasi ? ' ' + generationLabel(a.generasi) : '')));
+      }
       setCanEdit(
         isSuperAdmin() ||
           departmentCanEdit ||
@@ -120,8 +134,6 @@ export default function UsrahSessionFormScreen() {
       if (session) {
         setSessionDate(session.session_date);
         setLocationText(session.location_text ?? '');
-        setMasaMula((session.masa_mula ?? '').slice(0, 5));
-        setMasaTamat((session.masa_tamat ?? '').slice(0, 5));
         setTopik(session.topik ?? '');
         setJenis(session.jenis ?? 'fikrah');
         setSilibusIds(session.silibus_ids ?? []);
@@ -177,8 +189,6 @@ export default function UsrahSessionFormScreen() {
       if (!sessionDate) return 'Pilih tarikh sesi.';
       if (sessionDate > today()) return 'Tarikh sesi tidak boleh pada masa hadapan. Rekod sesi selepas ia berlangsung.';
       if (!locationText.trim()) return 'Isi lokasi sesi.';
-      if (!id && !masaMula) return 'Pilih masa mula sesi.';
-      if (masaMula && masaTamat && masaTamat <= masaMula) return 'Masa tamat mesti selepas masa mula.';
       if (jenis === 'fikrah' && silibusIds.length === 0 && !topik.trim()) {
         return 'Pilih silibus Fikrah yang dibincangkan (atau tulis topik jika tiada dalam senarai).';
       }
@@ -197,8 +207,6 @@ export default function UsrahSessionFormScreen() {
       const input = {
         session_date: sessionDate,
         location_text: locationText.trim() || null,
-        masa_mula: masaMula || null,
-        masa_tamat: masaTamat || null,
         topik: topik.trim() || null,
         jenis,
         silibus_ids: jenis === 'fikrah' ? silibusIds : [],
@@ -226,7 +234,7 @@ export default function UsrahSessionFormScreen() {
     } finally {
       setSaving(false);
     }
-  }, [groupId, id, jenis, locationText, masaMula, masaTamat, partnerHadir, partnerNaqibId, present, refleksi, router, saving, sessionDate, silibusIds, tetamuMadU, tetamuNama, topik]);
+  }, [groupId, id, jenis, locationText, partnerHadir, partnerNaqibId, present, refleksi, router, saving, sessionDate, silibusIds, tetamuMadU, tetamuNama, topik]);
 
   // Silibus mengikut sekolah + tingkatan kumpulan (khusus sekolah jika ada, jika tidak senarai lalai).
   useEffect(() => {
@@ -290,6 +298,9 @@ export default function UsrahSessionFormScreen() {
     setSilibusIds((current) => (current.includes(silibusId) ? current.filter((x) => x !== silibusId) : [...current, silibusId]));
   }, []);
 
+  // Silibus yang sudah dilaksanakan dalam sesi LAIN kumpulan ini (sesi yang sedang disunting dikecualikan oleh fetch).
+  const siap = useMemo(() => silibusDilaksanakan(sesiLain, currentGroup?.tingkatan ?? silibusTingkatan, silibus), [sesiLain, currentGroup?.tingkatan, silibusTingkatan, silibus]);
+
   const semuaHadir = candidates.length > 0 && candidates.every((c) => present.has(c.mad_u_id));
   const setSemuaHadir = useCallback(
     (next: boolean) => setPresent(next ? new Set(candidates.map((c) => c.mad_u_id)) : new Set()),
@@ -350,6 +361,12 @@ export default function UsrahSessionFormScreen() {
                 <Text className="text-sm text-ink-muted">Sekolah: <Text className="font-semibold text-ink">{currentGroup.sekolah}</Text></Text>
                 <Text className="text-sm text-ink-muted">Tingkatan: <Text className="font-semibold text-ink">{currentGroup.tingkatan ?? '-'}</Text></Text>
                 <Text className="text-sm text-ink-muted">Kumpulan: <Text className="font-semibold text-ink">{currentGroup.no_kumpulan ?? '-'}</Text></Text>
+                {naqibNama.length > 0 ? (
+                  <Text className="w-full text-sm text-ink-muted">
+                    Naqib/Naqibah:{' '}
+                    <Text className="font-semibold text-ink">{naqibNama.join(', ')}</Text>
+                  </Text>
+                ) : null}
               </View>
             </View>
           ) : null}
@@ -357,14 +374,6 @@ export default function UsrahSessionFormScreen() {
           <View className="gap-3">
             <DateTimeField label="Tarikh sesi" mode="date" value={sessionDate} onChange={setSessionDate} disabled={saving} />
             <TextField label="Lokasi" value={locationText} onChangeText={setLocationText} editable={!saving} autoCapitalize="sentences" />
-            <View className="flex-row gap-3">
-              <View className="flex-1">
-                <DateTimeField label="Masa mula" mode="time" value={masaMula} onChange={setMasaMula} disabled={saving} />
-              </View>
-              <View className="flex-1">
-                <DateTimeField label="Masa tamat (pilihan)" mode="time" value={masaTamat} onChange={setMasaTamat} disabled={saving} />
-              </View>
-            </View>
             <Segmented
               label="Jenis sesi"
               value={jenis}
@@ -398,13 +407,16 @@ export default function UsrahSessionFormScreen() {
                     <SelectRow
                       key={row.id}
                       title={'F' + row.urutan + ' · ' + row.tajuk}
+                      subtitle={siap.has(row.id) && !silibusIds.includes(row.id) ? 'Telah dilaksanakan' : undefined}
                       selected={silibusIds.includes(row.id)}
-                      disabled={saving}
+                      disabled={saving || (siap.has(row.id) && !silibusIds.includes(row.id))}
                       onPress={() => toggleSilibus(row.id)}
                     />
                   ))
                 )}
-                <Text className="text-xs text-ink-muted">Pilih lebih daripada satu jika dua silibus digabungkan dalam satu sesi.</Text>
+                <Text className="text-xs text-ink-muted">
+                  Pilih lebih daripada satu jika dua silibus digabungkan dalam satu sesi. Silibus yang telah dilaksanakan dikelabukan.
+                </Text>
               </View>
             ) : null}
             <TextField label="Topik / catatan tajuk (pilihan)" value={topik} onChangeText={setTopik} editable={!saving} autoCapitalize="sentences" />

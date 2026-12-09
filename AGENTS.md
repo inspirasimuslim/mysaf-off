@@ -1086,3 +1086,14 @@ Menggantikan butiran desktop (skrol mendatar <1000px, "F1+F2" digabung) dalam ba
   `mudah-alih` (K# + bulan huruf J F M A..., petak kecil, "–" bagi bulan tiada). Dalam mod sempit/mudah-alih ketik K# -> naqib. Diuji dengan lakaran HTML pada 1560/1100/900/720/350/320px: tiada limpahan.
   `fetchPantauanBulanan` kini turut membaca `tingkatan` kumpulan (embed). Excel ringkasan guna kod yang sama (TA/KZ/? dicetak sebagaimana adanya).
 - **Helaian sesi**: sesi import (hanya bilangan hadir) kini juga menyenaraikan mad'u AKTIF kumpulan sekarang dengan nota bahawa nama yang hadir pada sesi itu tidak disimpan.
+
+## Borang Rekod Sesi Baharu (Kumpulan Usrah Saya) — tarikh sahaja, naqib, silibus dilaksanakan (2026-12-09, tiada migration)
+
+Rujukan: `app/(app)/admin/usrah-session-form.tsx`, `lib/perkaderan-fikrah-kod.ts` (`silibusDilaksanakan`, `barisSilibusDaripadaKod`), `lib/perkaderan.ts` (`fetchSesiFikrahKumpulan`).
+- **Masa mula/tamat DIBUANG daripada borang** (tarikh sahaja). `SessionInput.masa_mula/masa_tamat` kini pilihan dan tidak dihantar, jadi menyunting sesi lama TIDAK memadam masa yang sedia ada; lajur DB kekal. Lajur Excel
+  "Sesi aplikasi tanpa masa" (Result > Kumpulan) dibuang kerana semua sesi baharu kini tanpa masa (RPC `sesi_asal_tanpa_masa` kekal di DB, tidak dipaparkan). Lajur Masa mula/tamat dalam Excel sesi kekal (kosong untuk sesi baharu).
+- **Maklumat kumpulan** (Sekolah / Tingkatan / Kumpulan) + baris "Naqib/Naqibah": naqib utama, kedua dan tambahan, nama pendek + generasi, daripada `list_members_picker()` (terbuka kepada semua ahli;
+  `perkaderan_slots` hanya untuk admin). Jika carian nama gagal, baris tidak dipaparkan.
+- **Silibus Fikrah yang sudah dilaksanakan dikelabukan** (`SelectRow` disabled, nota "Telah dilaksanakan"): `silibus_ids` sesi LAIN kumpulan itu, ditambah kod (ditulis atau dikesan daripada tajuk) bagi sesi lama tanpa
+  `silibus_ids`. Sesi yang sedang disunting dikecualikan, dan baris yang sedang dipilih pada sesi itu tidak dikunci. Tingkatan 5/3: nombor Fikrah = `urutan`. Tingkatan 4: dipadankan melalui TAJUK kerana nombor lapangan
+  (7 tajuk) tidak sama dengan `urutan` silibus (11 tajuk) — F1 mengelabukan dua baris (Dakwah + Amar Ma'ruf), F7 Jihad tiada baris. Diuji dengan data tajuk sebenar. Ini UI sahaja, bukan sekatan DB (sesi boleh diulang melalui sunting).

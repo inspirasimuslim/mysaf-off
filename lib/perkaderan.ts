@@ -289,10 +289,21 @@ export type SessionInput = {
   jenis: 'fikrah' | 'bonding';
   silibus_ids: string[];
   refleksi: string | null;
-  /** 'HH:MM' (24 jam) atau null. */
-  masa_mula: string | null;
-  masa_tamat: string | null;
+  /** 'HH:MM' (24 jam) atau null. Tidak lagi dihantar borang (tarikh sahaja); jika tiada, lajur DB tidak disentuh. */
+  masa_mula?: string | null;
+  masa_tamat?: string | null;
 };
+
+/** Sesi Fikrah kumpulan ini (selain `kecuali`) — untuk menanda silibus yang sudah dilaksanakan. */
+export async function fetchSesiFikrahKumpulan(groupId: string, kecuali: string | null): Promise<{ topik: string | null; silibus_ids: string[] | null }[]> {
+  const { data, error } = await supabase
+    .from('sekolah_usrah_sessions')
+    .select('id, topik, silibus_ids')
+    .eq('group_id', groupId)
+    .eq('jenis', 'fikrah');
+  if (error) throw error;
+  return ((data as { id: string; topik: string | null; silibus_ids: string[] | null }[] | null) ?? []).filter((r) => r.id !== kecuali);
+}
 
 export async function createSession(groupId: string, input: SessionInput): Promise<UsrahSession> {
   const { data: session } = await supabase.auth.getUser();

@@ -685,15 +685,15 @@ export async function downloadPerkaderanResult(
         'Sekolah', 'Tingkatan', 'Kumpulan', 'Naqib utama', 'Naqib kedua', 'Naqib tambahan 1', 'Naqib tambahan 2', "Bil. mad'u", 'Sesi (jumlah)', 'Sesi import', 'Sesi aplikasi', 'Sesi bonding',
         'Bulan ada sesi', 'Bulan sepatutnya', 'Liputan bulan', 'Kehadiran kumpulan (laporan sesi)', "Kehadiran mad'u (data nama)", "Purata mad'u", "Median mad'u",
         "Mad'u terendah", "Mad'u bawah 50%", "Mad'u tanpa data", 'Beza vs tingkatan (mata %)', 'Fikrah berbeza diliputi', 'Fikrah dalam silibus', 'Liputan Fikrah', 'Sesi Fikrah tanpa silibus dikenal',
-        'Kehadiran tamrin', 'Sesi terakhir', 'Hari sejak sesi', 'Purata lewat rekod (hari)', 'Sesi aplikasi tanpa masa', 'Bendera',
+        'Kehadiran tamrin', 'Sesi terakhir', 'Hari sejak sesi', 'Purata lewat rekod (hari)', 'Bendera',
       ],
       a.kumpulan.map((g) => [
         g.sekolah, tingkatanPendek(g.tingkatan), g.no_kumpulan, ...naqibLajur(g), g.madu, g.sesi_jumlah, g.sesi_import, g.sesi_asal, g.sesi_bonding,
         g.bulan_ada, g.bulan_sepatutnya, g.liputan, g.kehadiran_laporan, g.kehadiran_madu, g.purata_madu, g.median_madu,
         g.terendah_madu, g.bawah_50, g.tanpa_data, g.beza_tingkatan === null ? null : Math.round(g.beza_tingkatan * 10) / 10, g.fikrah_diliputi, g.fikrah_jumlah, g.fikrah_nisbah, g.sesi_fikrah_tanpa_kod,
-        g.tamrin_nisbah, g.sesi_terakhir, g.hari_sejak_sesi, g.lewat_rekod_purata, g.sesi_asal_tanpa_masa, g.bendera.join('; '),
+        g.tamrin_nisbah, g.sesi_terakhir, g.hari_sejak_sesi, g.lewat_rekod_purata, g.bendera.join('; '),
       ]),
-      { lebar: [22, 10, 9, 36, 36, 36, 36, 10, 12, 11, 12, 11, 12, 14, 12, 18, 18, 12, 12, 12, 14, 14, 16, 14, 14, 12, 18, 14, 13, 12, 16, 16, 44], peratus: [14, 15, 16, 17, 18, 19, 25, 27], perpuluhan: [22, 30] },
+      { lebar: [22, 10, 9, 36, 36, 36, 36, 10, 12, 11, 12, 11, 12, 14, 12, 18, 18, 12, 12, 12, 14, 14, 16, 14, 14, 12, 18, 14, 13, 12, 16, 44], peratus: [14, 15, 16, 17, 18, 19, 25, 27], perpuluhan: [22, 30] },
     ),
     'Kumpulan',
   );

@@ -104,3 +104,33 @@ export function kesanKodSesi(topik: string | null, jenisSesi: 'fikrah' | 'bondin
   }
   return out.sort((a, b) => a.kod.localeCompare(b.kod, undefined, { numeric: true }));
 }
+
+type BarisSilibus = { id: string; urutan: number; tajuk: string };
+
+/**
+ * Baris silibus (DB) yang diliputi oleh kod Fikrah no. `no` dalam laporan satu kumpulan.
+ * Tingkatan 5 dan 3: nombor lapangan = `urutan` silibus. Tingkatan 4: nombor lapangan (7 tajuk) TIDAK sama dengan `urutan` silibus
+ * (11 tajuk), jadi dipadankan melalui tajuk — F1 = Dakwah + Amar Ma'ruf (dua baris), F7 Jihad tiada baris.
+ */
+export function barisSilibusDaripadaKod(tingkatan: string | null, no: number, baris: BarisSilibus[]): BarisSilibus[] {
+  if (tingkatan !== 'Tingkatan 4') return baris.filter((b) => b.urutan === no);
+  const p = PERATURAN['Tingkatan 4']!.find((x) => x.no === no);
+  return p ? baris.filter((b) => p.re.test(normal(b.tajuk))) : [];
+}
+
+/** Id baris silibus yang sudah dilaksanakan: `silibus_ids` yang dipilih naqib + kod (ditulis/dikesan) daripada topik sesi lama. */
+export function silibusDilaksanakan(
+  sesi: { topik: string | null; silibus_ids: string[] | null }[],
+  tingkatan: string | null,
+  baris: BarisSilibus[],
+): Set<string> {
+  const siap = new Set<string>();
+  for (const s of sesi) {
+    for (const id of s.silibus_ids ?? []) siap.add(id);
+    if ((s.silibus_ids ?? []).length > 0) continue;
+    for (const k of kesanKodSesi(s.topik, 'fikrah', tingkatan)) {
+      if (k.jenis === 'fikrah' && k.no !== null) for (const b of barisSilibusDaripadaKod(tingkatan, k.no, baris)) siap.add(b.id);
+    }
+  }
+  return siap;
+}
