@@ -1274,7 +1274,7 @@ Rujukan: `20261213000207_perkaderan_database_naqib.sql`, `lib/perkaderan-databas
 - 'Hadir' sesi (`perkaderan_db_hadir`): `naqib_hadir_ids` jika direkod; sesi import Google Form (tiada rekod naqib) dikira untuk SEMUA naqib kumpulan itu; selainnya pencatat sesi atau rakan naqib ditanda hadir. Jadi naqib yang tidak hadir tidak dikira, tetapi data import lama tidak boleh membezakan.
 - Akses: MT atau Jabatan Usrah (`can_view_perkaderan_usrah`) — nombor telefon naqib terdedah kepada mereka. Kiraan semua sesi kumpulan aktif (tiada had tahun).
 
-# Ijtima' Generasi (IG) — LAJNAH PEMBANGUNAN GENERASI (2026-12-13, migration 208, BELUM live di produksi)
+# Ijtima' Generasi (IG) — LAJNAH PEMBANGUNAN GENERASI (2026-12-13, migration 208 + Edge Function upload/delete-ijtima-photo, sudah live di produksi)
 
 Rujukan: `supabase/migrations/20261213000208_ijtima_generasi.sql`, ujian `supabase/tests/208_ijtima_test.sql`, `lib/ijtima.ts`,
 `app/(app)/ijtima-generasi.tsx` (rais: senarai), `ijtima-borang.tsx` (rais/admin: borang + gambar), `app/(app)/admin/rumusan-ig.tsx` (admin),
