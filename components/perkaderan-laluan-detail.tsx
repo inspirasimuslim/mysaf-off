@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -136,16 +136,16 @@ export function LaluanButiran({
         <View style={{ flexShrink: 1 }}>
           <Text className="text-base font-bold text-ink">{(meta?.nama ?? tahap.jenis) + ' — ' + (meta?.penuh ?? '')}</Text>
           <Text className="mt-0.5 text-xs text-ink-muted">
-            {tahap.wajib ? 'Wajib untuk layak ke Tamrin 3K' : 'Pilihan - tidak menghalang kelayakan'}
+            {tahap.jenis === 'tamrin_3k'
+              ? 'Saringan akhir - yang hadir dikira lulus dan layak dilantik ahli'
+              : tahap.wajib
+                ? 'Wajib untuk layak ke Tamrin 3K'
+                : 'Pilihan - tidak menghalang kelayakan'}
           </Text>
         </View>
-        {canEdit ? (
-          <Button
-            label={tahap.tamrin.length === 0 ? 'Jadualkan' : 'Tambah tamrin'}
-            size="sm"
-            variant="secondary"
-            onPress={() => setJadual({ tamrin: null })}
-          />
+        {/* Satu tamrin sahaja bagi setiap (generasi, tahap) - bila sudah ada, guna "Sunting jadual" pada kadnya. */}
+        {canEdit && tahap.tamrin.length === 0 ? (
+          <Button label="Jadualkan" size="sm" variant="secondary" onPress={() => setJadual({ tamrin: null })} />
         ) : null}
       </View>
 
@@ -210,7 +210,8 @@ export function LaluanButiran({
             {cari.trim() ? 'Tiada nama sepadan.' : tab === 'hadir' ? 'Belum ada yang hadir.' : tab === 'belum' ? 'Semua sudah hadir.' : 'Tiada kehadiran digugurkan.'}
           </Text>
         ) : (
-          kumpulan.map(([sekolah, senaraiSekolah]) => (
+          <Bungkus desktop={desktop}>
+          {kumpulan.map(([sekolah, senaraiSekolah]) => (
             <View key={sekolah} className="gap-1">
               <Text className="text-sm font-bold text-ink">{sekolahLabel(sekolah) + ' (' + senaraiSekolah.length + ')'}</Text>
               {senaraiSekolah.map((r) => (
@@ -234,7 +235,8 @@ export function LaluanButiran({
                 </View>
               ))}
             </View>
-          ))
+          ))}
+          </Bungkus>
         )}
       </View>
 
@@ -264,6 +266,18 @@ export function LaluanButiran({
       ) : null}
     </View>
   );
+}
+
+/** Desktop: senarai panjang diskrol dalam kotak sendiri supaya bahagian di bawahnya (ranking) tidak tertolak jauh. Telefon: mengalir biasa. */
+function Bungkus({ desktop, children }: { desktop: boolean; children: ReactNode }) {
+  if (desktop) {
+    return (
+      <ScrollView style={{ maxHeight: 460 }} nestedScrollEnabled>
+        <View className="gap-3">{children}</View>
+      </ScrollView>
+    );
+  }
+  return <View className="gap-3">{children}</View>;
 }
 
 function JadualModal({

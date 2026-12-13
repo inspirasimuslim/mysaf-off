@@ -241,7 +241,8 @@ function TahapNod({
   const warna = warnaKeadaan[keadaan];
   const saiz = mendatar ? D_GELANG : M_GELANG;
   const gabung = gabunganTahap(tahap);
-  const pilihan = !tahap.wajib;
+  // Tamrin 3K ialah matlamat laluan, bukan tahap pilihan walaupun bukan prasyarat dirinya sendiri.
+  const pilihan = !tahap.wajib && tahap.jenis !== 'tamrin_3k';
   const rata = mendatar ? 'center' : 'left';
 
   const label =
@@ -402,17 +403,18 @@ export function LaluanPath({
   const warnaLandasan = (item: Item): string => (item.jenis === 'tahap' ? warnaKeadaan[keadaanTahap(item.tahap)] : colors.primary);
 
   if (desktop) {
-    // Lebar bekas diukur; kandungan diberi lebar tetap (sekurang-kurangnya 760) supaya teks stesen membungkus, bukan melebarkan laluan.
+    // Lebar bekas diukur; kandungan diberi lebar tetap (sekurang-kurangnya 832) supaya teks stesen membungkus, bukan melebarkan laluan.
+    // Stesen berlebar tetap, landasan menyerap baki ruang.
     return (
       <View onLayout={(e) => setLebar(e.nativeEvent.layout.width)} style={{ width: '100%' }}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        <View style={{ width: Math.max(760, lebar), flexDirection: 'row', alignItems: 'flex-start', paddingVertical: 4 }}>
+        <View style={{ width: Math.max(832, lebar), flexDirection: 'row', alignItems: 'flex-start', paddingVertical: 4 }}>
           {items.map((item, i) => {
             const akhir = i === items.length - 1;
             const kunci = item.jenis === 'tahap' ? item.tahap.jenis : item.jenis;
             return (
               <Fragment key={kunci}>
-                <View style={{ flex: item.jenis === 'tahap' ? 1.25 : 0.9, minWidth: item.jenis === 'tahap' ? 108 : 84 }}>
+                <View style={{ width: item.jenis === 'tahap' ? 112 : 88 }}>
                   {item.jenis === 'tahap' ? (
                     <TahapNod
                       tahap={item.tahap}
@@ -429,7 +431,7 @@ export function LaluanPath({
                 </View>
                 {akhir ? null : (
                   // Semua graf berpusat pada D_PUSAT (+4 padding bekas); landasan separuh tebalnya di atas garis itu.
-                  <View style={{ width: 24, marginTop: D_PUSAT + 4 - TEBAL / 2 }}>
+                  <View style={{ flex: 1, minWidth: 16, marginTop: D_PUSAT + 4 - TEBAL / 2 }}>
                     <Landasan mendatar pct={item.fraksi} warna={warnaLandasan(item)} landasan={colors.line} />
                   </View>
                 )}
