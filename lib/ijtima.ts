@@ -7,7 +7,7 @@ import { supabase } from './supabase';
 /**
  * Ijtima' Generasi (IG) — LAJNAH PEMBANGUNAN GENERASI (migration 208).
  *
- * Rais/Raisah Generasi (`rais_lantikan`) menghantar laporan selepas setiap IG;
+ * Mana-mana ahli generasi menghantar laporan selepas setiap IG;
  * admin LPG melihat semua ("Rumusan IG"). Semua akses melalui RPC (table terkunci).
  * Gambar disimpan dalam Google Drive melalui Edge Function `upload-ijtima-photo`
  * / `delete-ijtima-photo`; paparan guna `getPhotoAccessToken` + `driveImageSource`
@@ -16,7 +16,7 @@ import { supabase } from './supabase';
 
 export type IjtimaContext = {
   generasi: string;
-  peranan: 'rais' | 'raisah' | 'Super Admin';
+  peranan: 'ahli' | 'Super Admin';
   nama: string;
   bil_ahli_dicadang: number;
 };

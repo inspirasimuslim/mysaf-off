@@ -123,7 +123,7 @@ export default function IjtimaBorangScreen() {
           contexts.find((c) => c.generasi === generasiParam) ?? contexts[0];
         if (!ctx)
           throw new Error(
-            "Hanya Rais/Raisah Generasi boleh menghantar laporan IG.",
+            "Profil anda tiada generasi, jadi laporan IG tidak boleh dihantar.",
           );
         setReportId(newId());
         setGenerasi(ctx.generasi);

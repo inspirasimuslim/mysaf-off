@@ -40,7 +40,7 @@ export default function ArkibHubScreen() {
       fetchCounselMemberUnread()
         .then((count) => active && setCounselUnread(count))
         .catch(() => undefined);
-      // Jubin IG hanya untuk Rais/Raisah Generasi (migration 208).
+      // Jubin IG untuk semua ahli yang ada generasi (migration 208, 213).
       fetchIjtimaContext()
         .then((rows) => active && setIsRais(rows.length > 0))
         .catch(() => undefined);
