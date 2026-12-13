@@ -6,19 +6,23 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { ScreenHeader } from '@/components/screen-header';
 import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { DateTimeField } from '@/components/ui/date-time-field';
 import { LoadingScreen } from '@/components/ui/loading-screen';
 import { Notice } from '@/components/ui/notice';
 import { Screen } from '@/components/ui/screen';
 import { TextField } from '@/components/ui/text-field';
 import { toMalayErrorVerbose } from '@/lib/errors';
+import { driveImageSource, getPhotoAccessToken } from '@/lib/event-photos';
 import { pickImages } from '@/lib/image-upload';
 import {
   MAX_GAMBAR_IG,
+  deleteIjtimaPhoto,
   fetchIjtimaContext,
   fetchIjtimaHadir,
   fetchIjtimaList,
   fetchIjtimaMembers,
+  fetchIjtimaPhotos,
   ijtimaError,
   labelGenerasi,
   newId,
@@ -26,6 +30,7 @@ import {
   tambahHari,
   uploadIjtimaPhoto,
   type IjtimaMember,
+  type IjtimaPhoto,
 } from '@/lib/ijtima';
 import { useGoBack } from '@/lib/navigation';
 import { useColors } from '@/lib/theme';
@@ -57,7 +62,10 @@ export default function IjtimaBorangScreen() {
 
   const [reportId, setReportId] = useState('');
   const [generasi, setGenerasi] = useState('');
-  const [existingPhotos, setExistingPhotos] = useState(0);
+  const [existing, setExisting] = useState<IjtimaPhoto[]>([]);
+  const [driveToken, setDriveToken] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<IjtimaPhoto | null>(null);
+  const existingPhotos = existing.length;
   const [nama, setNama] = useState('');
   const [ahliList, setAhliList] = useState<IjtimaMember[]>([]);
   const [hadir, setHadir] = useState<Set<string>>(new Set());
@@ -80,7 +88,11 @@ export default function IjtimaBorangScreen() {
         if (!report || !report.boleh_sunting) throw new Error('Laporan tidak dijumpai atau anda tiada kebenaran menyuntingnya.');
         setReportId(report.id);
         setGenerasi(report.generasi);
-        setExistingPhotos(report.jumlah_gambar);
+        {
+          const rows = await fetchIjtimaPhotos(report.id);
+          setExisting(rows);
+          setDriveToken(rows.length > 0 ? await getPhotoAccessToken().catch(() => null) : null);
+        }
         setNama(report.nama_pelapor);
         const [semua, hadirRows] = await Promise.all([fetchIjtimaMembers(report.generasi), fetchIjtimaHadir(report.id)]);
         setAhliList(semua);
@@ -95,7 +107,8 @@ export default function IjtimaBorangScreen() {
         if (!ctx) throw new Error('Hanya Rais/Raisah Generasi boleh menghantar laporan IG.');
         setReportId(newId());
         setGenerasi(ctx.generasi);
-        setExistingPhotos(0);
+        setExisting([]);
+        setDriveToken(null);
         setNama(ctx.nama);
         setAhliList(await fetchIjtimaMembers(ctx.generasi));
         setHadir(new Set());
@@ -118,6 +131,21 @@ export default function IjtimaBorangScreen() {
       void load();
     }, [load]),
   );
+
+  const confirmDeleteExisting = async () => {
+    if (!pendingDelete || busy) return;
+    setBusy(true);
+    try {
+      await deleteIjtimaPhoto(pendingDelete.id);
+      setExisting((current) => current.filter((item) => item.id !== pendingDelete.id));
+      setInfo('Gambar dipadam.');
+    } catch (caught) {
+      setError(toMalayErrorVerbose(caught, 'Gagal memadam gambar.'));
+    } finally {
+      setPendingDelete(null);
+      setBusy(false);
+    }
+  };
 
   const baki = MAX_GAMBAR_IG - existingPhotos - photos.length;
 
@@ -168,12 +196,18 @@ export default function IjtimaBorangScreen() {
       try {
         await uploadIjtimaPhoto(reportId, uri);
         remaining.splice(remaining.indexOf(uri), 1);
-        setExistingPhotos((count) => count + 1);
       } catch {
         failed++;
       }
     }
     setProgress(null);
+    try {
+      const rows = await fetchIjtimaPhotos(reportId);
+      setExisting(rows);
+      if (rows.length > 0) setDriveToken(await getPhotoAccessToken().catch(() => null));
+    } catch {
+      // senarai gambar akan dimuat semula bila borang dibuka lagi
+    }
     setPhotos(remaining);
     setBusy(false);
 
@@ -329,8 +363,28 @@ export default function IjtimaBorangScreen() {
               <Text className="text-sm font-semibold text-primary">+ Tambah gambar</Text>
             </Pressable>
           </View>
-          {existingPhotos > 0 ? (
-            <Text className="text-xs text-ink-muted">{existingPhotos} gambar sudah dimuat naik (lihat atau padam dari senarai laporan).</Text>
+          {existing.length > 0 ? (
+            <View className="gap-1">
+              <Text className="text-xs text-ink-muted">{existing.length} gambar sudah dimuat naik. Ketik ikon tong sampah untuk memadam.</Text>
+              <View className="flex-row flex-wrap" style={{ gap: 6 }}>
+                {existing.map((photo) => (
+                  <View key={photo.id} style={{ width: '23.5%', aspectRatio: 1 }} className="overflow-hidden rounded-field bg-background">
+                    {driveToken ? (
+                      <Image source={driveImageSource(photo.drive_file_id, driveToken)} style={{ width: '100%', height: '100%' }} contentFit="cover" />
+                    ) : null}
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Padam gambar"
+                      disabled={busy}
+                      onPress={() => setPendingDelete(photo)}
+                      hitSlop={8}
+                      className="absolute right-1 top-1 rounded-pill bg-black/60 p-1">
+                      <Ionicons name="trash-outline" size={14} color="#fff" />
+                    </Pressable>
+                  </View>
+                ))}
+              </View>
+            </View>
           ) : null}
           {photos.length > 0 ? (
             <View className="flex-row flex-wrap" style={{ gap: 6 }}>
@@ -355,6 +409,17 @@ export default function IjtimaBorangScreen() {
         {progress ? <Text className="text-sm text-ink-muted">{progress}</Text> : null}
         <Button label={editId ? 'Simpan Perubahan' : 'Hantar Laporan'} loading={busy} onPress={() => void submit()} />
       </View>
+
+      <ConfirmDialog
+        visible={pendingDelete !== null}
+        title="Padam gambar?"
+        message="Gambar ini akan dipadam kekal daripada Google Drive."
+        confirmLabel="Padam"
+        destructive
+        busy={busy}
+        onConfirm={() => void confirmDeleteExisting()}
+        onCancel={() => setPendingDelete(null)}
+      />
     </Screen>
   );
 }

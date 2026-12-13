@@ -180,6 +180,17 @@ export function IjtimaDetailModal({
                           contentFit="cover"
                         />
                       ) : null}
+                      {report.boleh_sunting ? (
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel="Padam gambar"
+                          hitSlop={8}
+                          onPress={() => setPendingDelete(photo)}
+                          className="absolute right-1 top-1 rounded-pill bg-black/60 p-1.5 active:opacity-70"
+                        >
+                          <Ionicons name="trash-outline" size={14} color="#fff" />
+                        </Pressable>
+                      ) : null}
                     </Pressable>
                   ))}
                 </View>
@@ -273,7 +284,7 @@ export function IjtimaDetailModal({
         </View>
 
         <ConfirmDialog
-          visible={pendingDelete !== null}
+          visible={pendingDelete !== null && viewing !== null}
           title="Padam gambar?"
           message="Gambar ini akan dipadam kekal daripada Google Drive."
           confirmLabel="Padam"
@@ -283,6 +294,17 @@ export function IjtimaDetailModal({
           onCancel={() => setPendingDelete(null)}
         />
       </Modal>
+
+      <ConfirmDialog
+        visible={pendingDelete !== null && viewing === null}
+        title="Padam gambar?"
+        message="Gambar ini akan dipadam kekal daripada Google Drive."
+        confirmLabel="Padam"
+        destructive
+        busy={busy}
+        onConfirm={() => void confirmDelete()}
+        onCancel={() => setPendingDelete(null)}
+      />
     </>
   );
 }
