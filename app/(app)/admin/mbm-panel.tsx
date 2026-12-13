@@ -18,6 +18,7 @@ import { toMalayError } from '@/lib/errors';
 import { deliveryMessage, type DeliveryMode } from '@/lib/file-delivery';
 import { downloadMbmExport, fetchMbmPanelInbox, mbmStatusLabel, setMbmPanelStatus, type MbmPanelRow, type MbmStatus } from '@/lib/mbm-borang';
 import { useGoBack } from '@/lib/navigation';
+import { fmtDateTime } from '@/lib/format-date';
 
 const PAGE = 100;
 type Filter = 'semua' | MbmStatus;
@@ -194,7 +195,7 @@ export default function MbmPanelInboxScreen() {
                   {row.no_telefon}
                 </Text>
                 <Text className="mt-1 text-xs text-ink-muted">
-                  {(row.nombor_ahli ? row.nombor_ahli + ' · ' : '') + new Date(row.created_at).toLocaleString('ms-MY')}
+                  {(row.nombor_ahli ? row.nombor_ahli + ' · ' : '') + fmtDateTime(row.created_at)}
                 </Text>
                 {allowed ? (
                   <View className="mt-3">

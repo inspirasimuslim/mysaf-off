@@ -33,6 +33,7 @@ import {
   type GroupPaymentMember,
 } from '@/lib/yuran';
 import { generationLabel, type Generation } from '@/types/database';
+import { fmtDate } from '@/lib/format-date';
 
 /**
  * Bayaran Yuran Kumpulan ikut Generasi — modul BENDAHARI.
@@ -72,8 +73,7 @@ function splitPreview(total: number, count: number): { base: number; extra: numb
 function formatDate(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return pad(date.getDate()) + '/' + pad(date.getMonth() + 1) + '/' + date.getFullYear();
+  return fmtDate(date);
 }
 
 export default function YuranGroupPaymentScreen() {

@@ -126,7 +126,7 @@ export function bucketLabel(period: LoginPeriod, key: string): string {
     case 'harian':
       return String(date.getUTCDate());
     case 'mingguan':
-      return date.getUTCDate() + '/' + (date.getUTCMonth() + 1);
+      return String(date.getUTCDate()).padStart(2, '0') + '-' + String(date.getUTCMonth() + 1).padStart(2, '0');
     case 'bulanan':
       return MONTHS_SHORT[date.getUTCMonth()] ?? '';
     case 'tahunan':

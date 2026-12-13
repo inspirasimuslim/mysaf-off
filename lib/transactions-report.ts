@@ -105,7 +105,7 @@ async function download(
 ): Promise<TransactionsReport> {
   const sheet = XLSX.utils.json_to_sheet(sheetRows(rows), {
     cellDates: true,
-    dateNF: 'yyyy-mm-dd hh:mm:ss',
+    dateNF: 'dd-mm-yyyy hh:mm:ss',
   });
   const book = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(book, sheet, sheetName);

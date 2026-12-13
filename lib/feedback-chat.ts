@@ -2,6 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 
 import { supabase } from './supabase';
+import { fmtDayMonth, fmtTime } from './format-date';
 
 /** Mesti sepadan dengan semakan panjang dalam migration 151. */
 export const CHAT_MAX_LENGTH = 2000;
@@ -161,9 +162,9 @@ export function feedbackErrorMessage(error: unknown, fallback: string): string {
 /** Masa ringkas untuk gelembung / senarai: "3:05 PM" hari ini, selain itu "13 Okt, 3:05 PM". */
 export function formatChatTime(iso: string): string {
   const date = new Date(iso);
-  const time = date.toLocaleTimeString('en-MY', { hour: 'numeric', minute: '2-digit' });
+  const time = fmtTime(date);
   const now = new Date();
   if (date.toDateString() === now.toDateString()) return time;
-  const day = date.toLocaleDateString('ms-MY', { day: 'numeric', month: 'short' });
+  const day = fmtDayMonth(date);
   return day + ', ' + time;
 }

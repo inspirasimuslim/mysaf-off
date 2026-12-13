@@ -40,12 +40,13 @@ import {
   type PerkaderanTamrin,
 } from '@/lib/perkaderan-program';
 import { usePermissions } from '@/lib/permissions';
+import { fmtDate } from '@/lib/format-date';
 
 type Banner = { tone: 'positive' | 'negative'; message: string } | null;
 
 function dateLabel(value: string): string {
   const d = new Date(value + 'T00:00:00');
-  return Number.isNaN(d.getTime()) ? value : d.toLocaleDateString('ms-MY', { day: 'numeric', month: 'short', year: 'numeric' });
+  return Number.isNaN(d.getTime()) ? value : fmtDate(d);
 }
 
 function todayIso(): string {

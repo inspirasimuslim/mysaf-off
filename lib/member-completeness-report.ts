@@ -7,6 +7,7 @@ import { fetchMemberCompletenessSummary, fetchMemberLoginStats } from './member-
 import type { DeliveryMode, DeliveryResult } from './file-delivery';
 import { supabase } from './supabase';
 import { deliverWorkbook } from './xlsx-download';
+import { fmtDateTime } from './format-date';
 
 /**
  * Eksport Statistik Kelengkapan Data — satu baris setiap ahli, status enam
@@ -70,9 +71,9 @@ function rowToSheetRow(row: MemberCompletenessExportRow): Record<string, string 
     Komitmen: siapBelum(row.komitmen),
     'Kategori Siap': row.jumlah_siap + ' / 6',
     'Peratus Kelengkapan': row.peratus + '%',
-    'Kemaskini Terakhir': row.updated_at ? new Date(row.updated_at).toLocaleString('ms-MY') : '',
+    'Kemaskini Terakhir': row.updated_at ? fmtDateTime(row.updated_at) : '',
     'Pernah Login': row.login_terakhir ? 'Ya' : 'Belum',
-    'Login Terakhir': row.login_terakhir ? new Date(row.login_terakhir).toLocaleString('ms-MY') : '',
+    'Login Terakhir': row.login_terakhir ? fmtDateTime(row.login_terakhir) : '',
   };
 }
 

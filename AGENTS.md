@@ -1211,3 +1211,12 @@ Rujukan: `supabase/migrations/20261213000202_grid_kehadiran_usrah.sql`, `lib/per
 - Diuji: perbandingan sel demi sel dengan sheet asal (kod Fikrah, Bonding, TAQ/Tampenor/QTC) — semua sepadan; render LibreOffice.
 
 - 2026-12-13 (susulan): skrin Pantauan Usrah Sekolah kini HANYA ada satu bahagian muat turun ('Muat Turun Kehadiran Usrah' format PIC). 'Ringkasan Bulanan' dan 'Laporan' (tapis bulan/tahun) dibuang daripada UI atas permintaan pemilik; fungsi lib (downloadPantauanBulanan, downloadPerkaderanReport) kekal tetapi tidak dipanggil.
+
+# Format tarikh dd-mm-yyyy (2026-12-13, tiada migration)
+
+Semua tarikh yang dipaparkan kepada pengguna kini **dd-mm-yyyy** (format Malaysia). Pembantu pusat: `lib/format-date.ts`
+(`fmtDate`, `fmtDayMonth`, `fmtTime`, `fmtDateTime`, `fmtDateWeekday`, `parseDateInput`). **JANGAN guna `toLocale*String` untuk paparan** — guna pembantu ini.
+`dateLabel`/`dateRangeLabel` (`types/database.ts`), `tarikhPendek` (`lib/perkaderan-laluan.ts`), changelog, label mingguan Statistik Log Masuk,
+medan tarikh web (`DateTimeField` menerima dd-mm-yyyy, nilai dalaman kekal YYYY-MM-DD) dan eksport Excel (Tarikh sesi/usrah/perkaderan, `dateNF`) semuanya ikut.
+Sengaja TIDAK diubah: hari jadi ("15 September", tanpa tahun) dan label bulan-tahun ("Januari 2026"). Perlu build APK baharu untuk native.
+

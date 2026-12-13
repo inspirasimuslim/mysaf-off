@@ -11,6 +11,7 @@ import { fetchMemberStatistics, type MemberStatistics } from '@/lib/member-stati
 import { useGoBack } from '@/lib/navigation';
 import { useIsDesktop } from '@/lib/use-desktop';
 import { KAWASAN_USRAH_OPTIONS, generationLabel } from '@/types/database';
+import { fmtDateTime } from '@/lib/format-date';
 
 type State =
   | { step: 'memuat' }
@@ -179,7 +180,7 @@ function Summary({ data }: { data: MemberStatistics }) {
 
       <Text className="text-center text-xs text-ink-faint">
         {'Dikira pada ' +
-          new Date(data.dijana_pada).toLocaleString('ms-MY', { dateStyle: 'medium', timeStyle: 'short' }) +
+          fmtDateTime(data.dijana_pada) +
           ' · peratus daripada ' +
           total +
           ' ahli'}

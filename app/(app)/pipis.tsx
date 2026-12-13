@@ -31,6 +31,7 @@ import {
   type PipisSummary,
 } from '@/lib/pipis';
 import { displayAmount } from '@/lib/toyyibpay';
+import { fmtDateTime } from '@/lib/format-date';
 
 /**
  * Sumbangan PIPIS ASET, seperti dilihat oleh ahli sendiri.
@@ -224,7 +225,7 @@ export default function PipisScreen() {
                   </View>
 
                   <Text className="mt-2 text-xs text-ink-muted">
-                    {new Date(row.created_at).toLocaleString('ms-MY')}
+                    {fmtDateTime(row.created_at)}
                     {row.note ? ' · ' + row.note : ''}
                   </Text>
 

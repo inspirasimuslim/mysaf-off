@@ -15,12 +15,13 @@ import { useGoBack } from '@/lib/navigation';
 import { fetchNaqibSessions } from '@/lib/perkaderan';
 import type { NaqibSessionRow } from '@/types/database';
 import { useColors } from '@/lib/theme';
+import { fmtDate } from '@/lib/format-date';
 
 /** 'YYYY-MM-DD' → '12 Sep 2026'. */
 function dateLabel(value: string): string {
   const parsed = new Date(value + 'T00:00:00');
   if (Number.isNaN(parsed.getTime())) return value;
-  return parsed.toLocaleDateString('ms-MY', { day: 'numeric', month: 'short', year: 'numeric' });
+  return fmtDate(parsed);
 }
 
 /**

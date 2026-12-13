@@ -830,7 +830,7 @@ export function timeLabel(value: string): string {
 /** 'YYYY-MM-DD' → 'DD/MM/YYYY'. */
 export function dateLabel(value: string): string {
   const [year, month, day] = value.split('-');
-  return day && month && year ? day + '/' + month + '/' + year : value;
+  return day && month && year ? day + '-' + month + '-' + year : value;
 }
 
 /** Julat tarikh; acara satu hari dipapar sebagai satu tarikh, bukan 'X – X'. */

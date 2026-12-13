@@ -24,6 +24,7 @@ import { downloadMemberCompletenessReport } from '@/lib/member-completeness-repo
 import { useGoBack } from '@/lib/navigation';
 import { useIsDesktop } from '@/lib/use-desktop';
 import { generationLabel } from '@/types/database';
+import { fmtDateTime } from '@/lib/format-date';
 
 type State =
   | { step: 'memuat' }
@@ -148,7 +149,7 @@ function Summary({
 }) {
   const total = data.jumlah_ahli;
   const kemaskini = data.kemaskini_terkini
-    ? new Date(data.kemaskini_terkini).toLocaleString('ms-MY', { dateStyle: 'medium', timeStyle: 'short' })
+    ? fmtDateTime(data.kemaskini_terkini)
     : 'Tiada rekod';
 
   const bucketRows = data.mengikut_bucket.map((bucket) => ({

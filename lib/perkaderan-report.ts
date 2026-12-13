@@ -5,6 +5,7 @@ import { eventFileName } from './event-attendance-report';
 import type { DeliveryMode, DeliveryResult } from './file-delivery';
 import { fetchPerkaderanExport } from './perkaderan';
 import { deliverWorkbook } from './xlsx-download';
+import { fmtDate } from './format-date';
 
 /**
  * Laporan Usrah Sekolah sebagai fail .xlsx — dua helaian, daripada
@@ -35,7 +36,7 @@ export async function downloadPerkaderanReport(
       Naqib: row.naqib,
       Sekolah: row.sekolah,
       'Status Kumpulan': row.status_kumpulan ?? '',
-      Tarikh: row.tarikh,
+      Tarikh: fmtDate(row.tarikh),
       Lokasi: row.lokasi ?? '',
       Topik: row.topik ?? '',
       'Bilangan Hadir': row.bilangan_hadir ?? '',
@@ -53,7 +54,7 @@ export async function downloadPerkaderanReport(
       'Nama Mad\'u': row.nama_mad_u,
       'Status Mad\'u': row.status_mad_u ?? '',
       Tingkatan: row.tingkatan ?? '',
-      'Tarikh Sesi': row.tarikh_sesi,
+      'Tarikh Sesi': fmtDate(row.tarikh_sesi),
       Hadir: row.hadir ? 'Ya' : 'Tidak',
       'Partner Naqib': row.partner_naqib ?? '',
       'Partner Hadir': row.partner_naqib === null ? '' : row.partner_hadir ? 'Ya' : 'Tidak',

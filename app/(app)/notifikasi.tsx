@@ -12,11 +12,10 @@ import { Screen } from '@/components/ui/screen';
 import { fetchMyNotifications, markNotificationsRead, type MemberNotification } from '@/lib/notifications';
 import { useGoBack } from '@/lib/navigation';
 import { useColors } from '@/lib/theme';
+import { fmtDateTime } from '@/lib/format-date';
 
 function timeLabel(iso: string): string {
-  const d = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear() + ', ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  return fmtDateTime(iso);
 }
 
 /** Peti masuk notifikasi ahli: program, peringatan, pengumuman dan notifikasi lain dalam 60 hari lepas. */

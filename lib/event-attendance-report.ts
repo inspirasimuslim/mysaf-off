@@ -94,7 +94,7 @@ export async function downloadEventAttendance(
       // orang yang mengimbas lajur, dan sifar bermaksud tepat di atas pin.
       'Jarak (meter)': distanceCell(row.distance_meters),
     })),
-    { cellDates: true, dateNF: 'yyyy-mm-dd hh:mm:ss' },
+    { cellDates: true, dateNF: 'dd-mm-yyyy hh:mm:ss' },
   );
   const book = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(book, sheet, 'Kehadiran');

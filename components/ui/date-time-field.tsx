@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
 
 import { TextField } from '@/components/ui/text-field';
+import { fmtDate, parseDateInput } from '@/lib/format-date';
 import { dateLabel, parseTime12, timeLabel12 } from '@/types/database';
 
 /**
@@ -65,20 +66,22 @@ export function DateTimeField({ label, mode, value, onChange, disabled = false }
     ia keadaan yang mesti dilalui untuk sampai ke '8:00' — jadi taipan disimpan
     apa adanya dan hanya dihantar ke atas apabila ia benar-benar terbaca.
   */
-  const [draft, setDraft] = useState(() => (mode === 'time' ? (value ? timeLabel12(value) : '') : value));
+  const [draft, setDraft] = useState(() => (mode === 'time' ? (value ? timeLabel12(value) : '') : fmtDate(value, value)));
 
   // Nilai boleh berubah dari luar (borang dimuatkan, jenis acara ditukar);
   // deraf mengekori nilai itu apabila ia bukan lagi bentuk lain bagi teks sama.
   useEffect(() => {
     if (mode !== 'time') {
-      setDraft(value);
+      // Tarikh dipapar dd-mm-yyyy; taipan yang sudah bermaksud nilai yang sama tidak ditimpa semasa menaip.
+      setDraft((current) => (parseDateInput(current) === value ? current : fmtDate(value, value)));
       return;
     }
     setDraft((current) => (parseTime12(current) === value ? current : value ? timeLabel12(value) : ''));
   }, [mode, value]);
 
   if (Platform.OS === 'web') {
-    const invalid = mode === 'time' && draft.trim().length > 0 && parseTime12(draft) === null;
+    const invalid =
+      draft.trim().length > 0 && (mode === 'time' ? parseTime12(draft) === null : parseDateInput(draft) === null);
 
     return (
       <TextField
@@ -88,11 +91,13 @@ export function DateTimeField({ label, mode, value, onChange, disabled = false }
           kotak di sebelahnya tidak lagi sejajar.
         */
         label={label}
-        placeholder={mode === 'date' ? 'YYYY-MM-DD' : '8:00 PM'}
-        value={mode === 'time' ? draft : value}
+        placeholder={mode === 'date' ? 'dd-mm-yyyy' : '8:00 PM'}
+        value={draft}
         onChangeText={(next) => {
           if (mode !== 'time') {
-            onChange(next);
+            setDraft(next);
+            const iso = parseDateInput(next);
+            if (iso) onChange(iso);
             return;
           }
           setDraft(next);
@@ -102,7 +107,7 @@ export function DateTimeField({ label, mode, value, onChange, disabled = false }
         editable={!disabled}
         autoCapitalize="characters"
         autoCorrect={false}
-        error={invalid ? 'Guna 8:00 PM atau 20:00.' : null}
+        error={invalid ? (mode === 'time' ? 'Guna 8:00 PM atau 20:00.' : 'Guna dd-mm-yyyy, cth 25-12-2026.') : null}
       />
     );
   }

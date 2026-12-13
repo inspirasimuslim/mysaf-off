@@ -23,6 +23,7 @@ import {
 } from '@/lib/business-ads';
 import { EKONOMI_DEPARTMENT, useDepartmentAccess } from '@/lib/department-access';
 import { useGoBack } from '@/lib/navigation';
+import { fmtDateTime } from '@/lib/format-date';
 
 const DEFAULT_DURATION = '30';
 type Mode = 'lulus' | 'tolak';
@@ -181,7 +182,7 @@ export default function AdminIklanDetailScreen() {
               {ad.no_keahlian ? ' · ' + ad.no_keahlian : ''} · WhatsApp {ad.no_whatsapp}
             </Text>
             {ad.teks_cta ? <Text className="text-sm text-ink-muted">Butang: {ad.teks_cta}</Text> : null}
-            <Text className="text-xs text-ink-faint">Dihantar {new Date(ad.submitted_at).toLocaleString('ms-MY')}</Text>
+            <Text className="text-xs text-ink-faint">Dihantar {fmtDateTime(ad.submitted_at)}</Text>
           </View>
 
           {ad.status_paparan === 'ditolak' && ad.sebab_tolak ? (

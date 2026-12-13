@@ -25,11 +25,12 @@ import {
 import { fetchSilibus, type SilibusRow } from '@/lib/perkaderan-program';
 import { sesiFlash } from '@/lib/sesi-flash';
 import type { UsrahGroup, UsrahSession } from '@/types/database';
+import { fmtDateWeekday } from '@/lib/format-date';
 
 function dateLabel(value: string): string {
   const parsed = new Date(value + 'T00:00:00');
   if (Number.isNaN(parsed.getTime())) return value;
-  return parsed.toLocaleDateString('ms-MY', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  return fmtDateWeekday(parsed);
 }
 
 function groupLabel(group: UsrahGroup): string {

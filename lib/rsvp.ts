@@ -7,6 +7,7 @@ import { UserError } from './errors';
 import type { DeliveryMode, DeliveryResult } from './file-delivery';
 import { supabase } from './supabase';
 import { deliverWorkbook } from './xlsx-download';
+import { fmtDateTime } from './format-date';
 
 /**
  * RSVP ahli untuk acara — lihat `20260913000027_event_rsvp.sql`.
@@ -115,7 +116,7 @@ export async function downloadRsvpList(
         Bermalam: hadir ? (row.bermalam ? 'Ya' : 'Tidak') : '',
         'Jumlah Makan': hadir ? 1 + anak : 0,
         'Jumlah Bermalam': hadir && row.bermalam ? 1 + anak : 0,
-        'Masa Response': new Date(row.responded_at).toLocaleString('ms-MY'),
+        'Masa Response': fmtDateTime(row.responded_at),
       };
     }),
   );

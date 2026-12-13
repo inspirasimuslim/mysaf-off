@@ -19,11 +19,12 @@ import { fetchAttendanceCounts, fetchGroup, fetchMadU, fetchSessions } from '@/l
 import { namaPendek } from '@/lib/perkaderan-pantauan';
 import { usePermissions } from '@/lib/permissions';
 import { generationLabel, type MemberPickerRow, type UsrahGroup, type UsrahMadU, type UsrahSession } from '@/types/database';
+import { fmtDate } from '@/lib/format-date';
 
 /** 'YYYY-MM-DD' -> '12 Sep 2026'. */
 function tarikh(value: string): string {
   const d = new Date(value + 'T00:00:00');
-  return Number.isNaN(d.getTime()) ? value : d.toLocaleDateString('ms-MY', { day: 'numeric', month: 'short', year: 'numeric' });
+  return Number.isNaN(d.getTime()) ? value : fmtDate(d);
 }
 
 /**

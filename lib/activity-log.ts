@@ -6,6 +6,7 @@ import { UserError } from './errors';
 import type { DeliveryMode, DeliveryResult } from './file-delivery';
 import { supabase } from './supabase';
 import { deliverWorkbook } from './xlsx-download';
+import { fmtDateTime } from './format-date';
 
 /**
  * Log Aktiviti Admin — bacaan sahaja.
@@ -162,7 +163,7 @@ export async function downloadAdminActivityLog(
       Sasaran: targetLabel(row),
       'Medan Diubah': changedFields(row.details),
       // Waktu tempatan peranti — log dibaca oleh orang yang berada di zon sama.
-      'Tarikh & Masa': new Date(row.created_at).toLocaleString('ms-MY'),
+      'Tarikh & Masa': fmtDateTime(row.created_at),
     })),
   );
   const book = XLSX.utils.book_new();

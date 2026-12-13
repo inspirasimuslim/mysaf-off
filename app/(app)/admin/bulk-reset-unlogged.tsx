@@ -22,6 +22,7 @@ import {
   type BulkResetSummary,
   type PendingFirstLogin,
 } from '@/lib/temp-password';
+import { fmtDateTime } from '@/lib/format-date';
 
 /** Perkataan yang mesti ditaip penuh sebelum butang sahkan hidup. */
 const CONFIRM_WORD = 'RESET';
@@ -205,7 +206,7 @@ export default function BulkResetUnloggedScreen() {
                   <Line label="Kata laluan baharu" value={summary.password} />
                   <Line
                     label="Sah sehingga"
-                    value={summary.expires_at ? new Date(summary.expires_at).toLocaleString('ms-MY') : '—'}
+                    value={summary.expires_at ? fmtDateTime(summary.expires_at) : '—'}
                   />
                 </View>
               </Card>

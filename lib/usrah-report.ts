@@ -8,6 +8,7 @@ import { rpcAll } from './rpc-all';
 import { MONTH_LABELS } from './usrah-import';
 import type { UsrahAttendanceSource, UsrahRecordedBy } from './usrah';
 import { deliverWorkbook } from './xlsx-download';
+import { fmtDate } from './format-date';
 
 /**
  * Laporan kehadiran usrah setahun sebagai fail .xlsx — dua helaian.
@@ -156,7 +157,7 @@ function buildDetailSheet(members: MemberRows[], year: number): XLSX.WorkSheet {
         Tahun: year,
         'Kawasan Dihadiri': month.kawasan_attended ?? '',
         'Nama Tempat': month.location_text ?? '',
-        Tarikh: month.attended_date ?? '',
+        Tarikh: fmtDate(month.attended_date),
         Sumber: month.attendance_source ? SOURCE_LABEL[month.attendance_source] : '',
         'Direkod Oleh': month.recorded_by ? RECORDED_BY_LABEL[month.recorded_by] : '',
       });

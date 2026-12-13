@@ -30,6 +30,7 @@ import {
   type YuranPayment,
   type YuranSummary,
 } from '@/lib/yuran';
+import { fmtDateTime } from '@/lib/format-date';
 
 /**
  * Yuran keahlian, seperti dilihat oleh ahli sendiri.
@@ -259,7 +260,7 @@ export default function YuranScreen() {
                   </View>
 
                   <Text className="mt-2 text-xs text-ink-muted">
-                    {'Tahun ' + row.year + ' · ' + new Date(row.created_at).toLocaleString('ms-MY')}
+                    {'Tahun ' + row.year + ' · ' + fmtDateTime(row.created_at)}
                     {row.note ? ' · ' + row.note : ''}
                   </Text>
 

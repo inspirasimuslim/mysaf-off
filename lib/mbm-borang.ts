@@ -6,6 +6,7 @@ import { appendExportSheet, fetchAllRpcRows } from './member-export';
 import type { ExportSheet } from './member-export-sheets';
 import { supabase } from './supabase';
 import { deliverWorkbook } from './xlsx-download';
+import { fmtDate, fmtTime } from './format-date';
 
 /**
  * Majlis Baitul Muslim (MBM) — borang kecenderungan awal (migration 171).
@@ -123,8 +124,8 @@ function exportSheet(rows: MbmPanelRow[]): ExportSheet {
     rows: rows.map((row) => {
       const date = new Date(row.created_at);
       return {
-        Tarikh: date.toLocaleDateString('en-GB'),
-        Masa: date.toLocaleTimeString('en-MY', { hour: 'numeric', minute: '2-digit' }),
+        Tarikh: fmtDate(date),
+        Masa: fmtTime(date),
         'Nombor Ahli': row.nombor_ahli ?? '',
         Nama: row.nama,
         Generasi: row.generasi ?? '',

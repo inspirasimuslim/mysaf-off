@@ -1,6 +1,7 @@
 import { errorCode, toMalayError } from './errors';
 import { readJpegBytes } from './image-upload';
 import { supabase } from './supabase';
+import { fmtDate } from './format-date';
 
 /**
  * Permohonan Bantuan Zakat (one-off) — migration 148.
@@ -316,7 +317,7 @@ export function formatTarikh(iso: string | null | undefined): string {
   if (!iso) return '—';
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '—';
-  return date.getDate() + ' ' + MONTHS[date.getMonth()] + ' ' + date.getFullYear();
+  return fmtDate(date);
 }
 
 /** Mesej kejayaan untuk ahli bila diluluskan. Sengaja TIDAK menyebut bayaran atau tarikh bayar. */

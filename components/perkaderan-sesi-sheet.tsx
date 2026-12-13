@@ -10,6 +10,7 @@ import { fetchMembersForPicker } from '@/lib/members';
 import { fetchAttendanceCandidates, fetchSession, fetchSessionPencatat, fetchSessionTetamu, type AttendanceCandidate, type SessionTetamu } from '@/lib/perkaderan';
 import { fetchSilibus } from '@/lib/perkaderan-program';
 import type { UsrahSession } from '@/types/database';
+import { fmtDate, fmtDateWeekday } from '@/lib/format-date';
 
 type Props = {
   /** Sesi yang dibuka; `null` = tutup. */
@@ -45,12 +46,12 @@ type Data = {
 
 function tarikhPenuh(value: string): string {
   const d = new Date(value + 'T00:00:00');
-  return Number.isNaN(d.getTime()) ? value : d.toLocaleDateString('ms-MY', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  return Number.isNaN(d.getTime()) ? value : fmtDateWeekday(d);
 }
 
 function tarikhPendek(value: string): string {
   const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? value : d.toLocaleDateString('ms-MY', { day: 'numeric', month: 'short', year: 'numeric' });
+  return Number.isNaN(d.getTime()) ? value : fmtDate(d);
 }
 
 async function muat(id: string): Promise<Data> {

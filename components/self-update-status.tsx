@@ -3,17 +3,13 @@ import { Pressable, Text, View } from 'react-native';
 
 import { BIRTHDAY_GOLD } from '@/constants/theme';
 import { useColors } from '@/lib/theme';
+import { fmtDateTime } from '@/lib/format-date';
 
 const SHORT_MONTHS = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'];
 
 /** Tarikh + masa sebenar, contoh "30 Sep 2026, 11:14 AM" (jam 12 jam, waktu peranti). */
 export function formatSelfUpdated(iso: string): string {
-  const then = new Date(iso);
-  const hours = then.getHours();
-  const hour12 = hours % 12 === 0 ? 12 : hours % 12;
-  const minutes = String(then.getMinutes()).padStart(2, '0');
-  const meridiem = hours < 12 ? 'AM' : 'PM';
-  return `${then.getDate()} ${SHORT_MONTHS[then.getMonth()]} ${then.getFullYear()}, ${hour12}:${minutes} ${meridiem}`;
+  return fmtDateTime(iso);
 }
 
 /*

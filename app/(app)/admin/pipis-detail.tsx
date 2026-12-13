@@ -30,6 +30,7 @@ import {
   type PipisSummary,
 } from '@/lib/pipis';
 import { displayAmount } from '@/lib/toyyibpay';
+import { fmtDateTime } from '@/lib/format-date';
 
 type Banner = { tone: 'positive' | 'negative'; message: string } | null;
 
@@ -223,7 +224,7 @@ export function PipisDetailView({
                     />
                   </View>
                   <Text className="mt-2 text-xs text-ink-muted">
-                    {new Date(row.created_at).toLocaleString('ms-MY')}
+                    {fmtDateTime(row.created_at)}
                     {row.note ? ' · ' + row.note : ''}
                   </Text>
                 </View>

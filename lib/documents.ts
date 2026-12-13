@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 
 import { edgeMessage } from './members';
 import { supabase } from './supabase';
+import { fmtDate } from './format-date';
 
 /**
  * Library Dokumen ("Arkib") — Google Drive Shared Drive, terbuka kepada semua
@@ -47,7 +48,7 @@ const MONTHS = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', '
 export function formatUploadDate(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
-  return date.getDate() + ' ' + MONTHS[date.getMonth()] + ' ' + date.getFullYear();
+  return fmtDate(date);
 }
 
 export type DocumentKind = 'pdf' | 'word' | 'excel' | 'slide' | 'image' | 'other';

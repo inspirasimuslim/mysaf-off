@@ -12,6 +12,7 @@ import {
   type Member,
   type Option,
 } from '@/types/database';
+import { fmtDateTime } from './format-date';
 
 /**
  * Bentuk fail keahlian — dikongsi oleh eksport penuh dan template muat naik.
@@ -199,7 +200,7 @@ export type MemberExportRow = Omit<Member, 'id' | 'user_id' | 'avatar_url' | 'se
 function dateTime(value: string | null): string {
   if (!value) return '';
   const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? '' : parsed.toLocaleString('ms-MY');
+  return Number.isNaN(parsed.getTime()) ? '' : fmtDateTime(parsed);
 }
 
 /**

@@ -23,6 +23,7 @@ import {
   type GatewayKind,
   type GatewayStatus,
 } from '@/lib/toyyibpay';
+import { fmtDate } from '@/lib/format-date';
 
 /**
  * Bayaran online ToyyibPay — satu aliran untuk PIPIS dan Yuran.
@@ -327,7 +328,7 @@ export function OnlinePaymentForm({
                 'Bayaran ' +
                 formatAmount(latest.amount) +
                 ' (' +
-                new Date(latest.created_at).toLocaleDateString('ms-MY') +
+                fmtDate(latest.created_at) +
                 ') sedang diproses. Semak semula sebentar lagi.' +
                 (pending.length > 1 ? ' ' + (pending.length - 1) + ' lagi bil belum selesai dalam sejarah di bawah.' : '')
               }

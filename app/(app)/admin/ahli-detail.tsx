@@ -43,6 +43,7 @@ import {
   type School,
 } from '@/types/database';
 import { useColors } from '@/lib/theme';
+import { fmtDateTime } from '@/lib/format-date';
 
 type Banner = { tone: 'positive' | 'negative'; message: string } | null;
 
@@ -230,7 +231,7 @@ export function AhliDetailView({
           ' ditetapkan semula kepada "' +
           result.password +
           '", sah sehingga ' +
-          new Date(result.expires_at).toLocaleString('ms-MY') +
+          fmtDateTime(result.expires_at) +
           '. Ahli akan dipaksa menetapkan kata laluan baharu semasa log masuk seterusnya.',
       });
     } catch (caught) {

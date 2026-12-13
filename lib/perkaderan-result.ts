@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { fmtDate } from './format-date';
 
 /*
   Result Perkaderan — satu sumber kebenaran untuk skrin Result dan Excel Jawatankuasa Merit.
@@ -729,7 +730,7 @@ export async function downloadPerkaderanResult(
       XLSX,
       ['Tarikh', 'Kumpulan', 'Jenis', 'Silibus', 'Topik', 'Lokasi', 'Masa mula', 'Masa tamat', 'Hadir', 'Peluang hadir', 'Kehadiran', 'Tetamu berdaftar', 'Tetamu lain', 'Direkod oleh', 'Direkod pada', 'Sumber'],
       r.sesi.map((s) => [
-        s.tarikh, gLabel.get(s.group_id) ?? '', s.jenis === 'bonding' ? 'Bonding' : 'Fikrah', s.silibus, s.topik, s.lokasi, s.masa_mula?.slice(0, 5) ?? null, s.masa_tamat?.slice(0, 5) ?? null,
+        fmtDate(s.tarikh), gLabel.get(s.group_id) ?? '', s.jenis === 'bonding' ? 'Bonding' : 'Fikrah', s.silibus, s.topik, s.lokasi, s.masa_mula?.slice(0, 5) ?? null, s.masa_tamat?.slice(0, 5) ?? null,
         s.hadir, s.peluang, s.hadir !== null && s.peluang ? s.hadir / s.peluang : null, s.tetamu_berdaftar, s.tetamu_lain, s.pencatat, s.direkod_pada, s.sumber ? 'Import' : 'Aplikasi',
       ]),
       { lebar: [12, 30, 10, 14, 36, 22, 10, 10, 8, 12, 11, 15, 11, 28, 13, 10], peratus: [10] },
@@ -743,7 +744,7 @@ export async function downloadPerkaderanResult(
     buatSheet(
       XLSX,
       ['Tamrin', 'Jenis', 'Tingkatan', 'Tarikh', 'Tarikh sementara', 'Hadir', 'Sepatutnya hadir', 'Kehadiran'],
-      r.tamrin.map((t) => [t.nama, jenisTamrinLabel(t.jenis), tingkatanPendek(t.tingkatan), t.tarikh, ya(t.tarikh_dianggar), t.hadir, t.layak, t.layak > 0 ? t.hadir / t.layak : null]),
+      r.tamrin.map((t) => [t.nama, jenisTamrinLabel(t.jenis), tingkatanPendek(t.tingkatan), fmtDate(t.tarikh), ya(t.tarikh_dianggar), t.hadir, t.layak, t.layak > 0 ? t.hadir / t.layak : null]),
       { lebar: [52, 12, 10, 12, 16, 8, 16, 11], peratus: [7] },
     ),
     'Tamrin',
@@ -756,7 +757,7 @@ export async function downloadPerkaderanResult(
       buatSheet(
         XLSX,
         ['Ujian', 'Tarikh', 'Markah penuh', 'Markah lulus', "Mad'u dinilai", 'Purata (%)'],
-        r.ujian.map((u) => [u.nama, u.tarikh, u.penuh, u.lulus, u.dinilai, u.purata_pct === null ? null : u.purata_pct / 100]),
+        r.ujian.map((u) => [u.nama, fmtDate(u.tarikh), u.penuh, u.lulus, u.dinilai, u.purata_pct === null ? null : u.purata_pct / 100]),
         { lebar: [40, 12, 14, 14, 14, 12], peratus: [5] },
       ),
       'Ujian',

@@ -16,6 +16,7 @@ import {
 import { toMalayError } from '@/lib/errors';
 import { useGoBack } from '@/lib/navigation';
 import { usePermissions } from '@/lib/permissions';
+import { fmtDateTime } from '@/lib/format-date';
 
 type Banner = { tone: 'positive' | 'negative'; message: string } | null;
 
@@ -84,7 +85,7 @@ export default function PermintaanPadamAkaunScreen() {
                 {row.generasi ? ' · ' + row.generasi : ''}
               </Text>
               <Text className="text-sm text-ink-muted">
-                {new Date(row.created_at).toLocaleString('ms-MY') + ' · ' + row.status}
+                {fmtDateTime(row.created_at) + ' · ' + row.status}
               </Text>
               {row.alasan ? <Text className="text-sm text-ink">{row.alasan}</Text> : null}
               {row.status === 'pending' ? (

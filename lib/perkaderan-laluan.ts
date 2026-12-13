@@ -194,7 +194,7 @@ export function tarikhPendek(iso: string | null | undefined): string {
   if (!iso) return '-';
   const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
   if (!y || !m || !d) return '-';
-  return d + ' ' + BULAN[m - 1] + ' ' + y;
+  return String(d).padStart(2, '0') + '-' + String(m).padStart(2, '0') + '-' + y;
 }
 
 /** Hari dari `dari` hingga `hingga` (ISO tarikh); negatif bila sudah lepas. */

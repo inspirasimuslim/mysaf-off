@@ -13,6 +13,7 @@ import { fetchAppFeedback, type AppFeedbackRow } from '@/lib/app-feedback';
 import { toMalayError } from '@/lib/errors';
 import { useGoBack } from '@/lib/navigation';
 import { usePermissions } from '@/lib/permissions';
+import { fmtDateTime } from '@/lib/format-date';
 
 /** Maklum balas aplikasi — Super Admin sahaja, baca sahaja (tiada edit/padam). */
 export default function AppFeedbackScreen() {
@@ -70,7 +71,7 @@ export default function AppFeedbackScreen() {
                 {row.full_name}
                 {row.generasi ? '  ·  ' + row.generasi : ''}
               </Text>
-              <Text className="mt-0.5 text-xs text-ink-muted">{new Date(row.created_at).toLocaleString('ms-MY')}</Text>
+              <Text className="mt-0.5 text-xs text-ink-muted">{fmtDateTime(row.created_at)}</Text>
               <Text className="mt-3 text-sm leading-5 text-ink" selectable>
                 {row.message}
               </Text>

@@ -32,8 +32,9 @@ import { deliveryMessage, type DeliveryMode } from '@/lib/file-delivery';
 import { useGoBack } from '@/lib/navigation';
 import { useIsDesktop } from '@/lib/use-desktop';
 import { usePermissions } from '@/lib/permissions';
-import { MONTH_NAMES, ROLE_LABEL } from '@/types/database';
+import { ROLE_LABEL } from '@/types/database';
 import { useColors } from '@/lib/theme';
+import { fmtDate } from '@/lib/format-date';
 
 /** Pemisah "·" sebagai escape — lihat supabase/functions/admin-create-member. */
 const SEP = ' · ';
@@ -42,8 +43,7 @@ const SEP = ' · ';
 const OPEN_BY_DEFAULT = 3;
 
 function formatDay(iso: string): string {
-  const d = new Date(iso);
-  return `${d.getDate()} ${MONTH_NAMES[d.getMonth()]} ${d.getFullYear()}`;
+  return fmtDate(iso);
 }
 
 function formatTime(iso: string): string {

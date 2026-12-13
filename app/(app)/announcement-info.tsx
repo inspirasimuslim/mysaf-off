@@ -11,6 +11,7 @@ import { Screen } from '@/components/ui/screen';
 import { fetchAnnouncement } from '@/lib/announcements';
 import { useGoBack } from '@/lib/navigation';
 import type { Announcement } from '@/types/database';
+import { fmtDate } from '@/lib/format-date';
 
 /**
  * Satu pengumuman, penuh.
@@ -70,7 +71,7 @@ export default function AnnouncementInfoScreen() {
       <ScreenHeader
         eyebrow="Pengumuman"
         title={announcement.title}
-        subtitle={new Date(announcement.created_at).toLocaleDateString('ms-MY')}
+        subtitle={fmtDate(announcement.created_at)}
         onBackPress={goBack}
       />
 

@@ -29,6 +29,7 @@ import {
   type ZakatInfaqAdminRow,
   type ZakatInfaqAdminSummary,
 } from '@/lib/zakat-infaq';
+import { fmtDateTime } from '@/lib/format-date';
 
 const PAGE = 100;
 type Filter = 'semua' | GatewayStatus;
@@ -205,7 +206,7 @@ export default function AdminInfaqZakatScreen() {
                   {ringgitInfaq(row.status === 'success' ? row.amount : (row.requested_amount ?? 0))}
                 </Text>
                 <Text className="mt-1 text-xs text-ink-muted">
-                  {(row.nombor_ahli ? row.nombor_ahli + ' · ' : '') + new Date(row.created_at).toLocaleString('ms-MY')}
+                  {(row.nombor_ahli ? row.nombor_ahli + ' · ' : '') + fmtDateTime(row.created_at)}
                   {row.note ? ' · ' + row.note : ''}
                 </Text>
               </View>

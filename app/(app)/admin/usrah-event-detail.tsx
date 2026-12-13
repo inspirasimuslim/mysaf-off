@@ -54,6 +54,7 @@ import {
   type EventMode,
   type UsrahEvent,
 } from '@/types/database';
+import { fmtDateTime } from '@/lib/format-date';
 
 type Banner = { tone: 'positive' | 'info' | 'negative'; message: string } | null;
 
@@ -463,7 +464,7 @@ export default function UsrahEventDetailScreen() {
             stacked={isWide ? false : true}
             token={event.qr_token}
             eventName={event.name}
-            subtitle={'Sah sehingga ' + new Date(event.valid_until).toLocaleString('ms-MY')}
+            subtitle={'Sah sehingga ' + fmtDateTime(event.valid_until)}
             dimmed={!event.qr_enabled || status !== 'aktif'}>
             <View className="flex-row flex-wrap items-center gap-2">
               <Badge label={USRAH_EVENT_STATUS_LABEL[status]} tone={STATUS_TONE[status]} />

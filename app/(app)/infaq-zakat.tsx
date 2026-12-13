@@ -22,6 +22,7 @@ import { fetchMyMemberLinked } from '@/lib/members';
 import { useGoBack } from '@/lib/navigation';
 import { displayAmount } from '@/lib/toyyibpay';
 import { fetchZakatInfaqHistory, ringgitInfaq, summarizeZakatInfaq, type ZakatInfaqRow } from '@/lib/zakat-infaq';
+import { fmtDateTime } from '@/lib/format-date';
 
 /**
  * Infaq Tabung Zakat (migration 154), seperti dilihat ahli sendiri: bayar online melalui
@@ -149,7 +150,7 @@ export default function InfaqZakatScreen() {
                   </View>
 
                   <Text className="mt-2 text-xs text-ink-muted">
-                    {new Date(row.created_at).toLocaleString('ms-MY')}
+                    {fmtDateTime(row.created_at)}
                     {row.note ? ' · ' + row.note : ''}
                   </Text>
 

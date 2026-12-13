@@ -15,10 +15,11 @@ import { useGoBack } from '@/lib/navigation';
 import { fetchPrestasiDetail, fetchPrestasiUjianMadU, pct, type PrestasiDetail, type PrestasiUjianMadU } from '@/lib/perkaderan-program';
 import { usePermissions } from '@/lib/permissions';
 import { useColors } from '@/lib/theme';
+import { fmtDayMonth } from '@/lib/format-date';
 
 function dateLabel(value: string): string {
   const d = new Date(value + 'T00:00:00');
-  return Number.isNaN(d.getTime()) ? value : d.toLocaleDateString('ms-MY', { day: 'numeric', month: 'short' });
+  return Number.isNaN(d.getTime()) ? value : fmtDayMonth(d);
 }
 
 /** Prestasi seorang mad'u: usrah dan tamrin yang berlangsung selepas dia ditambah, hadir/tidak. Admin Lajnah / Super Admin sahaja. */

@@ -106,7 +106,7 @@ export type ChangelogEntry = {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     version: '1.3.29',
-    date: '13 Okt 2026',
+    date: '13-10-2026',
     highlights: [
       'Maklum Balas kini dihantar kepada department pilihan anda; setiap department mempunyai peti masuk dan notifikasi sendiri.',
       'Seksyen baharu dalam Admin Hub: TSUA, LHESA, LPN, LM dan I-GEM.',
@@ -116,7 +116,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     version: '1.3.30',
-    date: '13 Okt 2026',
+    date: '13-10-2026',
     highlights: [
       'Ciri-ciri MySAFF: senarai lengkap ciri app dalam Bahasa Malaysia di tab Direktori.',
       'Notifikasi "Apa yang baharu" selepas app dikemas kini.',
@@ -124,7 +124,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     version: '1.3.31',
-    date: '14 Okt 2026',
+    date: '14-10-2026',
     highlights: [
       'Header skrin Utama kini bertema mengikut perayaan dan hari jadi anda.',
       'NGO Rasmi: perihal, tahun penubuhan dan jawatankuasa terkini 7 NGO persatuan.',
@@ -135,7 +135,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     version: '1.3.32',
-    date: '19 Okt 2026',
+    date: '19-10-2026',
     highlights: [
       'Kehadiran usrah: bulan yang sudah tamat tanpa rekod kini dikira tidak hadir secara automatik (hitam pada jalur), dan ahli baharu dikira bermula bulan menyertai.',
       'Jalur usrah lebih mudah dibaca: tanda ✓ / ✕, legenda dan teks lebih besar.',
@@ -150,7 +150,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     version: '1.3.33',
-    date: '19 Nov 2026',
+    date: '19-11-2026',
     highlights: [
       'Log masuk kini menyebut cap jari dan pengecaman wajah (notis Utama, Tetapan dan skrin log masuk).',
       'Eksport Excel kehadiran usrah dan transaksi kini lengkap untuk semua ahli (sebelum ini terpotong pada 1,000 baris).',
@@ -162,7 +162,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     version: '1.3.34',
-    date: '25 Nov 2026',
+    date: '25-11-2026',
     highlights: [
       'Majlis Baitul Muslim kini dalam app: maklumat MBM, artikel Konsep The Big Rock dan borang kecenderungan awal ahli untuk berMBM.',
       'Hanya panel yang dipilih menerima permohonan; panel lain dan admin tidak melihat butiran pemohon.',
@@ -172,7 +172,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     version: '1.3.35',
-    date: '25 Nov 2026',
+    date: '25-11-2026',
     highlights: [
       'Notifikasi program, usrah dan pengumuman: program baharu, peringatan 24 jam dan 2 jam sebelum bermula, serta perubahan atau pembatalan.',
       'Loceng Notifikasi di bahagian atas setiap skrin dengan peti masuk 60 hari.',

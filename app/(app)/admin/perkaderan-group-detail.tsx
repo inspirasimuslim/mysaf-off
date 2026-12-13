@@ -39,6 +39,7 @@ import {
 } from '@/lib/perkaderan';
 import { usePermissions } from '@/lib/permissions';
 import { TINGKATAN_OPTIONS, type MemberPickerRow, type Option, type UsrahGroup, type UsrahMadU, type UsrahSession } from '@/types/database';
+import { fmtDate } from '@/lib/format-date';
 
 type Banner = { tone: 'positive' | 'info' | 'negative'; message: string } | null;
 
@@ -46,7 +47,7 @@ type Banner = { tone: 'positive' | 'info' | 'negative'; message: string } | null
 function dateLabel(value: string): string {
   const parsed = new Date(value + 'T00:00:00');
   if (Number.isNaN(parsed.getTime())) return value;
-  return parsed.toLocaleDateString('ms-MY', { day: 'numeric', month: 'short', year: 'numeric' });
+  return fmtDate(parsed);
 }
 
 /** Pilihan rasmi, ditambah nilai semasa sebagai "(tidak dikenali)" jika ia di luar senarai. */
@@ -55,12 +56,11 @@ function withUnrecognised(options: Option<string>[], current: string | null): Op
   return [...options, { value: current, label: current + ' (tidak dikenali)' }];
 }
 
-/** Tarikh padam automatik = 6 bulan selepas dinyahaktifkan (DD/MM/YYYY). */
+/** Tarikh padam automatik = 6 bulan selepas dinyahaktifkan (DD-MM-YYYY). */
 function purgeDateLabel(inactiveIso: string): string {
   const d = new Date(inactiveIso);
   d.setMonth(d.getMonth() + 6);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear();
+  return fmtDate(d);
 }
 
 export default function PerkaderanGroupDetailScreen() {
