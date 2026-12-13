@@ -16,7 +16,7 @@ import {
   fetchIjtimaPhotos,
   labelGenerasi,
   peratusHadir,
-  tarikhIG,
+  tarikhIGPenuh,
   type IjtimaMember,
   type IjtimaPhoto,
   type IjtimaReport,
@@ -106,33 +106,84 @@ export function IjtimaDetailModal({
         visible={report !== null}
         title={
           report
-            ? (bahagian === "galeri" ? "Galeri IG " : "IG ") +
-              labelGenerasi(report.generasi) +
-              " · " +
-              tarikhIG(report)
+            ? (bahagian === "galeri"
+                ? "Galeri Ijtima' Generasi "
+                : "Ijtima' Generasi ") + labelGenerasi(report.generasi)
             : ""
         }
-        description={report ? report.lokasi : undefined}
+        description={undefined}
         onClose={onClose}
       >
         {report ? (
           <View className="gap-4">
             {bahagian !== "galeri" ? (
               <>
-                <View className="gap-1.5">
-                  <Row label="Pelapor" value={report.nama_pelapor} />
-                  <Row label="Tarikh" value={tarikhIG(report)} />
-                  <Row
-                    label="Kehadiran"
-                    value={
-                      report.bil_hadir +
-                      " daripada " +
-                      report.bil_ahli +
-                      (peratus !== null ? " (" + peratus + "%)" : "")
-                    }
-                  />
+                <View className="gap-0.5">
+                  <Text className="text-lg font-semibold text-ink">
+                    {report.lokasi}
+                  </Text>
+                  <Text className="text-base text-ink">
+                    {tarikhIGPenuh(report)}
+                  </Text>
+                  <Text className="text-base font-medium text-primary">
+                    Hadir {report.bil_hadir}/{report.bil_ahli}
+                    {peratus !== null ? " (" + peratus + "%)" : ""}
+                  </Text>
+                  <Text className="mt-1 text-xs text-ink-faint">
+                    Dihantar oleh {report.nama_pelapor}
+                  </Text>
                 </View>
+              </>
+            ) : null}
 
+            {true ? (
+              <View className="gap-2">
+                {error ? <Notice tone="negative" message={error} /> : null}
+                {photos.length === 0 && !error && bahagian === "galeri" ? (
+                  <Text className="text-sm text-ink-muted">
+                    Tiada gambar dimuat naik.
+                  </Text>
+                ) : null}
+                <View className="flex-row flex-wrap" style={{ gap: 6 }}>
+                  {photos.map((photo, index) => (
+                    <Pressable
+                      key={photo.id}
+                      accessibilityRole="button"
+                      accessibilityLabel="Lihat gambar penuh"
+                      onPress={() => setViewing(index)}
+                      style={{ width: "49%", aspectRatio: 4 / 3 }}
+                      className="overflow-hidden rounded-field bg-background active:opacity-70"
+                    >
+                      {token ? (
+                        <Image
+                          source={driveImageSource(photo.drive_file_id, token)}
+                          style={{ width: "100%", height: "100%" }}
+                          contentFit="cover"
+                        />
+                      ) : null}
+                      {report.boleh_sunting ? (
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel="Padam gambar"
+                          hitSlop={8}
+                          onPress={() => setPendingDelete(photo)}
+                          className="absolute right-1 top-1 rounded-pill bg-black/60 p-1.5 active:opacity-70"
+                        >
+                          <Ionicons
+                            name="trash-outline"
+                            size={14}
+                            color="#fff"
+                          />
+                        </Pressable>
+                      ) : null}
+                    </Pressable>
+                  ))}
+                </View>
+              </View>
+            ) : null}
+
+            {bahagian !== "galeri" ? (
+              <>
                 <View className="gap-1">
                   <Text className="text-sm font-medium text-ink-muted">
                     Ringkasan program
@@ -174,55 +225,6 @@ export function IjtimaDetailModal({
                   )}
                 </View>
               </>
-            ) : null}
-
-            {bahagian !== "info" ? (
-              <View className="gap-2">
-                <Text className="text-sm font-medium text-ink-muted">
-                  Gambar ({photos.length})
-                </Text>
-                {error ? <Notice tone="negative" message={error} /> : null}
-                {photos.length === 0 && !error ? (
-                  <Text className="text-sm text-ink-muted">
-                    Tiada gambar dimuat naik.
-                  </Text>
-                ) : null}
-                <View className="flex-row flex-wrap" style={{ gap: 6 }}>
-                  {photos.map((photo, index) => (
-                    <Pressable
-                      key={photo.id}
-                      accessibilityRole="button"
-                      accessibilityLabel="Lihat gambar penuh"
-                      onPress={() => setViewing(index)}
-                      style={{ width: "32%", aspectRatio: 1 }}
-                      className="overflow-hidden rounded-field bg-background active:opacity-70"
-                    >
-                      {token ? (
-                        <Image
-                          source={driveImageSource(photo.drive_file_id, token)}
-                          style={{ width: "100%", height: "100%" }}
-                          contentFit="cover"
-                        />
-                      ) : null}
-                      {report.boleh_sunting ? (
-                        <Pressable
-                          accessibilityRole="button"
-                          accessibilityLabel="Padam gambar"
-                          hitSlop={8}
-                          onPress={() => setPendingDelete(photo)}
-                          className="absolute right-1 top-1 rounded-pill bg-black/60 p-1.5 active:opacity-70"
-                        >
-                          <Ionicons
-                            name="trash-outline"
-                            size={14}
-                            color="#fff"
-                          />
-                        </Pressable>
-                      ) : null}
-                    </Pressable>
-                  ))}
-                </View>
-              </View>
             ) : null}
 
             {report.boleh_sunting && onEdit ? (
@@ -334,14 +336,5 @@ export function IjtimaDetailModal({
         onCancel={() => setPendingDelete(null)}
       />
     </>
-  );
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <View className="flex-row gap-2">
-      <Text className="w-24 text-sm text-ink-muted">{label}</Text>
-      <Text className="flex-1 text-sm font-medium text-ink">{value}</Text>
-    </View>
   );
 }
