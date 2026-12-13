@@ -1191,3 +1191,21 @@ Rujukan: `20261213000200_naqib_status_ikut_kumpulan.sql`. Naqib/naqibah AKTIF (`
 
 # Pantauan Usrah Sekolah: kumpulan baca-sahaja, tiada pautan naqib (2026-12-13, migration 201, sudah live di produksi)
 Rujukan: `app/(app)/admin/perkaderan-kumpulan-info.tsx` (BAHARU), `perkaderan-groups.tsx`, `components/perkaderan-sesi-sheet.tsx`, `20261213000201_sesi_pencatat.sql`. Nama naqib dalam Pantauan kini teks biasa (tiada pautan ke sejarah naqib). Ketuk K# (semua mod) -> skrin baca-sahaja perjalanan usrah kumpulan: naqib (utama/kedua/tambahan, tanpa pautan), senarai mad'u, senarai sesi (terkini dahulu, jenis, tajuk, bilangan hadir). Ketuk sesi -> `SesiSheet`: naqib kumpulan, **naqib hadir**, tempat/masa/silibus/ulasan, kehadiran x/y dengan senarai hadir dan tidak hadir. Butang `Sunting sesi` (Super Admin / admin Lajnah Perkaderan can_edit sahaja; juga pada helaian sesi dari kod bulan) membuka `usrah-session-form` (info usrah + kehadiran mad'u). Tiada pilihan sunting lain pada skrin ini. KETERBATASAN: sistem TIDAK merekod kehadiran setiap naqib bagi sesi; 'naqib hadir' = naqib yang merekod sesi (RPC `perkaderan_sesi_pencatat`, migration 201) + rakan naqib ditanda hadir (sesi lama). Kesemua 110 sesi sedia ada ialah import (tiada pencatat) jadi dipapar 'Tidak direkod'; sesi yang direkod naqib dalam app dari sekarang akan ada nama.
+
+# Laporan Kehadiran Usrah format PIC (2026-12-13, migration 202, sudah live di produksi)
+Rujukan: `supabase/migrations/20261213000202_grid_kehadiran_usrah.sql`, `lib/perkaderan-grid-report.ts`, butang di `admin/perkaderan-groups.tsx`
+("Muat Turun Kehadiran Usrah (Format PIC)"). Menggantikan Google Sheet manual "KEHADIRAN USRAH (2026)" milik PIC.
+- **Data sejarah**: `sekolah_usrah_grid` (mad_u_id, tahun, bulan, `ff` = kod Fikrah dihadiri cth "F1, F2", `fb` = bilangan Bonding) + `sekolah_usrah_mad_u.urutan`
+  (nombor dalam kumpulan). Diimport SEKALI daripada 4 helaian 2026 (Falahiah/Naim F5 dan F4): 161 mad'u, 509 sel. Table terkunci (SELECT sahaja untuk
+  Super Admin/can_view_perkaderan; tiada tulis dari klien).
+- **RPC `perkaderan_grid_export(tahun)`** (Super Admin/can_view_perkaderan): kumpulan aktif + naqib + mad'u + TAQ/Tampenor/QTC (daripada `perkaderan_tamrin_attendance`
+  ikut `jenis`) + kehadiran bulanan. Sesi yang direkod dalam app (`sekolah_usrah_attendance` + `silibus_ids`, jenis fikrah/bonding) DITERBITKAN semula dan
+  MENGATASI grid sejarah bagi bulan yang sama — jadi laporan terus hidup selepas naqib mula merekod dalam app. Kod Fikrah diterbit sebagai "F"+urutan silibus.
+- **Excel**: `xlsx-js-style` (SheetJS biasa tiada warna/fon) + `fflate` untuk membekukan panel (I11) selepas tulis. Satu helaian "DATA KUMPULAN" (senarai
+  nuqaba' + ringkasan ikut generasi/sekolah/jantina) dan satu helaian setiap sekolah+tingkatan (nama "FALAHIAH I28 (F5 2026)"). Formula kekal hidup (%, BIL, TOTAL).
+  Pemformatan bersyarat Google Sheet diganti warna tetap (BIL/FB merah 0, hijau >=1). Kolum % pada sheet asal tidak pernah berwarna (peraturan bandingkan teks "10%"), jadi tidak ditiru.
+- **Beza daripada sheet PIC (disengajakan)**: kumpulan tanpa mad'u (cth Hidayah) tidak dipaparkan/dikira; bilangan mad'u/nuqaba' dikira daripada data sebenar (teks
+  "44 ORANG" dalam sheet asal lapuk); tajuk helaian dijana daripada generasi (sheet asal ada tajuk tersalah, cth "TINGKATAN 4 ... - 2025" pada helaian F5); tajuk Fikrah
+  bulanan guna set Falahiah bagi setiap tingkatan (T3 tiada); jantina mad'u diteka daripada "bin/binti" (tiada dalam DB).
+- Mad'u yang namanya mengandungi apostrof dalam data import: JANGAN gandakan `'` dalam literal `$j$...$j$` (dollar-quoted) — pernah menyebabkan satu baris tidak dipadan.
+- Diuji: perbandingan sel demi sel dengan sheet asal (kod Fikrah, Bonding, TAQ/Tampenor/QTC) — semua sepadan; render LibreOffice.

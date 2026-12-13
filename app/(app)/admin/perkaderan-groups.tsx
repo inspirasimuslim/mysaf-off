@@ -207,6 +207,7 @@ export default function PerkaderanGroupsScreen() {
   const [banner, setBanner] = useState<Banner>(null);
   const [exporting, setExporting] = useState<DeliveryMode | null>(null);
   const [exportingBulanan, setExportingBulanan] = useState<DeliveryMode | null>(null);
+  const [exportingGrid, setExportingGrid] = useState<DeliveryMode | null>(null);
 
   const [monthFilter, setMonthFilter] = useState(ALL_MONTHS);
   const [yearFilter, setYearFilter] = useState('');
@@ -361,6 +362,30 @@ export default function PerkaderanGroupsScreen() {
     [exportingBulanan, groups, tahun],
   );
 
+  const exportGrid = useCallback(
+    async (mode: DeliveryMode) => {
+      if (exportingGrid) return;
+      setBanner(null);
+      setExportingGrid(mode);
+      try {
+        const { downloadGridReport } = await import('@/lib/perkaderan-grid-report');
+        const report = await downloadGridReport(tahun, mode);
+        setBanner({
+          tone: report.result === 'cancelled' ? 'info' : 'positive',
+          message: deliveryMessage(report.result, report.fileName, report.rows + " mad'u"),
+        });
+      } catch (caught) {
+        setBanner({
+          tone: 'negative',
+          message: toMalayErrorVerbose(caught, 'Gagal menjana laporan kehadiran. Cuba lagi.'),
+        });
+      } finally {
+        setExportingGrid(null);
+      }
+    },
+    [exportingGrid, tahun],
+  );
+
   const exportAll = useCallback(
     async (mode: DeliveryMode) => {
       if (exporting) return;
@@ -461,6 +486,21 @@ export default function PerkaderanGroupsScreen() {
                 nativeCaption={'Pantauan Usrah ' + tahun + ' (.xlsx)'}
                 busy={exportingBulanan}
                 onPress={(mode) => void exportBulanan(mode)}
+              />
+            </Card>
+            <View className="mt-4" />
+            <SectionTitle
+              title="Muat Turun Kehadiran Usrah (Format PIC)"
+              caption={'Sama seperti Google Sheet "Kehadiran Usrah": satu helaian setiap sekolah dan tingkatan, kehadiran Fikrah/Bonding setiap mad’u mengikut bulan, serta kehadiran tamrin (TAQ, Tampenor, QTC).'}
+            />
+            <Card>
+              <SaveShareButtons
+                kind="file"
+                variant="secondary"
+                webLabel="Muat Turun Kehadiran (.xlsx)"
+                nativeCaption={'Kehadiran Usrah ' + tahun + ' (.xlsx)'}
+                busy={exportingGrid}
+                onPress={(mode) => void exportGrid(mode)}
               />
             </Card>
           </View>
