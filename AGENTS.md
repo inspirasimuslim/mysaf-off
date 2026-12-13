@@ -1265,3 +1265,11 @@ Rujukan: `20261213000206_perkaderan_baca_ikut_jabatan.sql`, ujian `supabase/test
 - RLS SELECT: table usrah (kumpulan, mad'u, sesi, kehadiran, tetamu, tidak hadir, grid, naqib_assignments) = Usrah/MT; table tamrin (tamrin, kehadiran tamrin, ujian) = Tamrin/MT. `perkaderan_program`, `perkaderan_sekolah`, `perkaderan_silibus` kekal baca kongsi (data rujukan asas).
 - Data asas lintas jabatan untuk Tamrin (nama mad'u, tingkatan, kumpulan) diberi melalui RPC `perkaderan_tamrin_cari/hadir` (security definer) -- Tamrin TIDAK boleh baca table mad'u terus (no_tel tidak terdedah).
 - Naqib tidak terjejas (polisi naqib dalam klausa yang sama dikekalkan; hanya nama fungsi `can_view_perkaderan` diganti).
+
+# Database Keseluruhan naqib (2026-12-13, migration 207, sudah live di produksi)
+
+Rujukan: `20261213000207_perkaderan_database_naqib.sql`, `lib/perkaderan-database.ts`, `app/(app)/admin/perkaderan-database.tsx`, butang "Database keseluruhan" di atas tab `statistik-perkaderan`.
+- Satu baris setiap naqib PER KUMPULAN aktif (naqib dalam 2 kumpulan = 2 baris). Papar: usrah (F+B), mad'u, F, B, butang WhatsApp (`members.no_tel`). Ketik mad'u -> senarai mad'u; ketik F/B -> senarai sesi -> `SesiSheet`.
+- Tapisan: carian nama, sekolah, tingkatan, kumpulan (menyempit berantai); kosong = semua, disusun ikut ranking (jumlah F+B, kemudian F). Kedudukan dikira atas SEMUA naqib (tapisan tidak mengubahnya).
+- 'Hadir' sesi (`perkaderan_db_hadir`): `naqib_hadir_ids` jika direkod; sesi import Google Form (tiada rekod naqib) dikira untuk SEMUA naqib kumpulan itu; selainnya pencatat sesi atau rakan naqib ditanda hadir. Jadi naqib yang tidak hadir tidak dikira, tetapi data import lama tidak boleh membezakan.
+- Akses: MT atau Jabatan Usrah (`can_view_perkaderan_usrah`) — nombor telefon naqib terdedah kepada mereka. Kiraan semua sesi kumpulan aktif (tiada had tahun).

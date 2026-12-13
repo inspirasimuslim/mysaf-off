@@ -1,5 +1,6 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { AnalisaPanels } from '@/components/perkaderan-analisa-panels';
 import { LaluanPanels } from '@/components/perkaderan-laluan-panel';
@@ -31,6 +32,7 @@ export default function StatistikPerkaderanScreen() {
   const access = usePerkaderanMTAccess();
   const { year, setYear, data, loading, error, reload } = useStat<PerkaderanStat>('stat_perkaderan', access.canView);
   const { programs } = usePerkaderanProgram(access.canView);
+  const router = useRouter();
   const [tab, setTab] = useState<Tab>('ringkasan');
   const program = programUntukTahun(programs, year);
 
@@ -64,6 +66,14 @@ export default function StatistikPerkaderanScreen() {
       }>
       {(stat) => (
         <>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push('/(app)/admin/perkaderan-database')}
+            className="w-full flex-row items-center justify-between rounded-card bg-primary px-4 py-3">
+            <Text className="text-sm font-bold text-white">Database keseluruhan</Text>
+            <Text className="text-xs text-white">Naqib, usrah, mad’u dan hubungi</Text>
+          </Pressable>
+
           <View style={{ width: '100%' }}>
             <TabBar value={tab} options={TABS} onChange={setTab} />
           </View>
