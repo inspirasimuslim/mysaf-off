@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { ScreenHeader } from '@/components/screen-header';
 import { Button } from '@/components/ui/button';
@@ -61,7 +61,6 @@ export default function IjtimaBorangScreen() {
   const [nama, setNama] = useState('');
   const [ahliList, setAhliList] = useState<IjtimaMember[]>([]);
   const [hadir, setHadir] = useState<Set<string>>(new Set());
-  const [carian, setCarian] = useState('');
   const [lokasi, setLokasi] = useState('');
   const [tarikh, setTarikh] = useState(hariIni());
   const [tarikhAkhir, setTarikhAkhir] = useState(tambahHari(hariIni(), 1));
@@ -74,7 +73,6 @@ export default function IjtimaBorangScreen() {
     setInfo(null);
     setProgress(null);
     setPhotos([]);
-    setCarian('');
     try {
       if (editId) {
         const rows = await fetchIjtimaList();
@@ -208,39 +206,48 @@ export default function IjtimaBorangScreen() {
         onBackPress={goBack}
       />
 
-      <View className="gap-4 px-gutter pb-10 pt-4">
+      <View className="gap-3 px-gutter pb-10 pt-3">
         {error ? <Notice tone="negative" message={error} /> : null}
         {info ? <Notice tone="warn" message={info} /> : null}
 
-        <View className="gap-1 rounded-field bg-surface p-3" style={{ backgroundColor: colors.surface }}>
-          <Text className="text-xs text-ink-muted">Pelapor</Text>
-          <Text className="text-base font-medium text-ink">{nama}</Text>
-          <Text className="text-sm text-ink-muted">
-            Generasi {labelGenerasi(generasi)} · {ahliList.length} ahli
-          </Text>
-        </View>
+        <Text className="text-sm text-ink-muted">
+          <Text className="font-semibold text-ink">{nama}</Text>
+          {'  ·  Generasi ' + labelGenerasi(generasi) + '  ·  ' + ahliList.length + ' ahli'}
+        </Text>
+
         <TextField
-          label="Lokasi *"
+          compact
+          label="Lokasi"
           value={lokasi}
           onChangeText={setLokasi}
           placeholder="Contoh: Homestay Indah, Shah Alam, Selangor"
           maxLength={200}
           editable={!busy}
         />
-        <DateTimeField
-          label="Tarikh mula *"
-          mode="date"
-          value={tarikh}
-          onChange={(value) => {
-            setTarikh(value);
-            // IG biasanya 2 hari 1 malam: tarikh akhir = keesokan hari (boleh diubah).
-            if (/^\d{4}-\d{2}-\d{2}$/.test(value)) setTarikhAkhir(tambahHari(value, 1));
-          }}
-          disabled={busy}
-        />
-        <DateTimeField label="Tarikh akhir *" mode="date" value={tarikhAkhir} onChange={setTarikhAkhir} disabled={busy} />
+
+        <View className="flex-row" style={{ gap: 10 }}>
+          <View className="flex-1">
+            <DateTimeField
+              compact
+              label="Tarikh mula"
+              mode="date"
+              value={tarikh}
+              onChange={(value) => {
+                setTarikh(value);
+                // IG biasanya 2 hari 1 malam: tarikh akhir = keesokan hari (boleh diubah).
+                if (/^\d{4}-\d{2}-\d{2}$/.test(value)) setTarikhAkhir(tambahHari(value, 1));
+              }}
+              disabled={busy}
+            />
+          </View>
+          <View className="flex-1">
+            <DateTimeField compact label="Tarikh akhir" mode="date" value={tarikhAkhir} onChange={setTarikhAkhir} disabled={busy} />
+          </View>
+        </View>
+
         <TextField
-          label="Ringkasan perjalanan program (acara program secara ringkas dan isu yang dibincangkan) *"
+          compact
+          label="Ringkasan program dan isu yang dibincangkan"
           value={ringkasan}
           onChangeText={setRingkasan}
           multiline
@@ -249,22 +256,34 @@ export default function IjtimaBorangScreen() {
         />
 
         <View className="gap-2">
-          <Text className="text-sm font-medium text-ink-muted">
-            Ahli yang hadir * ({hadir.size} daripada {ahliList.length})
-          </Text>
-          <View className="flex-row" style={{ gap: 8 }}>
-            <View className="flex-1">
-              <TextField label="Cari nama" value={carian} onChangeText={setCarian} placeholder="Cari nama ahli" editable={!busy} />
+          <View className="flex-row items-end justify-between">
+            <Text className="text-sm font-medium text-ink-muted">Kehadiran</Text>
+            <View className="flex-row items-center" style={{ gap: 14 }}>
+              <Text className="text-sm font-semibold text-ink">
+                {hadir.size}
+                <Text className="font-normal text-ink-muted"> / {ahliList.length} hadir</Text>
+              </Text>
+              {ahliList.length > 0 ? (
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={busy}
+                  hitSlop={8}
+                  onPress={() => setHadir(hadir.size === ahliList.length ? new Set() : new Set(ahliList.map((m) => m.member_id)))}
+                  className="active:opacity-60">
+                  <Text className="text-sm font-semibold text-primary">{hadir.size === ahliList.length ? 'Kosongkan' : 'Pilih semua'}</Text>
+                </Pressable>
+              ) : null}
             </View>
           </View>
-          <View className="flex-row" style={{ gap: 8 }}>
-            <Button label="Tandakan semua" variant="secondary" size="sm" disabled={busy} onPress={() => setHadir(new Set(ahliList.map((m) => m.member_id)))} />
-            <Button label="Kosongkan" variant="secondary" size="sm" disabled={busy} onPress={() => setHadir(new Set())} />
-          </View>
-          <View className="overflow-hidden rounded-field border border-border">
-            {ahliList
-              .filter((m) => !carian.trim() || m.nama.toLowerCase().includes(carian.trim().toLowerCase()))
-              .map((m) => {
+
+          <View className="overflow-hidden rounded-field border border-line bg-surface">
+            <View className="flex-row items-center border-b border-line bg-background px-3 py-2">
+              <Text className="w-8 text-xs font-semibold text-ink-muted">Bil.</Text>
+              <Text className="flex-1 text-xs font-semibold text-ink-muted">Nama</Text>
+              <Text className="w-12 text-center text-xs font-semibold text-ink-muted">Hadir</Text>
+            </View>
+            <ScrollView nestedScrollEnabled style={{ maxHeight: 380 }}>
+              {ahliList.map((m, index) => {
                 const on = hadir.has(m.member_id);
                 return (
                   <Pressable
@@ -280,44 +299,60 @@ export default function IjtimaBorangScreen() {
                         return next;
                       })
                     }
-                    className="flex-row items-center gap-3 border-b border-border px-3 py-2.5 active:opacity-70">
-                    <Ionicons name={on ? 'checkbox' : 'square-outline'} size={22} color={on ? colors.primary : colors.inkMuted} />
-                    <Text className="flex-1 text-sm text-ink">{m.nama}</Text>
+                    className={`flex-row items-center px-3 py-2 active:opacity-70 ${index > 0 ? 'border-t border-line' : ''}`}>
+                    <Text className="w-8 text-xs text-ink-muted">{index + 1}</Text>
+                    <Text className={`flex-1 pr-2 text-sm ${on ? 'font-medium text-ink' : 'text-ink'}`} numberOfLines={2}>
+                      {m.nama}
+                    </Text>
+                    <View className="w-12 items-center">
+                      <Ionicons name={on ? 'checkbox' : 'square-outline'} size={20} color={on ? colors.primary : colors.inkMuted} />
+                    </View>
                   </Pressable>
                 );
               })}
-            {ahliList.length === 0 ? <Text className="p-3 text-sm text-ink-muted">Tiada ahli berdaftar untuk generasi ini.</Text> : null}
+              {ahliList.length === 0 ? <Text className="p-3 text-sm text-ink-muted">Tiada ahli berdaftar untuk generasi ini.</Text> : null}
+            </ScrollView>
           </View>
         </View>
 
         <View className="gap-2">
-          <Text className="text-sm font-medium text-ink-muted">
-            Gambar acara ({existingPhotos + photos.length}/{MAX_GAMBAR_IG})
-          </Text>
-          {existingPhotos > 0 ? (
-            <Text className="text-xs text-ink-muted">{existingPhotos} gambar sudah dimuat naik. Untuk melihat atau memadamnya, buka laporan dari senarai.</Text>
-          ) : null}
-          <View className="flex-row flex-wrap" style={{ gap: 6 }}>
-            {photos.map((uri) => (
-              <View key={uri} style={{ width: '32%', aspectRatio: 1 }} className="overflow-hidden rounded-field bg-background">
-                <Image source={{ uri }} style={{ width: '100%', height: '100%' }} contentFit="cover" />
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Buang gambar"
-                  disabled={busy}
-                  onPress={() => setPhotos((current) => current.filter((item) => item !== uri))}
-                  hitSlop={8}
-                  className="absolute right-1 top-1 rounded-pill bg-black/60 p-1">
-                  <Ionicons name="close" size={16} color="#fff" />
-                </Pressable>
-              </View>
-            ))}
+          <View className="flex-row items-center justify-between">
+            <Text className="text-sm font-medium text-ink-muted">
+              Gambar ({existingPhotos + photos.length}/{MAX_GAMBAR_IG})
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              disabled={busy || baki <= 0}
+              hitSlop={8}
+              onPress={() => void addPhotos()}
+              className={baki <= 0 ? 'opacity-40' : 'active:opacity-60'}>
+              <Text className="text-sm font-semibold text-primary">+ Tambah gambar</Text>
+            </Pressable>
           </View>
-          <Button label="+ Pilih Gambar" variant="secondary" onPress={() => void addPhotos()} disabled={busy || baki <= 0} />
-          <Text className="text-xs text-ink-muted">Gambar disimpan dalam Google Drive i-MAN dan hanya boleh dilihat oleh Rais/Raisah generasi dan admin Lajnah Pembangunan Generasi.</Text>
+          {existingPhotos > 0 ? (
+            <Text className="text-xs text-ink-muted">{existingPhotos} gambar sudah dimuat naik (lihat atau padam dari senarai laporan).</Text>
+          ) : null}
+          {photos.length > 0 ? (
+            <View className="flex-row flex-wrap" style={{ gap: 6 }}>
+              {photos.map((uri) => (
+                <View key={uri} style={{ width: '23.5%', aspectRatio: 1 }} className="overflow-hidden rounded-field bg-background">
+                  <Image source={{ uri }} style={{ width: '100%', height: '100%' }} contentFit="cover" />
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Buang gambar"
+                    disabled={busy}
+                    onPress={() => setPhotos((current) => current.filter((item) => item !== uri))}
+                    hitSlop={8}
+                    className="absolute right-1 top-1 rounded-pill bg-black/60 p-0.5">
+                    <Ionicons name="close" size={14} color="#fff" />
+                  </Pressable>
+                </View>
+              ))}
+            </View>
+          ) : null}
         </View>
 
-        {progress ? <Text className="text-sm text-ink-muted" style={{ color: colors.inkMuted }}>{progress}</Text> : null}
+        {progress ? <Text className="text-sm text-ink-muted">{progress}</Text> : null}
         <Button label={editId ? 'Simpan Perubahan' : 'Hantar Laporan'} loading={busy} onPress={() => void submit()} />
       </View>
     </Screen>

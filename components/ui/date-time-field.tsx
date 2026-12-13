@@ -31,6 +31,8 @@ type Props = {
   value: string;
   onChange: (next: string) => void;
   disabled?: boolean;
+  /** Kotak lebih rendah — untuk borang padat. */
+  compact?: boolean;
 };
 
 function pad(value: number): string {
@@ -57,7 +59,7 @@ function fromDate(mode: 'date' | 'time', date: Date): string {
     : pad(date.getHours()) + ':' + pad(date.getMinutes());
 }
 
-export function DateTimeField({ label, mode, value, onChange, disabled = false }: Props) {
+export function DateTimeField({ label, mode, value, onChange, disabled = false, compact = false }: Props) {
   const [open, setOpen] = useState(false);
 
   /*
@@ -105,6 +107,7 @@ export function DateTimeField({ label, mode, value, onChange, disabled = false }
           if (parsed) onChange(parsed);
         }}
         editable={!disabled}
+        compact={compact}
         autoCapitalize="characters"
         autoCorrect={false}
         error={invalid ? (mode === 'time' ? 'Guna 8:00 PM atau 20:00.' : 'Guna dd-mm-yyyy, cth 25-12-2026.') : null}
@@ -121,10 +124,10 @@ export function DateTimeField({ label, mode, value, onChange, disabled = false }
         accessibilityLabel={label}
         disabled={disabled}
         onPress={() => setOpen(true)}
-        className={`h-14 flex-row items-center rounded-field border border-line bg-surface px-4 ${
+        className={`${compact ? 'h-10 px-3' : 'h-14 px-4'} flex-row items-center rounded-field border border-line bg-surface ${
           disabled ? 'opacity-60' : 'active:opacity-70'
         }`}>
-        <Text className={`flex-1 text-base ${value ? 'text-ink' : 'text-ink-faint'}`}>
+        <Text className={`flex-1 ${compact ? 'text-sm' : 'text-base'} ${value ? 'text-ink' : 'text-ink-faint'}`}>
           {value ? (mode === 'date' ? dateLabel(value) : timeLabel12(value)) : 'Pilih'}
         </Text>
       </Pressable>
