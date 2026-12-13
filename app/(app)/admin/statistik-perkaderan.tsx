@@ -71,7 +71,7 @@ export default function StatistikPerkaderanScreen() {
     <StatShell
       eyebrow="Perkaderan"
       title="Statistik Perkaderan"
-      subtitle="Naqib, kekerapan usrah, analisa kumpulan dan prestasi mad'u"
+      subtitle="Naqib, usrah, kumpulan dan mad’u"
       year={year}
       onYear={setYear}
       hideYear={SENYAP_TAHUN.includes(tab)}

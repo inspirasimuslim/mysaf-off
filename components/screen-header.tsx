@@ -77,7 +77,7 @@ export function ScreenHeader({ title, eyebrow, subtitle, leading, onBackPress, b
 
         <View className="flex-1">
           {eyebrow ? <Text className="text-sm text-white/70">{eyebrow}</Text> : null}
-          <Text className="mt-0.5 text-2xl font-bold text-white" numberOfLines={1}>
+          <Text className="mt-0.5 text-2xl font-bold text-white" numberOfLines={2}>
             {title}
           </Text>
           {typeof subtitle === 'string' ? (
