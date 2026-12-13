@@ -14,7 +14,7 @@ import { Screen } from '@/components/ui/screen';
 import { PickerField } from '@/components/ui/picker-field';
 import { Segmented } from '@/components/ui/segmented';
 import { TextField } from '@/components/ui/text-field';
-import { usePerkaderanAccess } from '@/lib/department-access';
+import { usePerkaderanUsrahAccess } from '@/lib/department-access';
 import { toMalayErrorVerbose } from '@/lib/errors';
 import { useGoBack } from '@/lib/navigation';
 import { fetchSekolahList, type PerkaderanSekolah } from '@/lib/perkaderan';
@@ -30,7 +30,7 @@ import { TINGKATAN_OPTIONS } from '@/types/database';
 export default function PerkaderanSilibusScreen() {
   const goBack = useGoBack();
   const { loading: permLoading, isSuperAdmin } = usePermissions();
-  const { loading: accessLoading, canEdit } = usePerkaderanAccess();
+  const { loading: accessLoading, canEdit } = usePerkaderanUsrahAccess();
   const mayEdit = isSuperAdmin() || canEdit;
 
   const [tingkatan, setTingkatan] = useState<string>('Tingkatan 3');

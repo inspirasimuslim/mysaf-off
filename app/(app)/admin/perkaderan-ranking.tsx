@@ -12,7 +12,7 @@ import { Notice } from '@/components/ui/notice';
 import { Screen } from '@/components/ui/screen';
 import { TabBar } from '@/components/ui/tab-bar';
 import { TextField } from '@/components/ui/text-field';
-import { usePerkaderanAccess } from '@/lib/department-access';
+import { usePerkaderanMTAccess } from '@/lib/department-access';
 import { toMalayErrorVerbose } from '@/lib/errors';
 import { deliveryMessage, type DeliveryMode } from '@/lib/file-delivery';
 import { useGoBack } from '@/lib/navigation';
@@ -133,7 +133,7 @@ export default function PerkaderanRankingScreen() {
   const goBack = useGoBack();
   const desktop = useIsDesktop();
   const { loading: permLoading, isSuperAdmin } = usePermissions();
-  const { loading: accessLoading, canView } = usePerkaderanAccess();
+  const { loading: accessLoading, canView } = usePerkaderanMTAccess();
   const allowed = isSuperAdmin() || canView;
   const ready = !permLoading && !accessLoading && allowed;
 

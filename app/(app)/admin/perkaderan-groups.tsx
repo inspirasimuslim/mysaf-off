@@ -12,7 +12,7 @@ import { Screen } from '@/components/ui/screen';
 import { SectionTitle } from '@/components/ui/section-title';
 import { TabBar } from '@/components/ui/tab-bar';
 import { ToastBanner } from '@/components/ui/toast';
-import { usePerkaderanAccess } from '@/lib/department-access';
+import { usePerkaderanUsrahAccess } from '@/lib/department-access';
 import { toMalayErrorVerbose } from '@/lib/errors';
 import { deliveryMessage, type DeliveryMode } from '@/lib/file-delivery';
 import { useGoBack } from '@/lib/navigation';
@@ -177,7 +177,7 @@ export default function PerkaderanGroupsScreen() {
   const { width } = useWindowDimensions();
   const desktop = useIsDesktop();
   const mod: Mod = !desktop ? 'mudah-alih' : width >= LEBAR_NAQIB ? 'luas' : 'sempit';
-  const { loading: accessLoading, canView, canEdit: departmentCanEdit } = usePerkaderanAccess();
+  const { loading: accessLoading, canView, canEdit: departmentCanEdit } = usePerkaderanUsrahAccess();
   const { isSuperAdmin } = usePermissions();
   const canEdit = isSuperAdmin() || departmentCanEdit;
 
@@ -353,7 +353,7 @@ export default function PerkaderanGroupsScreen() {
           <EmptyState
             icon="lock-closed-outline"
             title="Tiada akses"
-            description="Pantauan usrah sekolah memerlukan kebenaran melihat pada department LAJNAH PERKADERAN."
+            description="Pantauan usrah sekolah memerlukan kebenaran melihat pada Lajnah Perkaderan (Jabatan Usrah atau MT)."
           />
         </View>
       </Screen>

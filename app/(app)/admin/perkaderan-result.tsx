@@ -9,7 +9,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { LoadingScreen } from '@/components/ui/loading-screen';
 import { Notice } from '@/components/ui/notice';
 import { Screen } from '@/components/ui/screen';
-import { usePerkaderanAccess } from '@/lib/department-access';
+import { usePerkaderanMTAccess } from '@/lib/department-access';
 import { toMalayErrorVerbose } from '@/lib/errors';
 import { deliveryMessage, type DeliveryMode } from '@/lib/file-delivery';
 import { useGoBack } from '@/lib/navigation';
@@ -54,7 +54,7 @@ function Cell({ w, strong, children }: { w: number; strong?: boolean; children: 
 export default function PerkaderanResultScreen() {
   const goBack = useGoBack();
   const { loading: permLoading, isSuperAdmin } = usePermissions();
-  const { loading: accessLoading, canView } = usePerkaderanAccess();
+  const { loading: accessLoading, canView } = usePerkaderanMTAccess();
   const allowed = isSuperAdmin() || canView;
 
   const [raw, setRaw] = useState<PerkaderanResult | null>(null);

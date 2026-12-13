@@ -9,7 +9,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { LoadingScreen } from '@/components/ui/loading-screen';
 import { Notice } from '@/components/ui/notice';
 import { Screen } from '@/components/ui/screen';
-import { usePerkaderanAccess } from '@/lib/department-access';
+import { usePerkaderanMTAccess } from '@/lib/department-access';
 import { toMalayErrorVerbose } from '@/lib/errors';
 import { useGoBack } from '@/lib/navigation';
 import { fetchPrestasiDetail, fetchPrestasiUjianMadU, pct, type PrestasiDetail, type PrestasiUjianMadU } from '@/lib/perkaderan-program';
@@ -28,7 +28,7 @@ export default function PerkaderanPrestasiMaduScreen() {
   const colors = useColors();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { loading: permLoading, isSuperAdmin } = usePermissions();
-  const { loading: accessLoading, canView } = usePerkaderanAccess();
+  const { loading: accessLoading, canView } = usePerkaderanMTAccess();
   const allowed = isSuperAdmin() || canView;
 
   const [detail, setDetail] = useState<PrestasiDetail>(null);

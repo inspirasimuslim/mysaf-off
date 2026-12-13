@@ -18,7 +18,9 @@ import {
   useGenerasiAccess,
   useKesihatanAccess,
   useMemberAccess,
-  usePerkaderanAccess,
+  usePerkaderanMTAccess,
+  usePerkaderanTamrinAccess,
+  usePerkaderanUsrahAccess,
   usePipisAccess,
   useProgramAccess,
   useUsrahAccess,
@@ -70,7 +72,10 @@ export default function AdminHubScreen() {
   // SETIAUSAHA — bukan JABATAN SETIAUSAHA (`programAccess`). Dua department.
   const orgChartAccess = useDepartmentAccess(ORG_CHART_DEPARTMENT);
   const generasiAccess = useGenerasiAccess();
-  const perkaderanAccess = usePerkaderanAccess();
+  // Lajnah Perkaderan = 3 department (migration 205): MT (superset), Jabatan Usrah, Jabatan Tamrin.
+  const perkaderanMt = usePerkaderanMTAccess();
+  const perkaderanUsrah = usePerkaderanUsrahAccess();
+  const perkaderanTamrin = usePerkaderanTamrinAccess();
   const kesihatanAccess = useKesihatanAccess();
   // TABUNG ZAKAT — department khusus, BUKAN LAJNAH KEBAJIKAN (`kesihatanAccess`).
   const zakatAccess = useZakatAccess();
@@ -133,7 +138,9 @@ export default function AdminHubScreen() {
       pipisAccess,
       orgChartAccess,
       generasiAccess,
-      perkaderanAccess,
+      perkaderanMt,
+      perkaderanUsrah,
+      perkaderanTamrin,
       kesihatanAccess,
       zakatAccess,
       ngoAccess,
@@ -148,7 +155,9 @@ export default function AdminHubScreen() {
     pipisAccess.canView,
     orgChartAccess.canView,
     generasiAccess.canView,
-    perkaderanAccess.canView,
+    perkaderanMt.canView,
+    perkaderanUsrah.canView,
+    perkaderanTamrin.canView,
     kesihatanAccess.canView,
     zakatAccess.canView,
     ngoAccess.canView,
@@ -485,49 +494,15 @@ export default function AdminHubScreen() {
         ) : null}
 
         {/*
-          Usrah Sekolah (Urus Kumpulan) dimiliki oleh LAJNAH PERKADERAN.
-          "Urus Kumpulan" (kumpulan, lantikan naqib, nama mad'u) perlukan can_edit; "Pantauan Usrah
-          Sekolah" (semak semua kumpulan + eksport) cukup dengan can_view.
+          Lajnah Perkaderan dipecahkan kepada tiga seksyen (migration 205). MT ialah superset, jadi admin MT
+          nampak ketiga-tiganya; Jabatan Usrah dan Jabatan Tamrin hanya seksyen masing-masing.
         */}
-        {perkaderanAccess.canView ? (
+        {perkaderanMt.canView ? (
           <CollapsibleSection
             variant="plain"
-            title="Lajnah Perkaderan (LP)"
-            count={(perkaderanAccess.canEdit ? 7 : 5) + fbCount('LAJNAH PERKADERAN')} alert={fbUnread('LAJNAH PERKADERAN')}
+            title="Lajnah Perkaderan - MT"
+            count={2 + (PAPAR_RESULT_MERIT ? 1 : 0) + fbCount('LAJNAH PERKADERAN')} alert={fbUnread('LAJNAH PERKADERAN')}
             defaultOpen={openByDefault}>
-            {perkaderanAccess.canEdit ? (
-              <ActionRow
-                icon="ribbon-outline"
-                title="Urus Kumpulan"
-                subtitle="Tambah kumpulan, pilih sekolah, lantik naqib dan isi nama mad'u"
-                onPress={() => router.push('/(app)/admin/urus-kumpulan')}
-              />
-            ) : null}
-            <ActionRow
-              icon="school-outline"
-              title="Pantauan Usrah Sekolah"
-              subtitle={
-                perkaderanAccess.canEdit
-                  ? 'Semak semua kumpulan dan muat turun laporan kehadiran'
-                  : 'Semak semua kumpulan dan muat turun laporan (paparan sahaja)'
-              }
-              onPress={() => router.push('/(app)/admin/perkaderan-groups')}
-            />
-
-            <ActionRow
-              icon="calendar-outline"
-              title="Program & Tamrin"
-              subtitle={perkaderanAccess.canEdit ? 'Tetapkan program pra-keahlian dan tarikh tamrin' : 'Lihat jadual tamrin dan rekod kehadiran'}
-              onPress={() => router.push('/(app)/admin/perkaderan-program')}
-            />
-            {perkaderanAccess.canEdit ? (
-              <ActionRow
-                icon="library-outline"
-                title="Silibus Fikrah"
-                subtitle="Tetapkan senarai Fikrah setiap tingkatan"
-                onPress={() => router.push('/(app)/admin/perkaderan-silibus')}
-              />
-            ) : null}
             {PAPAR_RESULT_MERIT ? (
               <ActionRow
                 icon="document-text-outline"
@@ -546,11 +521,64 @@ export default function AdminHubScreen() {
             <ActionRow
               icon="stats-chart-outline"
               title="Statistik Perkaderan"
-              subtitle="Naqib, kekerapan usrah, analisa kumpulan dan prestasi pra-keahlian"
+              subtitle="Naqib, kekerapan usrah, analisa kumpulan, prestasi pra-keahlian dan laluan 3K"
               onPress={() => router.push('/(app)/admin/statistik-perkaderan')}
             />
 
             {feedbackRow('LAJNAH PERKADERAN')}
+          </CollapsibleSection>
+        ) : null}
+
+        {/* "Urus Kumpulan" dan "Silibus Fikrah" perlukan can_edit; "Pantauan" dan "Analisa" cukup dengan can_view. */}
+        {perkaderanUsrah.canView ? (
+          <CollapsibleSection
+            variant="plain"
+            title="Lajnah Perkaderan - Jabatan Usrah"
+            count={2 + (perkaderanUsrah.canEdit ? 2 : 0)}
+            defaultOpen={openByDefault}>
+            {perkaderanUsrah.canEdit ? (
+              <ActionRow
+                icon="ribbon-outline"
+                title="Urus Kumpulan"
+                subtitle="Tambah kumpulan, pilih sekolah, lantik naqib dan isi nama mad'u"
+                onPress={() => router.push('/(app)/admin/urus-kumpulan')}
+              />
+            ) : null}
+            <ActionRow
+              icon="school-outline"
+              title="Pantauan Usrah Sekolah"
+              subtitle={
+                perkaderanUsrah.canEdit
+                  ? 'Semak semua kumpulan dan muat turun laporan kehadiran'
+                  : 'Semak semua kumpulan dan muat turun laporan (paparan sahaja)'
+              }
+              onPress={() => router.push('/(app)/admin/perkaderan-groups')}
+            />
+            {perkaderanUsrah.canEdit ? (
+              <ActionRow
+                icon="library-outline"
+                title="Silibus Fikrah"
+                subtitle="Tetapkan senarai Fikrah setiap tingkatan"
+                onPress={() => router.push('/(app)/admin/perkaderan-silibus')}
+              />
+            ) : null}
+            <ActionRow
+              icon="analytics-outline"
+              title="Analisa Usrah"
+              subtitle="Liputan bulan dan kehadiran setiap kumpulan"
+              onPress={() => router.push('/(app)/admin/perkaderan-analisa')}
+            />
+          </CollapsibleSection>
+        ) : null}
+
+        {perkaderanTamrin.canView ? (
+          <CollapsibleSection variant="plain" title="Lajnah Perkaderan - Jabatan Tamrin" count={1} defaultOpen={openByDefault}>
+            <ActionRow
+              icon="calendar-outline"
+              title="Program & Tamrin"
+              subtitle={perkaderanTamrin.canEdit ? 'Tetapkan program pra-keahlian dan tarikh tamrin' : 'Lihat jadual tamrin dan rekod kehadiran'}
+              onPress={() => router.push('/(app)/admin/perkaderan-program')}
+            />
           </CollapsibleSection>
         ) : null}
 

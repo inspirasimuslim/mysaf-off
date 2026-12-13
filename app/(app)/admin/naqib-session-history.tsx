@@ -9,7 +9,7 @@ import { LoadingScreen } from '@/components/ui/loading-screen';
 import { Notice } from '@/components/ui/notice';
 import { Screen } from '@/components/ui/screen';
 import { SectionTitle } from '@/components/ui/section-title';
-import { usePerkaderanAccess } from '@/lib/department-access';
+import { usePerkaderanUsrahAccess } from '@/lib/department-access';
 import { toMalayErrorVerbose } from '@/lib/errors';
 import { useGoBack } from '@/lib/navigation';
 import { fetchNaqibSessions } from '@/lib/perkaderan';
@@ -35,7 +35,7 @@ export default function NaqibSessionHistoryScreen() {
   const router = useRouter();
   const goBack = useGoBack();
   const { memberId, naqibName } = useLocalSearchParams<{ memberId: string; naqibName?: string }>();
-  const { loading: accessLoading, canView } = usePerkaderanAccess();
+  const { loading: accessLoading, canView } = usePerkaderanUsrahAccess();
 
   const [sessions, setSessions] = useState<NaqibSessionRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -70,7 +70,7 @@ export default function NaqibSessionHistoryScreen() {
           <EmptyState
             icon="lock-closed-outline"
             title="Tiada akses"
-            description="Sejarah sesi naqib memerlukan kebenaran melihat pada department LAJNAH PERKADERAN."
+            description="Sejarah sesi naqib memerlukan kebenaran melihat pada Lajnah Perkaderan (Jabatan Usrah atau MT)."
           />
         </View>
       </Screen>

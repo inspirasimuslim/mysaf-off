@@ -187,9 +187,40 @@ export function useKesihatanAccess(): DepartmentAccess {
   return useDepartmentAccess(KESIHATAN_DEPARTMENT);
 }
 
-/** Pintasan untuk modul Usrah Sekolah (Naqib/Naqibah). */
-export function usePerkaderanAccess(): DepartmentAccess {
+/**
+ * Lajnah Perkaderan dipecahkan kepada TIGA department (migration 205):
+ *   - `LAJNAH PERKADERAN` (dipaparkan sebagai "MT") — Ranking, Statistik, Result dan lain-lain yang tinggal;
+ *     MT ialah SUPERSET (boleh melihat/menyunting semua yang Usrah dan Tamrin boleh).
+ *   - `LAJNAH PERKADERAN - JABATAN USRAH` — Urus Kumpulan, Pantauan, Silibus Fikrah, Analisa Usrah.
+ *   - `LAJNAH PERKADERAN - JABATAN TAMRIN` — Program & Tamrin.
+ * Mesti sepadan dengan `can_*_perkaderan_usrah()` / `can_*_perkaderan_tamrin()` dalam
+ * `20261213000205_perkaderan_tiga_department.sql`.
+ */
+export const PERKADERAN_USRAH_DEPARTMENT = 'LAJNAH PERKADERAN - JABATAN USRAH';
+export const PERKADERAN_TAMRIN_DEPARTMENT = 'LAJNAH PERKADERAN - JABATAN TAMRIN';
+
+function gabungAkses(a: DepartmentAccess, b: DepartmentAccess): DepartmentAccess {
+  if (a.loading || b.loading) return { loading: true, canView: false, canEdit: false };
+  return { loading: false, canView: a.canView || b.canView, canEdit: a.canEdit || b.canEdit };
+}
+
+/** MT sahaja (Ranking, Statistik, Result, Laluan 3K). Sama seperti akses lama `LAJNAH PERKADERAN`. */
+export function usePerkaderanMTAccess(): DepartmentAccess {
   return useDepartmentAccess(PERKADERAN_DEPARTMENT);
+}
+
+/** Jabatan Usrah ATAU MT. */
+export function usePerkaderanUsrahAccess(): DepartmentAccess {
+  const mt = useDepartmentAccess(PERKADERAN_DEPARTMENT);
+  const usrah = useDepartmentAccess(PERKADERAN_USRAH_DEPARTMENT);
+  return gabungAkses(mt, usrah);
+}
+
+/** Jabatan Tamrin ATAU MT. */
+export function usePerkaderanTamrinAccess(): DepartmentAccess {
+  const mt = useDepartmentAccess(PERKADERAN_DEPARTMENT);
+  const tamrin = useDepartmentAccess(PERKADERAN_TAMRIN_DEPARTMENT);
+  return gabungAkses(mt, tamrin);
 }
 
 /**

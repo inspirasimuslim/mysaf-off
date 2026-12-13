@@ -14,7 +14,7 @@ import { LoadingScreen } from '@/components/ui/loading-screen';
 import { Screen } from '@/components/ui/screen';
 import { TextField } from '@/components/ui/text-field';
 import { ToastBanner } from '@/components/ui/toast';
-import { usePerkaderanAccess } from '@/lib/department-access';
+import { usePerkaderanUsrahAccess } from '@/lib/department-access';
 import { toMalayErrorVerbose } from '@/lib/errors';
 import { fetchMembersForPicker } from '@/lib/members';
 import { useGoBack } from '@/lib/navigation';
@@ -46,7 +46,7 @@ const naqibNames = (g: PerkaderanSlot): string[] =>
 export default function UrusKumpulanScreen() {
   const router = useRouter();
   const goBack = useGoBack();
-  const { loading: accessLoading, canEdit } = usePerkaderanAccess();
+  const { loading: accessLoading, canEdit } = usePerkaderanUsrahAccess();
   const desktop = useIsDesktop();
   const colors = useColors();
 
@@ -180,7 +180,7 @@ export default function UrusKumpulanScreen() {
           <EmptyState
             icon="lock-closed-outline"
             title="Tiada akses"
-            description="Mengurus kumpulan memerlukan kebenaran EDIT pada department LAJNAH PERKADERAN."
+            description="Mengurus kumpulan memerlukan kebenaran EDIT pada Lajnah Perkaderan (Jabatan Usrah atau MT)."
           />
         </View>
       </Screen>

@@ -8,7 +8,7 @@ import { NoAccessScreen } from '@/components/no-access';
 import { MonthColumns, Panel, StatShell, SummaryStrip, ValueBars } from '@/components/stat-charts';
 import { LoadingScreen } from '@/components/ui/loading-screen';
 import { TabBar } from '@/components/ui/tab-bar';
-import { usePerkaderanAccess } from '@/lib/department-access';
+import { usePerkaderanMTAccess } from '@/lib/department-access';
 import { sekolahLabel } from '@/lib/perkaderan-program';
 import { programUntukTahun, usePerkaderanProgram } from '@/lib/perkaderan-tahun';
 import { useStat, type PerkaderanStat } from '@/lib/statistik';
@@ -28,7 +28,7 @@ const TABS: { value: Tab; label: string }[] = [
  * Tahun diambil daripada program tahun itu, jadi tahun baharu muncul sendiri bila programnya ditambah.
  */
 export default function StatistikPerkaderanScreen() {
-  const access = usePerkaderanAccess();
+  const access = usePerkaderanMTAccess();
   const { year, setYear, data, loading, error, reload } = useStat<PerkaderanStat>('stat_perkaderan', access.canView);
   const { programs } = usePerkaderanProgram(access.canView);
   const [tab, setTab] = useState<Tab>('ringkasan');
@@ -36,7 +36,7 @@ export default function StatistikPerkaderanScreen() {
 
   if (access.loading) return <LoadingScreen />;
   if (!access.canView) {
-    return <NoAccessScreen title="Statistik Perkaderan" description="Statistik ini khusus untuk admin Lajnah Perkaderan." />;
+    return <NoAccessScreen title="Statistik Perkaderan" description="Statistik ini khusus untuk admin Lajnah Perkaderan - MT." />;
   }
 
   return (

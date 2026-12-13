@@ -16,7 +16,7 @@ import { SelectRow } from '@/components/ui/select-row';
 import { TextField } from '@/components/ui/text-field';
 import { ToggleRow } from '@/components/ui/toggle-row';
 import { ToastBanner } from '@/components/ui/toast';
-import { usePerkaderanAccess } from '@/lib/department-access';
+import { usePerkaderanUsrahAccess } from '@/lib/department-access';
 import { errorCode, toMalayErrorVerbose } from '@/lib/errors';
 import { silibusDilaksanakan } from '@/lib/perkaderan-fikrah-kod';
 import { namaPendek } from '@/lib/perkaderan-pantauan';
@@ -54,7 +54,7 @@ export default function UsrahSessionFormScreen() {
   const router = useRouter();
   const { groupId: groupIdParam, id, kembali } = useLocalSearchParams<{ groupId?: string; id?: string; kembali?: string }>();
   const { loading: permissionsLoading, isSuperAdmin, isActiveNaqib } = usePermissions();
-  const { loading: accessLoading, canEdit: departmentCanEdit } = usePerkaderanAccess();
+  const { loading: accessLoading, canEdit: departmentCanEdit } = usePerkaderanUsrahAccess();
 
   const [loading, setLoading] = useState(true);
   const [banner, setBanner] = useState<Banner>(null);
@@ -277,7 +277,7 @@ export default function UsrahSessionFormScreen() {
           <EmptyState
             icon="lock-closed-outline"
             title="Tiada akses"
-            description="Menyunting sesi memerlukan kebenaran edit LAJNAH PERKADERAN atau menjadi naqib kumpulan ini."
+            description="Menyunting sesi memerlukan kebenaran edit Lajnah Perkaderan (Jabatan Usrah atau MT) atau menjadi naqib kumpulan ini."
           />
         </View>
       </Screen>

@@ -19,7 +19,7 @@ import { TextField } from '@/components/ui/text-field';
 import { DateTimeField } from '@/components/ui/date-time-field';
 import { ToggleRow } from '@/components/ui/toggle-row';
 import { PickerField } from '@/components/ui/picker-field';
-import { usePerkaderanAccess } from '@/lib/department-access';
+import { usePerkaderanTamrinAccess } from '@/lib/department-access';
 import { toMalayErrorVerbose } from '@/lib/errors';
 import { useGoBack } from '@/lib/navigation';
 import {
@@ -62,7 +62,7 @@ export default function PerkaderanProgramScreen() {
   const router = useRouter();
   const goBack = useGoBack();
   const { loading: permLoading, isSuperAdmin } = usePermissions();
-  const { loading: accessLoading, canEdit } = usePerkaderanAccess();
+  const { loading: accessLoading, canEdit } = usePerkaderanTamrinAccess();
   const mayEdit = isSuperAdmin() || canEdit;
 
   const [programs, setPrograms] = useState<PerkaderanProgram[]>([]);

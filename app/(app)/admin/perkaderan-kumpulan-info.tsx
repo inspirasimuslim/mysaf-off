@@ -11,7 +11,7 @@ import { LoadingScreen } from '@/components/ui/loading-screen';
 import { Screen } from '@/components/ui/screen';
 import { SectionTitle } from '@/components/ui/section-title';
 import { ToastBanner } from '@/components/ui/toast';
-import { usePerkaderanAccess } from '@/lib/department-access';
+import { usePerkaderanUsrahAccess } from '@/lib/department-access';
 import { toMalayErrorVerbose } from '@/lib/errors';
 import { fetchMembersForPicker } from '@/lib/members';
 import { useGoBack } from '@/lib/navigation';
@@ -37,7 +37,7 @@ export default function PerkaderanKumpulanInfoScreen() {
   const goBack = useGoBack();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { loading: permissionsLoading, isSuperAdmin } = usePermissions();
-  const { loading: accessLoading, canEdit: departmentCanEdit } = usePerkaderanAccess();
+  const { loading: accessLoading, canEdit: departmentCanEdit } = usePerkaderanUsrahAccess();
   const canEdit = isSuperAdmin() || departmentCanEdit;
 
   const [group, setGroup] = useState<UsrahGroup | null>(null);
