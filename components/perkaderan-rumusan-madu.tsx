@@ -6,6 +6,7 @@ import { Notice } from "@/components/ui/notice";
 import { PickerField } from "@/components/ui/picker-field";
 import { TextField } from "@/components/ui/text-field";
 import { toMalayErrorVerbose } from "@/lib/errors";
+import { namaTajuk } from "@/lib/nama-format";
 import { namaPendek } from "@/lib/perkaderan-pantauan";
 import { singkatTingkatan } from "@/lib/perkaderan-database";
 import { sekolahLabel } from "@/lib/perkaderan-program";
@@ -140,7 +141,7 @@ export function RumusanMadU() {
 
   const col = desktop
     ? {
-        nama: { flex: 3, minWidth: 0 },
+        nama: { flex: 4, minWidth: 0 },
         sekolah: { flex: 2, minWidth: 0 },
         tkt: { width: 56 },
         kump: { width: 56 },
@@ -160,7 +161,7 @@ export function RumusanMadU() {
   return (
     <View style={{ width: "100%" }}>
       <View className="gap-2 pt-1">
-        <View className={desktop ? "flex-row items-end gap-3" : "gap-2"}>
+        <View className={desktop ? "flex-row items-center gap-3" : "gap-2"}>
           <View style={desktop ? { width: 240 } : undefined}>
             <TextField
               label="Carian nama mad’u"
@@ -169,6 +170,7 @@ export function RumusanMadU() {
               placeholder="Cari nama mad’u"
               autoCapitalize="none"
               compact
+              hideLabel
             />
           </View>
           <View
@@ -311,7 +313,7 @@ export function RumusanMadU() {
                     className="text-sm font-semibold text-ink"
                     style={col.nama}
                   >
-                    {r.nama}
+                    {namaTajuk(r.nama)}
                   </Text>
                   <Text className="text-xs text-ink-muted" style={col.sekolah}>
                     {sekolahLabel(r.sekolah)}

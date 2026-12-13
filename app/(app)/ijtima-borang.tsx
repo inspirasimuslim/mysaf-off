@@ -1,20 +1,21 @@
-import { Ionicons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { namaTajuk } from "@/lib/nama-format";
+import { Ionicons } from "@expo/vector-icons";
+import { Image } from "expo-image";
+import { useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useCallback, useState } from "react";
+import { Pressable, ScrollView, Text, View } from "react-native";
 
-import { ScreenHeader } from '@/components/screen-header';
-import { Button } from '@/components/ui/button';
-import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { DateTimeField } from '@/components/ui/date-time-field';
-import { LoadingScreen } from '@/components/ui/loading-screen';
-import { Notice } from '@/components/ui/notice';
-import { Screen } from '@/components/ui/screen';
-import { TextField } from '@/components/ui/text-field';
-import { toMalayErrorVerbose } from '@/lib/errors';
-import { driveImageSource, getPhotoAccessToken } from '@/lib/event-photos';
-import { pickImages } from '@/lib/image-upload';
+import { ScreenHeader } from "@/components/screen-header";
+import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { DateTimeField } from "@/components/ui/date-time-field";
+import { LoadingScreen } from "@/components/ui/loading-screen";
+import { Notice } from "@/components/ui/notice";
+import { Screen } from "@/components/ui/screen";
+import { TextField } from "@/components/ui/text-field";
+import { toMalayErrorVerbose } from "@/lib/errors";
+import { driveImageSource, getPhotoAccessToken } from "@/lib/event-photos";
+import { pickImages } from "@/lib/image-upload";
 import {
   MAX_GAMBAR_IG,
   deleteIjtimaPhoto,
@@ -31,14 +32,16 @@ import {
   uploadIjtimaPhoto,
   type IjtimaMember,
   type IjtimaPhoto,
-} from '@/lib/ijtima';
-import { useGoBack } from '@/lib/navigation';
-import { useColors } from '@/lib/theme';
+} from "@/lib/ijtima";
+import { useGoBack } from "@/lib/navigation";
+import { useColors } from "@/lib/theme";
 
 function hariIni(): string {
   const now = new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return (
+    now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate())
+  );
 }
 
 /**
@@ -52,7 +55,10 @@ function hariIni(): string {
 export default function IjtimaBorangScreen() {
   const goBack = useGoBack();
   const colors = useColors();
-  const { id: editId, generasi: generasiParam } = useLocalSearchParams<{ id?: string; generasi?: string }>();
+  const { id: editId, generasi: generasiParam } = useLocalSearchParams<{
+    id?: string;
+    generasi?: string;
+  }>();
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -60,19 +66,19 @@ export default function IjtimaBorangScreen() {
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<string | null>(null);
 
-  const [reportId, setReportId] = useState('');
-  const [generasi, setGenerasi] = useState('');
+  const [reportId, setReportId] = useState("");
+  const [generasi, setGenerasi] = useState("");
   const [existing, setExisting] = useState<IjtimaPhoto[]>([]);
   const [driveToken, setDriveToken] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<IjtimaPhoto | null>(null);
   const existingPhotos = existing.length;
-  const [nama, setNama] = useState('');
+  const [nama, setNama] = useState("");
   const [ahliList, setAhliList] = useState<IjtimaMember[]>([]);
   const [hadir, setHadir] = useState<Set<string>>(new Set());
-  const [lokasi, setLokasi] = useState('');
+  const [lokasi, setLokasi] = useState("");
   const [tarikh, setTarikh] = useState(hariIni());
   const [tarikhAkhir, setTarikhAkhir] = useState(tambahHari(hariIni(), 1));
-  const [ringkasan, setRingkasan] = useState('');
+  const [ringkasan, setRingkasan] = useState("");
   const [photos, setPhotos] = useState<string[]>([]);
 
   const load = useCallback(async () => {
@@ -85,16 +91,26 @@ export default function IjtimaBorangScreen() {
       if (editId) {
         const rows = await fetchIjtimaList();
         const report = rows.find((r) => r.id === editId);
-        if (!report || !report.boleh_sunting) throw new Error('Laporan tidak dijumpai atau anda tiada kebenaran menyuntingnya.');
+        if (!report || !report.boleh_sunting)
+          throw new Error(
+            "Laporan tidak dijumpai atau anda tiada kebenaran menyuntingnya.",
+          );
         setReportId(report.id);
         setGenerasi(report.generasi);
         {
           const rows = await fetchIjtimaPhotos(report.id);
           setExisting(rows);
-          setDriveToken(rows.length > 0 ? await getPhotoAccessToken().catch(() => null) : null);
+          setDriveToken(
+            rows.length > 0
+              ? await getPhotoAccessToken().catch(() => null)
+              : null,
+          );
         }
         setNama(report.nama_pelapor);
-        const [semua, hadirRows] = await Promise.all([fetchIjtimaMembers(report.generasi), fetchIjtimaHadir(report.id)]);
+        const [semua, hadirRows] = await Promise.all([
+          fetchIjtimaMembers(report.generasi),
+          fetchIjtimaHadir(report.id),
+        ]);
         setAhliList(semua);
         setHadir(new Set(hadirRows.map((m) => m.member_id)));
         setLokasi(report.lokasi);
@@ -103,8 +119,12 @@ export default function IjtimaBorangScreen() {
         setRingkasan(report.ringkasan);
       } else {
         const contexts = await fetchIjtimaContext();
-        const ctx = contexts.find((c) => c.generasi === generasiParam) ?? contexts[0];
-        if (!ctx) throw new Error('Hanya Rais/Raisah Generasi boleh menghantar laporan IG.');
+        const ctx =
+          contexts.find((c) => c.generasi === generasiParam) ?? contexts[0];
+        if (!ctx)
+          throw new Error(
+            "Hanya Rais/Raisah Generasi boleh menghantar laporan IG.",
+          );
         setReportId(newId());
         setGenerasi(ctx.generasi);
         setExisting([]);
@@ -112,14 +132,14 @@ export default function IjtimaBorangScreen() {
         setNama(ctx.nama);
         setAhliList(await fetchIjtimaMembers(ctx.generasi));
         setHadir(new Set());
-        setLokasi('');
+        setLokasi("");
         setTarikh(hariIni());
         setTarikhAkhir(tambahHari(hariIni(), 1));
-        setRingkasan('');
+        setRingkasan("");
       }
     } catch (caught) {
-      setError(toMalayErrorVerbose(caught, 'Gagal memuatkan borang.'));
-      setGenerasi('');
+      setError(toMalayErrorVerbose(caught, "Gagal memuatkan borang."));
+      setGenerasi("");
     } finally {
       setLoading(false);
     }
@@ -137,10 +157,12 @@ export default function IjtimaBorangScreen() {
     setBusy(true);
     try {
       await deleteIjtimaPhoto(pendingDelete.id);
-      setExisting((current) => current.filter((item) => item.id !== pendingDelete.id));
-      setInfo('Gambar dipadam.');
+      setExisting((current) =>
+        current.filter((item) => item.id !== pendingDelete.id),
+      );
+      setInfo("Gambar dipadam.");
     } catch (caught) {
-      setError(toMalayErrorVerbose(caught, 'Gagal memadam gambar.'));
+      setError(toMalayErrorVerbose(caught, "Gagal memadam gambar."));
     } finally {
       setPendingDelete(null);
       setBusy(false);
@@ -153,9 +175,12 @@ export default function IjtimaBorangScreen() {
     if (busy || baki <= 0) return;
     try {
       const uris = await pickImages(Math.min(10, baki));
-      if (uris.length > 0) setPhotos((current) => [...current, ...uris].slice(0, MAX_GAMBAR_IG - existingPhotos));
+      if (uris.length > 0)
+        setPhotos((current) =>
+          [...current, ...uris].slice(0, MAX_GAMBAR_IG - existingPhotos),
+        );
     } catch (caught) {
-      setError(toMalayErrorVerbose(caught, 'Gagal memilih gambar.'));
+      setError(toMalayErrorVerbose(caught, "Gagal memilih gambar."));
     }
   };
 
@@ -164,12 +189,19 @@ export default function IjtimaBorangScreen() {
     setError(null);
     setInfo(null);
 
-    if (hadir.size < 1) return setError('Sila tandakan sekurang-kurangnya seorang ahli yang hadir.');
-    if (lokasi.trim().length < 2) return setError('Sila isi lokasi.');
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(tarikh)) return setError('Sila isi tarikh (dd-mm-yyyy).');
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(tarikhAkhir)) return setError('Sila isi tarikh akhir (dd-mm-yyyy).');
-    if (tarikhAkhir < tarikh) return setError('Tarikh akhir tidak boleh sebelum tarikh mula.');
-    if (ringkasan.trim().length < 10) return setError('Ringkasan program terlalu pendek.');
+    if (hadir.size < 1)
+      return setError(
+        "Sila tandakan sekurang-kurangnya seorang ahli yang hadir.",
+      );
+    if (lokasi.trim().length < 2) return setError("Sila isi lokasi.");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(tarikh))
+      return setError("Sila isi tarikh (dd-mm-yyyy).");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(tarikhAkhir))
+      return setError("Sila isi tarikh akhir (dd-mm-yyyy).");
+    if (tarikhAkhir < tarikh)
+      return setError("Tarikh akhir tidak boleh sebelum tarikh mula.");
+    if (ringkasan.trim().length < 10)
+      return setError("Ringkasan program terlalu pendek.");
 
     setBusy(true);
     try {
@@ -183,7 +215,7 @@ export default function IjtimaBorangScreen() {
         hadir: [...hadir],
       });
     } catch (caught) {
-      setError(ijtimaError(caught, 'Gagal menyimpan laporan.'));
+      setError(ijtimaError(caught, "Gagal menyimpan laporan."));
       setBusy(false);
       return;
     }
@@ -192,7 +224,13 @@ export default function IjtimaBorangScreen() {
     const remaining = [...photos];
     let failed = 0;
     for (const [index, uri] of photos.entries()) {
-      setProgress('Memuat naik gambar ' + (index + 1) + ' daripada ' + photos.length + '…');
+      setProgress(
+        "Memuat naik gambar " +
+          (index + 1) +
+          " daripada " +
+          photos.length +
+          "…",
+      );
       try {
         await uploadIjtimaPhoto(reportId, uri);
         remaining.splice(remaining.indexOf(uri), 1);
@@ -204,7 +242,8 @@ export default function IjtimaBorangScreen() {
     try {
       const rows = await fetchIjtimaPhotos(reportId);
       setExisting(rows);
-      if (rows.length > 0) setDriveToken(await getPhotoAccessToken().catch(() => null));
+      if (rows.length > 0)
+        setDriveToken(await getPhotoAccessToken().catch(() => null));
     } catch {
       // senarai gambar akan dimuat semula bila borang dibuka lagi
     }
@@ -212,7 +251,11 @@ export default function IjtimaBorangScreen() {
     setBusy(false);
 
     if (failed > 0) {
-      setInfo('Laporan telah disimpan, tetapi ' + failed + ' gambar gagal dimuat naik. Tekan Simpan semula untuk mencuba gambar yang tinggal.');
+      setInfo(
+        "Laporan telah disimpan, tetapi " +
+          failed +
+          " gambar gagal dimuat naik. Tekan Simpan semula untuk mencuba gambar yang tinggal.",
+      );
       return;
     }
     goBack();
@@ -225,7 +268,7 @@ export default function IjtimaBorangScreen() {
       <Screen padTop={false}>
         <ScreenHeader title="Laporan IG" onBackPress={goBack} />
         <View className="px-gutter pt-4">
-          <Notice tone="negative" message={error ?? 'Borang tidak tersedia.'} />
+          <Notice tone="negative" message={error ?? "Borang tidak tersedia."} />
         </View>
       </Screen>
     );
@@ -235,8 +278,8 @@ export default function IjtimaBorangScreen() {
     <Screen padTop={false}>
       <ScreenHeader
         eyebrow="Ijtima' Generasi"
-        title={editId ? 'Sunting Laporan IG' : 'Laporan IG'}
-        subtitle={'Generasi ' + labelGenerasi(generasi)}
+        title={editId ? "Sunting Laporan IG" : "Laporan IG"}
+        subtitle={"Generasi " + labelGenerasi(generasi)}
         onBackPress={goBack}
       />
 
@@ -246,7 +289,11 @@ export default function IjtimaBorangScreen() {
 
         <Text className="text-sm text-ink-muted">
           <Text className="font-semibold text-ink">{nama}</Text>
-          {'  ·  Generasi ' + labelGenerasi(generasi) + '  ·  ' + ahliList.length + ' ahli'}
+          {"  ·  Generasi " +
+            labelGenerasi(generasi) +
+            "  ·  " +
+            ahliList.length +
+            " ahli"}
         </Text>
 
         <TextField
@@ -269,13 +316,21 @@ export default function IjtimaBorangScreen() {
               onChange={(value) => {
                 setTarikh(value);
                 // IG biasanya 2 hari 1 malam: tarikh akhir = keesokan hari (boleh diubah).
-                if (/^\d{4}-\d{2}-\d{2}$/.test(value)) setTarikhAkhir(tambahHari(value, 1));
+                if (/^\d{4}-\d{2}-\d{2}$/.test(value))
+                  setTarikhAkhir(tambahHari(value, 1));
               }}
               disabled={busy}
             />
           </View>
           <View className="flex-1">
-            <DateTimeField compact label="Tarikh akhir" mode="date" value={tarikhAkhir} onChange={setTarikhAkhir} disabled={busy} />
+            <DateTimeField
+              compact
+              label="Tarikh akhir"
+              mode="date"
+              value={tarikhAkhir}
+              onChange={setTarikhAkhir}
+              disabled={busy}
+            />
           </View>
         </View>
 
@@ -291,20 +346,36 @@ export default function IjtimaBorangScreen() {
 
         <View className="gap-2">
           <View className="flex-row items-end justify-between">
-            <Text className="text-sm font-medium text-ink-muted">Kehadiran</Text>
+            <Text className="text-sm font-medium text-ink-muted">
+              Kehadiran
+            </Text>
             <View className="flex-row items-center" style={{ gap: 14 }}>
               <Text className="text-sm font-semibold text-ink">
                 {hadir.size}
-                <Text className="font-normal text-ink-muted"> / {ahliList.length} hadir</Text>
+                <Text className="font-normal text-ink-muted">
+                  {" "}
+                  / {ahliList.length} hadir
+                </Text>
               </Text>
               {ahliList.length > 0 ? (
                 <Pressable
                   accessibilityRole="button"
                   disabled={busy}
                   hitSlop={8}
-                  onPress={() => setHadir(hadir.size === ahliList.length ? new Set() : new Set(ahliList.map((m) => m.member_id)))}
-                  className="active:opacity-60">
-                  <Text className="text-sm font-semibold text-primary">{hadir.size === ahliList.length ? 'Kosongkan' : 'Pilih semua'}</Text>
+                  onPress={() =>
+                    setHadir(
+                      hadir.size === ahliList.length
+                        ? new Set()
+                        : new Set(ahliList.map((m) => m.member_id)),
+                    )
+                  }
+                  className="active:opacity-60"
+                >
+                  <Text className="text-sm font-semibold text-primary">
+                    {hadir.size === ahliList.length
+                      ? "Kosongkan"
+                      : "Pilih semua"}
+                  </Text>
                 </Pressable>
               ) : null}
             </View>
@@ -312,9 +383,15 @@ export default function IjtimaBorangScreen() {
 
           <View className="overflow-hidden rounded-field border border-line bg-surface">
             <View className="flex-row items-center border-b border-line bg-background px-3 py-2">
-              <Text className="w-8 text-xs font-semibold text-ink-muted">Bil.</Text>
-              <Text className="flex-1 text-xs font-semibold text-ink-muted">Nama</Text>
-              <Text className="w-12 text-center text-xs font-semibold text-ink-muted">Hadir</Text>
+              <Text className="w-8 text-xs font-semibold text-ink-muted">
+                Bil.
+              </Text>
+              <Text className="flex-1 text-xs font-semibold text-ink-muted">
+                Nama
+              </Text>
+              <Text className="w-12 text-center text-xs font-semibold text-ink-muted">
+                Hadir
+              </Text>
             </View>
             <ScrollView nestedScrollEnabled style={{ maxHeight: 380 }}>
               {ahliList.map((m, index) => {
@@ -333,18 +410,32 @@ export default function IjtimaBorangScreen() {
                         return next;
                       })
                     }
-                    className={`flex-row items-center px-3 py-2 active:opacity-70 ${index > 0 ? 'border-t border-line' : ''}`}>
-                    <Text className="w-8 text-xs text-ink-muted">{index + 1}</Text>
-                    <Text className={`flex-1 pr-2 text-sm ${on ? 'font-medium text-ink' : 'text-ink'}`} numberOfLines={2}>
-                      {m.nama}
+                    className={`flex-row items-center px-3 py-2 active:opacity-70 ${index > 0 ? "border-t border-line" : ""}`}
+                  >
+                    <Text className="w-8 text-xs text-ink-muted">
+                      {index + 1}
+                    </Text>
+                    <Text
+                      className={`flex-1 pr-2 text-sm ${on ? "font-medium text-ink" : "text-ink"}`}
+                      numberOfLines={2}
+                    >
+                      {namaTajuk(m.nama)}
                     </Text>
                     <View className="w-12 items-center">
-                      <Ionicons name={on ? 'checkbox' : 'square-outline'} size={20} color={on ? colors.primary : colors.inkMuted} />
+                      <Ionicons
+                        name={on ? "checkbox" : "square-outline"}
+                        size={20}
+                        color={on ? colors.primary : colors.inkMuted}
+                      />
                     </View>
                   </Pressable>
                 );
               })}
-              {ahliList.length === 0 ? <Text className="p-3 text-sm text-ink-muted">Tiada ahli berdaftar untuk generasi ini.</Text> : null}
+              {ahliList.length === 0 ? (
+                <Text className="p-3 text-sm text-ink-muted">
+                  Tiada ahli berdaftar untuk generasi ini.
+                </Text>
+              ) : null}
             </ScrollView>
           </View>
         </View>
@@ -359,18 +450,35 @@ export default function IjtimaBorangScreen() {
               disabled={busy || baki <= 0}
               hitSlop={8}
               onPress={() => void addPhotos()}
-              className={baki <= 0 ? 'opacity-40' : 'active:opacity-60'}>
-              <Text className="text-sm font-semibold text-primary">+ Tambah gambar</Text>
+              className={baki <= 0 ? "opacity-40" : "active:opacity-60"}
+            >
+              <Text className="text-sm font-semibold text-primary">
+                + Tambah gambar
+              </Text>
             </Pressable>
           </View>
           {existing.length > 0 ? (
             <View className="gap-1">
-              <Text className="text-xs text-ink-muted">{existing.length} gambar sudah dimuat naik. Ketik ikon tong sampah untuk memadam.</Text>
+              <Text className="text-xs text-ink-muted">
+                {existing.length} gambar sudah dimuat naik. Ketik ikon tong
+                sampah untuk memadam.
+              </Text>
               <View className="flex-row flex-wrap" style={{ gap: 6 }}>
                 {existing.map((photo) => (
-                  <View key={photo.id} style={{ width: '23.5%', aspectRatio: 1 }} className="overflow-hidden rounded-field bg-background">
+                  <View
+                    key={photo.id}
+                    style={{ width: "23.5%", aspectRatio: 1 }}
+                    className="overflow-hidden rounded-field bg-background"
+                  >
                     {driveToken ? (
-                      <Image source={driveImageSource(photo.drive_file_id, driveToken)} style={{ width: '100%', height: '100%' }} contentFit="cover" />
+                      <Image
+                        source={driveImageSource(
+                          photo.drive_file_id,
+                          driveToken,
+                        )}
+                        style={{ width: "100%", height: "100%" }}
+                        contentFit="cover"
+                      />
                     ) : null}
                     <Pressable
                       accessibilityRole="button"
@@ -378,7 +486,8 @@ export default function IjtimaBorangScreen() {
                       disabled={busy}
                       onPress={() => setPendingDelete(photo)}
                       hitSlop={8}
-                      className="absolute right-1 top-1 rounded-pill bg-black/60 p-1">
+                      className="absolute right-1 top-1 rounded-pill bg-black/60 p-1"
+                    >
                       <Ionicons name="trash-outline" size={14} color="#fff" />
                     </Pressable>
                   </View>
@@ -389,15 +498,28 @@ export default function IjtimaBorangScreen() {
           {photos.length > 0 ? (
             <View className="flex-row flex-wrap" style={{ gap: 6 }}>
               {photos.map((uri) => (
-                <View key={uri} style={{ width: '23.5%', aspectRatio: 1 }} className="overflow-hidden rounded-field bg-background">
-                  <Image source={{ uri }} style={{ width: '100%', height: '100%' }} contentFit="cover" />
+                <View
+                  key={uri}
+                  style={{ width: "23.5%", aspectRatio: 1 }}
+                  className="overflow-hidden rounded-field bg-background"
+                >
+                  <Image
+                    source={{ uri }}
+                    style={{ width: "100%", height: "100%" }}
+                    contentFit="cover"
+                  />
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel="Buang gambar"
                     disabled={busy}
-                    onPress={() => setPhotos((current) => current.filter((item) => item !== uri))}
+                    onPress={() =>
+                      setPhotos((current) =>
+                        current.filter((item) => item !== uri),
+                      )
+                    }
                     hitSlop={8}
-                    className="absolute right-1 top-1 rounded-pill bg-black/60 p-0.5">
+                    className="absolute right-1 top-1 rounded-pill bg-black/60 p-0.5"
+                  >
                     <Ionicons name="close" size={14} color="#fff" />
                   </Pressable>
                 </View>
@@ -406,8 +528,14 @@ export default function IjtimaBorangScreen() {
           ) : null}
         </View>
 
-        {progress ? <Text className="text-sm text-ink-muted">{progress}</Text> : null}
-        <Button label={editId ? 'Simpan Perubahan' : 'Hantar Laporan'} loading={busy} onPress={() => void submit()} />
+        {progress ? (
+          <Text className="text-sm text-ink-muted">{progress}</Text>
+        ) : null}
+        <Button
+          label={editId ? "Simpan Perubahan" : "Hantar Laporan"}
+          loading={busy}
+          onPress={() => void submit()}
+        />
       </View>
 
       <ConfirmDialog

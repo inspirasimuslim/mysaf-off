@@ -1,3 +1,4 @@
+import { namaTajuk } from "@/lib/nama-format";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { useCallback, useEffect, useState } from "react";
@@ -145,9 +146,32 @@ export function IjtimaDetailModal({
                   <Text className="text-sm font-medium text-ink-muted">
                     Ahli yang hadir ({hadir.length})
                   </Text>
-                  <Text className="text-sm leading-5 text-ink">
-                    {hadir.map((m) => m.nama).join(", ") || "-"}
-                  </Text>
+                  {hadir.length === 0 ? (
+                    <Text className="text-sm text-ink">-</Text>
+                  ) : (
+                    <View className="flex-row flex-wrap rounded-field border border-line bg-background px-3 py-2">
+                      {[...hadir]
+                        .sort((a, b) => a.nama.localeCompare(b.nama))
+                        .map((m, i) => (
+                          <View
+                            key={m.member_id}
+                            className="flex-row gap-2 py-1"
+                            style={{
+                              flexBasis: "50%",
+                              flexGrow: 1,
+                              minWidth: 200,
+                            }}
+                          >
+                            <Text className="w-5 text-right text-xs text-ink-faint">
+                              {i + 1}
+                            </Text>
+                            <Text className="flex-1 text-sm text-ink">
+                              {namaTajuk(m.nama)}
+                            </Text>
+                          </View>
+                        ))}
+                    </View>
+                  )}
                 </View>
               </>
             ) : null}
@@ -188,7 +212,11 @@ export function IjtimaDetailModal({
                           onPress={() => setPendingDelete(photo)}
                           className="absolute right-1 top-1 rounded-pill bg-black/60 p-1.5 active:opacity-70"
                         >
-                          <Ionicons name="trash-outline" size={14} color="#fff" />
+                          <Ionicons
+                            name="trash-outline"
+                            size={14}
+                            color="#fff"
+                          />
                         </Pressable>
                       ) : null}
                     </Pressable>

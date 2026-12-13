@@ -206,7 +206,7 @@ export function RumusanNaqib() {
     <>
       <View style={{ width: "100%" }}>
         <View className="gap-2 pt-1">
-          <View className={desktop ? "flex-row items-end gap-3" : "gap-2"}>
+          <View className={desktop ? "flex-row items-center gap-3" : "gap-2"}>
             <View style={desktop ? { width: 240 } : undefined}>
               <TextField
                 label="Carian nama naqib"
@@ -215,6 +215,7 @@ export function RumusanNaqib() {
                 placeholder="Cari nama naqib"
                 autoCapitalize="none"
                 compact
+                hideLabel
               />
             </View>
             <View
@@ -395,9 +396,11 @@ export function RumusanNaqib() {
                         accessibilityLabel={"Mad’u " + n.mad_u}
                         onPress={() => void bukaMadu(n)}
                         style={col.num}
-                        className="items-center rounded-pill bg-primary-tint py-0.5"
+                        className={`items-center rounded-pill py-0.5 ${n.mad_u === 0 ? "bg-background" : "bg-primary-tint"}`}
                       >
-                        <Text className="text-sm font-bold text-primary">
+                        <Text
+                          className={`text-sm font-bold ${n.mad_u === 0 ? "text-ink-faint" : "text-primary"}`}
+                        >
                           {n.mad_u}
                         </Text>
                       </Pressable>
@@ -406,9 +409,11 @@ export function RumusanNaqib() {
                         accessibilityLabel={"Sesi Fikrah " + n.sesi_f}
                         onPress={() => void bukaSesi(n, "fikrah")}
                         style={col.sesi}
-                        className="items-center rounded-pill bg-primary-tint py-0.5"
+                        className={`items-center rounded-pill py-0.5 ${n.sesi_f === 0 ? "bg-background" : "bg-primary-tint"}`}
                       >
-                        <Text className="text-sm font-bold text-primary">
+                        <Text
+                          className={`text-sm font-bold ${n.sesi_f === 0 ? "text-ink-faint" : "text-primary"}`}
+                        >
                           {n.sesi_f}
                         </Text>
                       </Pressable>
@@ -417,9 +422,11 @@ export function RumusanNaqib() {
                         accessibilityLabel={"Sesi Bonding " + n.sesi_b}
                         onPress={() => void bukaSesi(n, "bonding")}
                         style={col.sesi}
-                        className="items-center rounded-pill bg-primary-tint py-0.5"
+                        className={`items-center rounded-pill py-0.5 ${n.sesi_b === 0 ? "bg-background" : "bg-primary-tint"}`}
                       >
-                        <Text className="text-sm font-bold text-primary">
+                        <Text
+                          className={`text-sm font-bold ${n.sesi_b === 0 ? "text-ink-faint" : "text-primary"}`}
+                        >
                           {n.sesi_b}
                         </Text>
                       </Pressable>
