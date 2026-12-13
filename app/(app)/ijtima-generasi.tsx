@@ -98,6 +98,10 @@ export default function IjtimaGenerasiScreen() {
 
           {contexts.map((ctx) => {
             const latest = reports.find((r) => r.generasi === ctx.generasi);
+            const sesiLaporan = dalamSesi(
+              reports.filter((r) => r.generasi === ctx.generasi),
+              sesi,
+            )[0];
             const sudahSesi =
               dalamSesi(
                 reports.filter((r) => r.generasi === ctx.generasi),
@@ -112,7 +116,9 @@ export default function IjtimaGenerasiScreen() {
                   </Text>
                   <Text className="text-sm text-ink-muted">
                     {sudahSesi
-                      ? "IG sesi ini sudah dilaporkan. "
+                      ? "IG sesi ini sudah dilaporkan oleh " +
+                        (sesiLaporan?.nama_pelapor ?? "") +
+                        ". "
                       : "IG sesi ini belum dilaporkan. "}
                     {latest
                       ? "IG terakhir: " +
@@ -156,6 +162,9 @@ export default function IjtimaGenerasiScreen() {
                       color={colors.inkMuted}
                     />
                   </View>
+                  <Text className="text-xs text-ink-faint" numberOfLines={1}>
+                    Dihantar oleh {report.nama_pelapor}
+                  </Text>
                   <Text className="text-sm text-ink-muted" numberOfLines={1}>
                     {report.lokasi}
                   </Text>
