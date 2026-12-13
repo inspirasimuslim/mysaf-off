@@ -16,6 +16,7 @@ import { usePerkaderanUsrahAccess } from "@/lib/department-access";
 import { toMalayErrorVerbose } from "@/lib/errors";
 import { fmtDate } from "@/lib/format-date";
 import { useGoBack } from "@/lib/navigation";
+import { useIsDesktop } from "@/lib/use-desktop";
 import { fetchMadU } from "@/lib/perkaderan";
 import {
   fetchDbNaqib,
@@ -67,6 +68,7 @@ type Sheet =
  */
 export default function PerkaderanDatabaseScreen() {
   const goBack = useGoBack();
+  const desktop = useIsDesktop();
   const access = usePerkaderanUsrahAccess();
   const ready = !access.loading && access.canView;
 
@@ -203,6 +205,19 @@ export default function PerkaderanDatabaseScreen() {
     singkatTingkatan(n.tingkatan) +
     (n.no_kumpulan ? " K" + n.no_kumpulan : "");
   const pilihan = sheet?.naqib ?? null;
+  const col = desktop
+    ? {
+        nama: { flex: 3, minWidth: 0 },
+        kump: { flex: 2, minWidth: 0 },
+        num: { width: 72 },
+        kecil: { width: 56 },
+      }
+    : {
+        nama: { width: 170 },
+        kump: { width: 84 },
+        num: { width: 44 },
+        kecil: { width: 32 },
+      };
 
   return (
     <>
@@ -215,60 +230,79 @@ export default function PerkaderanDatabaseScreen() {
         />
 
         <View className="gap-2 px-gutter pt-4">
-          <TextField
-            label="Carian nama naqib"
-            value={carian}
-            onChangeText={setCarian}
-            placeholder="Cari nama naqib/naqibah"
-            autoCapitalize="none"
-            compact
-          />
-          <View className="flex-row gap-2">
-            <View style={{ flex: 3 }}>
-              <PickerField
+          <View className={desktop ? "flex-row items-center gap-3" : "gap-2"}>
+            <View style={desktop ? { width: 240 } : undefined}>
+              <TextField
+                label="Carian nama naqib"
+                value={carian}
+                onChangeText={setCarian}
+                placeholder="Cari nama naqib"
+                autoCapitalize="none"
                 compact
-                label="Sekolah"
-                placeholder="Semua sekolah"
-                clearLabel="Semua sekolah"
-                value={sekolah}
-                options={sekolahOpsyen.map((v) => ({ value: v, label: sekolahLabel(v) }))}
-                onChange={(v) => {
-                  setSekolah(v);
-                  setTingkatan(null);
-                  setKumpulan(null);
-                }}
               />
             </View>
-            <View style={{ flex: 2 }}>
-              <PickerField
-                compact
-                label="Tingkatan"
-                placeholder="Semua T"
-                clearLabel="Semua tingkatan"
-                value={tingkatan}
-                options={tingkatanOpsyen.map((v) => ({ value: v, label: singkatTingkatan(v) }))}
-                onChange={(v) => {
-                  setTingkatan(v);
-                  setKumpulan(null);
-                }}
-              />
-            </View>
-            <View style={{ flex: 2 }}>
-              <PickerField
-                compact
-                label="Kumpulan"
-                placeholder="Semua K"
-                clearLabel="Semua kumpulan"
-                value={kumpulan == null ? null : String(kumpulan)}
-                options={kumpulanOpsyen.map((n) => ({ value: String(n), label: "K" + n }))}
-                onChange={(v) => setKumpulan(v == null ? null : Number(v))}
-              />
+            <View
+              className="flex-row gap-2"
+              style={desktop ? { width: 560 } : undefined}
+            >
+              <View style={{ flex: 3 }}>
+                <PickerField
+                  compact
+                  label="Sekolah"
+                  placeholder="Sekolah"
+                  clearLabel="Semua sekolah"
+                  value={sekolah}
+                  options={sekolahOpsyen.map((v) => ({
+                    value: v,
+                    label: sekolahLabel(v),
+                  }))}
+                  onChange={(v) => {
+                    setSekolah(v);
+                    setTingkatan(null);
+                    setKumpulan(null);
+                  }}
+                />
+              </View>
+              <View style={{ flex: 2 }}>
+                <PickerField
+                  compact
+                  label="Tingkatan"
+                  placeholder="Tingkatan"
+                  clearLabel="Semua tingkatan"
+                  value={tingkatan}
+                  options={tingkatanOpsyen.map((v) => ({
+                    value: v,
+                    label: singkatTingkatan(v),
+                  }))}
+                  onChange={(v) => {
+                    setTingkatan(v);
+                    setKumpulan(null);
+                  }}
+                />
+              </View>
+              <View style={{ flex: 2 }}>
+                <PickerField
+                  compact
+                  label="Kumpulan"
+                  placeholder="Kumpulan"
+                  clearLabel="Semua kumpulan"
+                  value={kumpulan == null ? null : String(kumpulan)}
+                  options={kumpulanOpsyen.map((n) => ({
+                    value: String(n),
+                    label: "K" + n,
+                  }))}
+                  onChange={(v) => setKumpulan(v == null ? null : Number(v))}
+                />
+              </View>
             </View>
           </View>
 
           <View className="flex-row items-center justify-between">
             <Text className="text-xs text-ink-muted">
-              {shown.length + " / " + rows.length + " naqib · ikut ranking (F + B)"}
+              {shown.length +
+                " / " +
+                rows.length +
+                " naqib · ikut ranking (F + B)"}
             </Text>
             {bolehKosong ? (
               <Pressable
@@ -280,7 +314,9 @@ export default function PerkaderanDatabaseScreen() {
                   setKumpulan(null);
                 }}
               >
-                <Text className="text-xs font-semibold text-primary">Kosongkan</Text>
+                <Text className="text-xs font-semibold text-primary">
+                  Kosongkan
+                </Text>
               </Pressable>
             ) : null}
           </View>
@@ -297,69 +333,133 @@ export default function PerkaderanDatabaseScreen() {
               description="Tiada naqib/naqibah menepati tapisan ini."
             />
           ) : (
-            <ScrollView horizontal showsHorizontalScrollIndicator>
-              <View className="rounded-card border border-line bg-surface" style={{ minWidth: 560 }}>
-                <View className="flex-row items-center gap-2 border-b border-line px-2 py-1.5">
+            <ScrollView
+              horizontal={!desktop}
+              scrollEnabled={!desktop}
+              showsHorizontalScrollIndicator
+              contentContainerStyle={desktop ? { flexGrow: 1 } : undefined}
+            >
+              <View
+                className="rounded-card border border-line bg-surface"
+                style={desktop ? { flex: 1 } : { minWidth: 560 }}
+              >
+                <View
+                  className={`flex-row items-center gap-2 border-b border-line bg-background px-3 ${desktop ? "py-2.5" : "py-1.5"}`}
+                >
                   <View style={{ width: 24 }} />
-                  <Text className="text-xs font-semibold text-ink-muted" style={{ width: 170 }}>Naqib/Naqibah</Text>
-                  <Text className="text-xs font-semibold text-ink-muted" style={{ width: 84 }}>Kumpulan</Text>
-                  <Text className="text-center text-xs font-semibold text-ink-muted" style={{ width: 44 }}>Usrah</Text>
-                  <Text className="text-center text-xs font-semibold text-ink-muted" style={{ width: 44 }}>Mad’u</Text>
-                  <Text className="text-center text-xs font-semibold text-ink-muted" style={{ width: 32 }}>F</Text>
-                  <Text className="text-center text-xs font-semibold text-ink-muted" style={{ width: 32 }}>B</Text>
-                  <View style={{ width: 32 }} />
+                  <Text
+                    className="text-xs font-semibold text-ink-muted"
+                    style={col.nama}
+                  >
+                    Naqib/Naqibah
+                  </Text>
+                  <Text
+                    className="text-xs font-semibold text-ink-muted"
+                    style={col.kump}
+                  >
+                    Kumpulan
+                  </Text>
+                  <Text
+                    className="text-center text-xs font-semibold text-ink-muted"
+                    style={col.num}
+                  >
+                    Usrah
+                  </Text>
+                  <Text
+                    className="text-center text-xs font-semibold text-ink-muted"
+                    style={col.num}
+                  >
+                    Mad’u
+                  </Text>
+                  <Text
+                    className="text-center text-xs font-semibold text-ink-muted"
+                    style={col.kecil}
+                  >
+                    F
+                  </Text>
+                  <Text
+                    className="text-center text-xs font-semibold text-ink-muted"
+                    style={col.kecil}
+                  >
+                    B
+                  </Text>
+                  <View style={col.kecil} />
                 </View>
                 {shown.map((n) => {
                   const nombor = toWhatsAppNumber(n.no_tel);
                   return (
                     <View
                       key={n.group_id + n.naqib_id}
-                      className="flex-row items-center gap-2 border-t border-line px-2 py-1.5"
+                      className={`flex-row items-center gap-2 border-t border-line px-3 ${desktop ? "py-2.5" : "py-1.5"}`}
                     >
                       <Kedudukan rank={n.rank} jumlah={n.jumlah} />
-                      <Text className="text-sm font-semibold text-ink" style={{ width: 170 }} numberOfLines={1}>
-                        {namaPendek(n.nama) + (n.generasi ? " (" + n.generasi + ")" : "")}
+                      <Text
+                        className="text-sm font-semibold text-ink"
+                        style={col.nama}
+                      >
+                        {namaPendek(n.nama) +
+                          (n.generasi ? " (" + n.generasi + ")" : "")}
                       </Text>
-                      <Text className="text-xs text-ink-muted" style={{ width: 84 }} numberOfLines={1}>
-                        {sekolahLabel(n.sekolah) + " " + singkatTingkatan(n.tingkatan) + (n.no_kumpulan ? " K" + n.no_kumpulan : "")}
+                      <Text className="text-xs text-ink-muted" style={col.kump}>
+                        {sekolahLabel(n.sekolah) +
+                          " " +
+                          singkatTingkatan(n.tingkatan) +
+                          (n.no_kumpulan ? " K" + n.no_kumpulan : "")}
                       </Text>
-                      <Text className="text-center text-sm font-bold text-ink" style={{ width: 44 }}>{n.jumlah}</Text>
+                      <Text
+                        className="text-center text-sm font-bold text-ink"
+                        style={col.num}
+                      >
+                        {n.jumlah}
+                      </Text>
                       <Pressable
                         accessibilityRole="button"
                         accessibilityLabel={"Mad’u " + n.mad_u}
                         onPress={() => void bukaMadu(n)}
-                        style={{ width: 44 }}
+                        style={col.num}
                         className="items-center rounded-pill bg-primary-tint py-0.5"
                       >
-                        <Text className="text-sm font-bold text-primary">{n.mad_u}</Text>
+                        <Text className="text-sm font-bold text-primary">
+                          {n.mad_u}
+                        </Text>
                       </Pressable>
                       <Pressable
                         accessibilityRole="button"
                         accessibilityLabel={"Sesi Fikrah " + n.sesi_f}
                         onPress={() => void bukaSesi(n, "fikrah")}
-                        style={{ width: 32 }}
+                        style={col.kecil}
                         className="items-center rounded-pill bg-primary-tint py-0.5"
                       >
-                        <Text className="text-sm font-bold text-primary">{n.sesi_f}</Text>
+                        <Text className="text-sm font-bold text-primary">
+                          {n.sesi_f}
+                        </Text>
                       </Pressable>
                       <Pressable
                         accessibilityRole="button"
                         accessibilityLabel={"Sesi Bonding " + n.sesi_b}
                         onPress={() => void bukaSesi(n, "bonding")}
-                        style={{ width: 32 }}
+                        style={col.kecil}
                         className="items-center rounded-pill bg-primary-tint py-0.5"
                       >
-                        <Text className="text-sm font-bold text-primary">{n.sesi_b}</Text>
+                        <Text className="text-sm font-bold text-primary">
+                          {n.sesi_b}
+                        </Text>
                       </Pressable>
-                      <View style={{ width: 32 }} className="items-center">
+                      <View style={col.kecil} className="items-center">
                         {nombor ? (
                           <Pressable
                             accessibilityRole="button"
-                            accessibilityLabel={"WhatsApp " + namaPendek(n.nama)}
+                            accessibilityLabel={
+                              "WhatsApp " + namaPendek(n.nama)
+                            }
                             onPress={() => hubungi(n)}
                             hitSlop={6}
                           >
-                            <Ionicons name="logo-whatsapp" size={20} color="#16A34A" />
+                            <Ionicons
+                              name="logo-whatsapp"
+                              size={20}
+                              color="#16A34A"
+                            />
                           </Pressable>
                         ) : (
                           <Text className="text-xs text-ink-faint">–</Text>
