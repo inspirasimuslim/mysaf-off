@@ -32,11 +32,11 @@ type Tab =
   | "rumusan-madu"
   | "laluan";
 const TABS: { value: Tab; label: string }[] = [
+  { value: "rumusan-naqib", label: "Rumusan\nNaqib/Naqibah" },
+  { value: "rumusan-madu", label: "Rumusan\nMad’u" },
   { value: "ringkasan", label: "Ringkasan" },
   { value: "analisa", label: "Analisa\nUsrah" },
   { value: "prestasi", label: "Prestasi\nPra-Keahlian" },
-  { value: "rumusan-naqib", label: "Rumusan\nNaqib/Naqibah" },
-  { value: "rumusan-madu", label: "Rumusan\nMad’u" },
   { value: "laluan", label: "Laluan\n3K" },
 ];
 
