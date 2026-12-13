@@ -16,7 +16,7 @@ import { supabase } from './supabase';
 
 export type IjtimaContext = {
   generasi: string;
-  peranan: 'rais' | 'raisah';
+  peranan: 'rais' | 'raisah' | 'Super Admin';
   nama: string;
   bil_ahli_dicadang: number;
 };
@@ -40,16 +40,17 @@ export type IjtimaReport = {
 
 export type IjtimaPhoto = { id: string; drive_file_id: string; created_at: string };
 
+export type IjtimaMember = { member_id: string; nama: string; nombor_ahli: string | null };
+
+/** Nama pelapor, generasi dan bilangan ahli ditetapkan pelayan; kehadiran = id ahli yang ditanda hadir. */
 export type IjtimaInput = {
   id: string;
   generasi: string;
-  nama: string;
-  bil_ahli: number;
-  bil_hadir: number;
   lokasi: string;
   tarikh: string;
   tempoh: string;
   ringkasan: string;
+  hadir: string[];
 };
 
 export const MAX_GAMBAR_IG = 30;
@@ -77,17 +78,27 @@ export async function fetchIjtimaPhotos(ijtimaId: string): Promise<IjtimaPhoto[]
   return (data ?? []) as IjtimaPhoto[];
 }
 
+export async function fetchIjtimaMembers(generasi: string): Promise<IjtimaMember[]> {
+  const { data, error } = await supabase.rpc('ijtima_members', { p_generasi: generasi });
+  if (error) throw error;
+  return (data ?? []) as IjtimaMember[];
+}
+
+export async function fetchIjtimaHadir(ijtimaId: string): Promise<IjtimaMember[]> {
+  const { data, error } = await supabase.rpc('ijtima_hadir', { p_ijtima: ijtimaId });
+  if (error) throw error;
+  return (data ?? []) as IjtimaMember[];
+}
+
 export async function saveIjtima(input: IjtimaInput): Promise<string> {
   const { data, error } = await supabase.rpc('ijtima_save', {
     p_id: input.id,
     p_generasi: input.generasi,
-    p_nama: input.nama,
-    p_bil_ahli: input.bil_ahli,
-    p_bil_hadir: input.bil_hadir,
     p_lokasi: input.lokasi,
     p_tarikh: input.tarikh,
     p_tempoh: input.tempoh,
     p_ringkasan: input.ringkasan,
+    p_hadir: input.hadir,
   });
   if (error) throw error;
   return data as string;

@@ -8,6 +8,7 @@ declare
   v_id uuid := gen_random_uuid();
   v_n integer;
   v_ok boolean;
+  v_h uuid[]; v_h2 uuid[]; v_nm text; v_bad uuid;
   v_msg text;
 begin
   select r.member_id, m.user_id, r.kod into v_rais_member, v_rais_user, v_kod
@@ -32,29 +33,46 @@ begin
 
   select count(*) into v_n from public.ijtima_my_context();
   if v_n < 1 then raise exception 'TEST: rais tiada konteks'; end if;
+  select array_agg(member_id) into v_h from (select member_id from public.ijtima_members(v_kod) limit 2) q;
+  select array_agg(member_id) into v_h2 from (select member_id from public.ijtima_members(v_kod) limit 1) q;
+  if v_h is null then raise exception 'TEST: tiada ahli generasi %', v_kod; end if;
+  select id into v_bad from public.members where generasi <> v_kod and not disekat limit 1;
 
-  perform public.ijtima_save(v_id, v_kod, 'Rais Ujian', 20, 15, 'Homestay Ujian, Shah Alam', current_date, '2 Hari 1 Malam', 'Ringkasan program ujian yang cukup panjang.');
+  perform public.ijtima_save(v_id, v_kod, 'Homestay Ujian, Shah Alam', current_date, '2 Hari 1 Malam', 'Ringkasan program ujian yang cukup panjang.', v_h);
   select count(*) into v_n from public.ijtima_list() where id = v_id and boleh_sunting;
   if v_n <> 1 then raise exception 'TEST: rais tak nampak laporan sendiri'; end if;
 
   -- Kemas kini (id sama) berjaya
-  perform public.ijtima_save(v_id, v_kod, 'Rais Ujian', 20, 16, 'Homestay Ujian, Shah Alam', current_date, '2 Hari 1 Malam', 'Ringkasan dikemas kini dan cukup panjang.');
+  perform public.ijtima_save(v_id, v_kod, 'Homestay Ujian, Shah Alam', current_date, '2 Hari 1 Malam', 'Ringkasan dikemas kini dan cukup panjang.', v_h2);
+  select bil_hadir into v_n from public.ijtima_list() where id = v_id;
+  if v_n <> 1 then raise exception 'TEST: bil_hadir sepatutnya 1, dapat %', v_n; end if;
+  select nama_pelapor into v_nm from public.ijtima_list() where id = v_id;
+  if v_nm is null or v_nm = '' then raise exception 'TEST: nama pelapor kosong'; end if;
+  select count(*) into v_n from public.ijtima_hadir(v_id);
+  if v_n <> 1 then raise exception 'TEST: ijtima_hadir salah'; end if;
 
-  -- Hadir > ahli ditolak
+  -- Ahli bukan generasi ini ditolak
+  if v_bad is not null then
+    begin
+      perform public.ijtima_save(gen_random_uuid(), v_kod, 'X lokasi', current_date - 1, 'T tempoh', 'Ringkasan cukup panjang ya.', array[v_bad]);
+      raise exception 'TEST: ahli generasi lain sepatutnya ditolak';
+    exception when sqlstate 'P0001' then null; end;
+  end if;
+  -- Senarai hadir kosong ditolak
   begin
-    perform public.ijtima_save(gen_random_uuid(), v_kod, 'Rais Ujian', 10, 11, 'X lokasi', current_date - 1, 'T', 'Ringkasan cukup panjang ya.');
-    raise exception 'TEST: hadir>ahli sepatutnya ditolak';
+    perform public.ijtima_save(gen_random_uuid(), v_kod, 'X lokasi', current_date - 1, 'T tempoh', 'Ringkasan cukup panjang ya.', '{}');
+    raise exception 'TEST: hadir kosong sepatutnya ditolak';
   exception when sqlstate 'P0001' then null; end;
 
   -- Tarikh sama (id lain) ditolak
   begin
-    perform public.ijtima_save(gen_random_uuid(), v_kod, 'Rais Ujian', 20, 10, 'Lokasi lain', current_date, 'Tempoh', 'Ringkasan cukup panjang ya.');
+    perform public.ijtima_save(gen_random_uuid(), v_kod, 'Lokasi lain', current_date, 'Tempoh', 'Ringkasan cukup panjang ya.', v_h);
     raise exception 'TEST: tarikh pendua sepatutnya ditolak';
   exception when sqlstate 'P0001' then null; end;
 
   -- Rais tidak boleh hantar untuk generasi lain
   begin
-    perform public.ijtima_save(gen_random_uuid(), (select code from public.generations where code <> v_kod limit 1), 'Rais Ujian', 20, 10, 'Lokasi', current_date - 2, 'Tempoh', 'Ringkasan cukup panjang ya.');
+    perform public.ijtima_save(gen_random_uuid(), (select code from public.generations where code <> v_kod limit 1), 'Lokasi', current_date - 2, 'Tempoh', 'Ringkasan cukup panjang ya.', v_h);
     raise exception 'TEST: generasi lain sepatutnya ditolak';
   exception when sqlstate '42501' then null; end;
 
@@ -85,7 +103,7 @@ begin
     raise exception 'TEST: ahli biasa sepatutnya ditolak lihat gambar';
   exception when sqlstate '42501' then null; end;
   begin
-    perform public.ijtima_save(v_id, v_kod, 'Penyibuk', 20, 10, 'Lokasi', current_date, 'Tempoh', 'Ringkasan cukup panjang ya.');
+    perform public.ijtima_save(v_id, v_kod, 'Lokasi', current_date, 'Tempoh', 'Ringkasan cukup panjang ya.', v_h);
     raise exception 'TEST: ahli biasa sepatutnya ditolak sunting';
   exception when sqlstate '42501' then null; end;
   select public.ijtima_can_manage(v_id) into v_ok;

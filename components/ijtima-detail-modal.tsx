@@ -11,10 +11,12 @@ import { toMalayErrorVerbose } from '@/lib/errors';
 import { driveImageSource, getPhotoAccessToken } from '@/lib/event-photos';
 import {
   deleteIjtimaPhoto,
+  fetchIjtimaHadir,
   fetchIjtimaPhotos,
   labelGenerasi,
   peratusHadir,
   tarikhIG,
+  type IjtimaMember,
   type IjtimaPhoto,
   type IjtimaReport,
 } from '@/lib/ijtima';
@@ -36,6 +38,7 @@ type Props = {
 export function IjtimaDetailModal({ report, onClose, onEdit, onChanged }: Props) {
   const colors = useColors();
   const [photos, setPhotos] = useState<IjtimaPhoto[]>([]);
+  const [hadir, setHadir] = useState<IjtimaMember[]>([]);
   const [token, setToken] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [viewing, setViewing] = useState<number | null>(null);
@@ -48,8 +51,9 @@ export function IjtimaDetailModal({ report, onClose, onEdit, onChanged }: Props)
     if (!reportId) return;
     setError(null);
     try {
-      const rows = await fetchIjtimaPhotos(reportId);
+      const [rows, hadirRows] = await Promise.all([fetchIjtimaPhotos(reportId), fetchIjtimaHadir(reportId)]);
       setPhotos(rows);
+      setHadir(hadirRows);
       if (rows.length > 0) setToken(await getPhotoAccessToken());
     } catch (caught) {
       setError(toMalayErrorVerbose(caught, 'Gagal memuatkan gambar.'));
@@ -59,6 +63,7 @@ export function IjtimaDetailModal({ report, onClose, onEdit, onChanged }: Props)
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- tetapkan semula + muat awal bila laporan dibuka
     setPhotos([]);
+    setHadir([]);
     setViewing(null);
     void load();
   }, [load]);
@@ -104,6 +109,11 @@ export function IjtimaDetailModal({ report, onClose, onEdit, onChanged }: Props)
             <View className="gap-1">
               <Text className="text-sm font-medium text-ink-muted">Ringkasan program</Text>
               <Text className="text-base leading-6 text-ink">{report.ringkasan}</Text>
+            </View>
+
+            <View className="gap-1">
+              <Text className="text-sm font-medium text-ink-muted">Ahli yang hadir ({hadir.length})</Text>
+              <Text className="text-sm leading-5 text-ink">{hadir.map((m) => m.nama).join(', ') || '-'}</Text>
             </View>
 
             <View className="gap-2">

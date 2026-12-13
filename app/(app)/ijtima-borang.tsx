@@ -16,17 +16,18 @@ import { pickImages } from '@/lib/image-upload';
 import {
   MAX_GAMBAR_IG,
   fetchIjtimaContext,
+  fetchIjtimaHadir,
   fetchIjtimaList,
+  fetchIjtimaMembers,
   ijtimaError,
   labelGenerasi,
   newId,
   saveIjtima,
   uploadIjtimaPhoto,
+  type IjtimaMember,
 } from '@/lib/ijtima';
 import { useGoBack } from '@/lib/navigation';
 import { useColors } from '@/lib/theme';
-
-const DIGITS = /[^0-9]/g;
 
 function hariIni(): string {
   const now = new Date();
@@ -57,8 +58,9 @@ export default function IjtimaBorangScreen() {
   const [generasi, setGenerasi] = useState('');
   const [existingPhotos, setExistingPhotos] = useState(0);
   const [nama, setNama] = useState('');
-  const [bilAhli, setBilAhli] = useState('');
-  const [bilHadir, setBilHadir] = useState('');
+  const [ahliList, setAhliList] = useState<IjtimaMember[]>([]);
+  const [hadir, setHadir] = useState<Set<string>>(new Set());
+  const [carian, setCarian] = useState('');
   const [lokasi, setLokasi] = useState('');
   const [tarikh, setTarikh] = useState(hariIni());
   const [tempoh, setTempoh] = useState('');
@@ -71,6 +73,7 @@ export default function IjtimaBorangScreen() {
     setInfo(null);
     setProgress(null);
     setPhotos([]);
+    setCarian('');
     try {
       if (editId) {
         const rows = await fetchIjtimaList();
@@ -80,8 +83,9 @@ export default function IjtimaBorangScreen() {
         setGenerasi(report.generasi);
         setExistingPhotos(report.jumlah_gambar);
         setNama(report.nama_pelapor);
-        setBilAhli(String(report.bil_ahli));
-        setBilHadir(String(report.bil_hadir));
+        const [semua, hadirRows] = await Promise.all([fetchIjtimaMembers(report.generasi), fetchIjtimaHadir(report.id)]);
+        setAhliList(semua);
+        setHadir(new Set(hadirRows.map((m) => m.member_id)));
         setLokasi(report.lokasi);
         setTarikh(report.tarikh);
         setTempoh(report.tempoh);
@@ -94,8 +98,8 @@ export default function IjtimaBorangScreen() {
         setGenerasi(ctx.generasi);
         setExistingPhotos(0);
         setNama(ctx.nama);
-        setBilAhli(ctx.bil_ahli_dicadang > 0 ? String(ctx.bil_ahli_dicadang) : '');
-        setBilHadir('');
+        setAhliList(await fetchIjtimaMembers(ctx.generasi));
+        setHadir(new Set());
         setLokasi('');
         setTarikh(hariIni());
         setTempoh('');
@@ -133,12 +137,7 @@ export default function IjtimaBorangScreen() {
     setError(null);
     setInfo(null);
 
-    const ahli = Number(bilAhli);
-    const hadir = Number(bilHadir);
-    if (nama.trim().length < 2) return setError('Sila isi nama penuh.');
-    if (!bilAhli || ahli < 1) return setError('Sila isi bilangan ahli generasi.');
-    if (bilHadir === '') return setError('Sila isi bilangan ahli yang hadir.');
-    if (hadir > ahli) return setError('Bilangan yang hadir tidak boleh melebihi bilangan ahli generasi.');
+    if (hadir.size < 1) return setError('Sila tandakan sekurang-kurangnya seorang ahli yang hadir.');
     if (lokasi.trim().length < 2) return setError('Sila isi lokasi.');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(tarikh)) return setError('Sila isi tarikh (dd-mm-yyyy).');
     if (tempoh.trim().length < 2) return setError('Sila isi tempoh program.');
@@ -149,13 +148,11 @@ export default function IjtimaBorangScreen() {
       await saveIjtima({
         id: reportId,
         generasi,
-        nama: nama.trim(),
-        bil_ahli: ahli,
-        bil_hadir: hadir,
         lokasi: lokasi.trim(),
         tarikh,
         tempoh: tempoh.trim(),
         ringkasan: ringkasan.trim(),
+        hadir: [...hadir],
       });
     } catch (caught) {
       setError(ijtimaError(caught, 'Gagal menyimpan laporan.'));
@@ -213,24 +210,13 @@ export default function IjtimaBorangScreen() {
         {error ? <Notice tone="negative" message={error} /> : null}
         {info ? <Notice tone="warn" message={info} /> : null}
 
-        <TextField label="Nama penuh *" value={nama} onChangeText={setNama} maxLength={120} editable={!busy} />
-        <TextField label="Generasi" value={labelGenerasi(generasi)} editable={false} />
-        <TextField
-          label="Bilangan ahli generasi *"
-          value={bilAhli}
-          onChangeText={(value) => setBilAhli(value.replace(DIGITS, ''))}
-          keyboardType="number-pad"
-          maxLength={4}
-          editable={!busy}
-        />
-        <TextField
-          label="Bilangan ahli yang hadir *"
-          value={bilHadir}
-          onChangeText={(value) => setBilHadir(value.replace(DIGITS, ''))}
-          keyboardType="number-pad"
-          maxLength={4}
-          editable={!busy}
-        />
+        <View className="gap-1 rounded-field bg-surface p-3" style={{ backgroundColor: colors.surface }}>
+          <Text className="text-xs text-ink-muted">Pelapor</Text>
+          <Text className="text-base font-medium text-ink">{nama}</Text>
+          <Text className="text-sm text-ink-muted">
+            Generasi {labelGenerasi(generasi)} · {ahliList.length} ahli
+          </Text>
+        </View>
         <TextField
           label="Lokasi *"
           value={lokasi}
@@ -256,6 +242,48 @@ export default function IjtimaBorangScreen() {
           maxLength={4000}
           editable={!busy}
         />
+
+        <View className="gap-2">
+          <Text className="text-sm font-medium text-ink-muted">
+            Ahli yang hadir * ({hadir.size} daripada {ahliList.length})
+          </Text>
+          <View className="flex-row" style={{ gap: 8 }}>
+            <View className="flex-1">
+              <TextField label="Cari nama" value={carian} onChangeText={setCarian} placeholder="Cari nama ahli" editable={!busy} />
+            </View>
+          </View>
+          <View className="flex-row" style={{ gap: 8 }}>
+            <Button label="Tandakan semua" variant="secondary" size="sm" disabled={busy} onPress={() => setHadir(new Set(ahliList.map((m) => m.member_id)))} />
+            <Button label="Kosongkan" variant="secondary" size="sm" disabled={busy} onPress={() => setHadir(new Set())} />
+          </View>
+          <View className="overflow-hidden rounded-field border border-border">
+            {ahliList
+              .filter((m) => !carian.trim() || m.nama.toLowerCase().includes(carian.trim().toLowerCase()))
+              .map((m) => {
+                const on = hadir.has(m.member_id);
+                return (
+                  <Pressable
+                    key={m.member_id}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: on }}
+                    disabled={busy}
+                    onPress={() =>
+                      setHadir((current) => {
+                        const next = new Set(current);
+                        if (next.has(m.member_id)) next.delete(m.member_id);
+                        else next.add(m.member_id);
+                        return next;
+                      })
+                    }
+                    className="flex-row items-center gap-3 border-b border-border px-3 py-2.5 active:opacity-70">
+                    <Ionicons name={on ? 'checkbox' : 'square-outline'} size={22} color={on ? colors.primary : colors.inkMuted} />
+                    <Text className="flex-1 text-sm text-ink">{m.nama}</Text>
+                  </Pressable>
+                );
+              })}
+            {ahliList.length === 0 ? <Text className="p-3 text-sm text-ink-muted">Tiada ahli berdaftar untuk generasi ini.</Text> : null}
+          </View>
+        </View>
 
         <View className="gap-2">
           <Text className="text-sm font-medium text-ink-muted">

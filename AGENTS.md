@@ -1297,3 +1297,7 @@ Diuji pada Postgres 16 tempatan (skema tiruan; ujian 208 lulus). TIDAK diuji pad
 - **DEPLOY** (urutan): `supabase db push --linked` (atau runsql migration 208) -> `supabase functions deploy upload-ijtima-photo` + `delete-ijtima-photo` -> merge ke master (web Vercel).
 
 - 2026-12-13 (migration 209, live): Super Admin dianggap Rais semua generasi untuk IG (ijtima_is_rais + ijtima_my_context pulangkan semua generasi, peranan 'Super Admin') — untuk ujian/sokongan; laporan dicipta Super Admin tetap tersimpan dengan nama pelapor yang ditaip.
+
+## IG: kehadiran senarai ahli (2026-12-13, migration 210)
+Rujukan: `20261213000210_ijtima_senarai_hadir.sql`, `app/(app)/ijtima-borang.tsx`. Nama pelapor, generasi dan bilangan ahli TIDAK lagi diisi/diubah dalam borang â€” dipaparkan sebagai info (pelapor = nama ahli log masuk, ditetapkan pelayan).
+Kehadiran = senarai ahli generasi (`ijtima_members`) + checkbox; disimpan dalam `ijtima_generasi_hadir` (table terkunci). `bil_hadir` = bilangan ditanda; `bil_ahli` = ahli aktif generasi semasa simpan (dikira semula setiap simpan). `ijtima_save` kini (id, generasi, lokasi, tarikh, tempoh, ringkasan, hadir uuid[]); sekurang-kurangnya seorang hadir dan semua mesti ahli generasi itu. Butiran laporan memaparkan nama yang hadir (`ijtima_hadir`).
