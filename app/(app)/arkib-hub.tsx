@@ -8,6 +8,7 @@ import { Screen } from '@/components/ui/screen';
 import { fetchBantuanPerluTindakan } from '@/lib/bantuan';
 import { fetchCounselMemberUnread } from '@/lib/counseling';
 import { fetchFeedbackMemberUnread } from '@/lib/feedback-chat';
+import { fetchIjtimaContext } from '@/lib/ijtima';
 import { useColors } from '@/lib/theme';
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -24,6 +25,7 @@ export default function ArkibHubScreen() {
   const [perluTindakan, setPerluTindakan] = useState(0);
   const [feedbackUnread, setFeedbackUnread] = useState(0);
   const [counselUnread, setCounselUnread] = useState(0);
+  const [isRais, setIsRais] = useState(false);
 
   // Lencana ringkas: notifikasi ahli untuk permohonan zakat (keputusan baharu / maklumat tambahan).
   useFocusEffect(
@@ -37,6 +39,10 @@ export default function ArkibHubScreen() {
         .catch(() => undefined);
       fetchCounselMemberUnread()
         .then((count) => active && setCounselUnread(count))
+        .catch(() => undefined);
+      // Jubin IG hanya untuk Rais/Raisah Generasi (migration 208).
+      fetchIjtimaContext()
+        .then((rows) => active && setIsRais(rows.length > 0))
         .catch(() => undefined);
       return () => {
         active = false;
@@ -62,6 +68,7 @@ export default function ArkibHubScreen() {
     { icon: 'people-circle-outline', title: 'NGO Rasmi', onPress: () => router.push('/(app)/ngo') },
     { icon: 'school-outline', title: 'Pencapaian Akademik', onPress: () => router.push('/(app)/phd') },
     { icon: 'chatbubble-ellipses-outline', title: 'Maklum Balas', badge: feedbackUnread, onPress: () => router.push('/(app)/maklum-balas') },
+    ...(isRais ? [{ icon: 'people-circle-outline' as IconName, title: "Ijtima' Generasi", onPress: () => router.push('/(app)/ijtima-generasi') }] : []),
     { icon: 'sparkles-outline', title: 'Ciri-ciri MySAFF', onPress: () => router.push('/(app)/features') },
     { icon: 'images-outline', title: 'Album', onPress: () => router.push('/(app)/album') },
     { icon: 'folder-open-outline', title: 'Koleksi Dokumen', onPress: () => router.push('/(app)/document-library') },

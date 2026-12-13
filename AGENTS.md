@@ -1273,3 +1273,25 @@ Rujukan: `20261213000207_perkaderan_database_naqib.sql`, `lib/perkaderan-databas
 - Tapisan: carian nama, sekolah, tingkatan, kumpulan (menyempit berantai); kosong = semua, disusun ikut ranking (jumlah F+B, kemudian F). Kedudukan dikira atas SEMUA naqib (tapisan tidak mengubahnya).
 - 'Hadir' sesi (`perkaderan_db_hadir`): `naqib_hadir_ids` jika direkod; sesi import Google Form (tiada rekod naqib) dikira untuk SEMUA naqib kumpulan itu; selainnya pencatat sesi atau rakan naqib ditanda hadir. Jadi naqib yang tidak hadir tidak dikira, tetapi data import lama tidak boleh membezakan.
 - Akses: MT atau Jabatan Usrah (`can_view_perkaderan_usrah`) — nombor telefon naqib terdedah kepada mereka. Kiraan semua sesi kumpulan aktif (tiada had tahun).
+
+# Ijtima' Generasi (IG) — LAJNAH PEMBANGUNAN GENERASI (2026-12-13, migration 208, BELUM live di produksi)
+
+Rujukan: `supabase/migrations/20261213000208_ijtima_generasi.sql`, ujian `supabase/tests/208_ijtima_test.sql`, `lib/ijtima.ts`,
+`app/(app)/ijtima-generasi.tsx` (rais: senarai), `ijtima-borang.tsx` (rais/admin: borang + gambar), `app/(app)/admin/rumusan-ig.tsx` (admin),
+`components/ijtima-detail-modal.tsx`, Edge Function `upload-ijtima-photo` + `delete-ijtima-photo`, `requireIjtimaManager()` dalam `_shared/admin.ts`.
+Diuji pada Postgres 16 tempatan (skema tiruan; ujian 208 lulus). TIDAK diuji pada produksi/peranti — bridge PC terputus semasa dibina.
+
+- Setiap generasi wajib mengadakan IG sekali setiap 2 tahun; Rais/Raisah Generasi menghantar laporan selepas setiap IG (ganti Google Form).
+  Medan borang = medan Google Form lama (Nama Penuh, Generasi, Bilangan ahli generasi, Bilangan hadir, Lokasi, Tarikh, Tempoh, Ringkasan) + gambar acara.
+  Beza daripada Google Form: Tarikh WAJIB (di Form pilihan, tetapi tanpanya laporan tak boleh disusun); hadir tidak boleh melebihi bilangan ahli;
+  satu laporan setiap (generasi, tarikh); Bilangan ahli diprafill daripada kiraan ahli aktif generasi itu (boleh ditukar).
+- **Siapa**: hantar/sunting/muat naik gambar = Rais atau Raisah generasi itu (`rais_lantikan`, jenis 'generasi', diurus JABATAN SETIAUSAHA) untuk generasi
+  MEREKA SAHAJA. Lihat semua ("Rumusan IG") = admin LAJNAH PEMBANGUNAN GENERASI can_view / Super Admin; sunting laporan orang lain + padam gambar = can_edit.
+  Nama dalam `rais_lantikan` buat masa ini DUMMY (migration 133) — hanya orang dalam jadual itu nampak jubin dan boleh hantar; kemas kini lantikan dahulu.
+- Table `ijtima_generasi` + `ijtima_generasi_photos` TERKUNCI (RLS tanpa polisi/GRANT); semua akses RPC `ijtima_my_context/list/photos/save/can_manage`.
+- **Gambar** = Google Drive Shared Drive sama seperti Album (`_shared/google-drive.ts`, subfolder "IG <generasi> - <tarikh>"), maks 30/laporan, JPEG dimampat di klien
+  (lebar 1600). Paparan guna `getPhotoAccessToken` + `driveImageSource` (`lib/event-photos.ts`). Gambar dimuat naik SELEPAS laporan disimpan; jika sesetengah gagal laporan kekal.
+  Pemilik token Drive tetap boleh dikongsi mana-mana ahli (token `drive.file` Album), tetapi `drive_file_id` hanya diberi RPC yang disemak kebenaran.
+- UI: jubin "Ijtima' Generasi" dalam Direktori (HANYA jika `ijtima_my_context()` ada baris); Hub Admin -> LPG -> "Rumusan IG" (cari, tapis generasi, susun Tarikh/Generasi/Hadir %/Gambar,
+  ringkasan: generasi pernah melapor, IG lebih 2 tahun lalu, belum ada laporan). Belum: eksport Excel, notifikasi kepada admin LPG bila laporan dihantar, padam laporan (SQL sahaja).
+- **DEPLOY** (urutan): `supabase db push --linked` (atau runsql migration 208) -> `supabase functions deploy upload-ijtima-photo` + `delete-ijtima-photo` -> merge ke master (web Vercel).

@@ -594,13 +594,20 @@ export default function AdminHubScreen() {
           <CollapsibleSection
             variant="plain"
             title="Lajnah Pembangunan Generasi (LPG)"
-            count={1 + fbCount('LAJNAH PEMBANGUNAN GENERASI')} alert={fbUnread('LAJNAH PEMBANGUNAN GENERASI')}
+            count={2 + fbCount('LAJNAH PEMBANGUNAN GENERASI')} alert={fbUnread('LAJNAH PEMBANGUNAN GENERASI')}
             defaultOpen={openByDefault}>
             <ActionRow
               icon="trophy-outline"
               title="Penarafan Ahli dan Generasi"
               subtitle="Ahli paling aktif, generasi terbaik dan ahli paling tidak aktif mengikut tempoh"
               onPress={() => router.push('/(app)/admin/aktiviti-terbaik')}
+            />
+
+            <ActionRow
+              icon="people-circle-outline"
+              title="Rumusan IG"
+              subtitle="Laporan Ijtima' Generasi daripada Rais/Raisah — susun, tapis dan lihat gambar"
+              onPress={() => router.push('/(app)/admin/rumusan-ig')}
             />
 
             {feedbackRow('LAJNAH PEMBANGUNAN GENERASI')}

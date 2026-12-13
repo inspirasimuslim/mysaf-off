@@ -1,0 +1,124 @@
+import { bantuanError, newId } from './bantuan';
+import { fmtDate } from './format-date';
+import { readJpegBase64 } from './image-upload';
+import { edgeMessage } from './members';
+import { supabase } from './supabase';
+
+/**
+ * Ijtima' Generasi (IG) — LAJNAH PEMBANGUNAN GENERASI (migration 208).
+ *
+ * Rais/Raisah Generasi (`rais_lantikan`) menghantar laporan selepas setiap IG;
+ * admin LPG melihat semua ("Rumusan IG"). Semua akses melalui RPC (table terkunci).
+ * Gambar disimpan dalam Google Drive melalui Edge Function `upload-ijtima-photo`
+ * / `delete-ijtima-photo`; paparan guna `getPhotoAccessToken` + `driveImageSource`
+ * daripada `lib/event-photos.ts` (token Drive yang sama dengan Album).
+ */
+
+export type IjtimaContext = {
+  generasi: string;
+  peranan: 'rais' | 'raisah';
+  nama: string;
+  bil_ahli_dicadang: number;
+};
+
+export type IjtimaReport = {
+  id: string;
+  generasi: string;
+  nama_pelapor: string;
+  bil_ahli: number;
+  bil_hadir: number;
+  lokasi: string;
+  /** 'YYYY-MM-DD' */
+  tarikh: string;
+  tempoh: string;
+  ringkasan: string;
+  created_at: string;
+  updated_at: string;
+  jumlah_gambar: number;
+  boleh_sunting: boolean;
+};
+
+export type IjtimaPhoto = { id: string; drive_file_id: string; created_at: string };
+
+export type IjtimaInput = {
+  id: string;
+  generasi: string;
+  nama: string;
+  bil_ahli: number;
+  bil_hadir: number;
+  lokasi: string;
+  tarikh: string;
+  tempoh: string;
+  ringkasan: string;
+};
+
+export const MAX_GAMBAR_IG = 30;
+const MAX_WIDTH = 1600;
+const QUALITY = 0.75;
+
+export { newId };
+export const ijtimaError = bantuanError;
+
+export async function fetchIjtimaContext(): Promise<IjtimaContext[]> {
+  const { data, error } = await supabase.rpc('ijtima_my_context');
+  if (error) throw error;
+  return (data ?? []) as IjtimaContext[];
+}
+
+export async function fetchIjtimaList(): Promise<IjtimaReport[]> {
+  const { data, error } = await supabase.rpc('ijtima_list');
+  if (error) throw error;
+  return (data ?? []) as IjtimaReport[];
+}
+
+export async function fetchIjtimaPhotos(ijtimaId: string): Promise<IjtimaPhoto[]> {
+  const { data, error } = await supabase.rpc('ijtima_photos', { p_ijtima: ijtimaId });
+  if (error) throw error;
+  return (data ?? []) as IjtimaPhoto[];
+}
+
+export async function saveIjtima(input: IjtimaInput): Promise<string> {
+  const { data, error } = await supabase.rpc('ijtima_save', {
+    p_id: input.id,
+    p_generasi: input.generasi,
+    p_nama: input.nama,
+    p_bil_ahli: input.bil_ahli,
+    p_bil_hadir: input.bil_hadir,
+    p_lokasi: input.lokasi,
+    p_tarikh: input.tarikh,
+    p_tempoh: input.tempoh,
+    p_ringkasan: input.ringkasan,
+  });
+  if (error) throw error;
+  return data as string;
+}
+
+export async function uploadIjtimaPhoto(ijtimaId: string, uri: string): Promise<void> {
+  const imageBase64 = await readJpegBase64(uri, MAX_WIDTH, QUALITY);
+  const { data, error } = await supabase.functions.invoke('upload-ijtima-photo', {
+    body: { ijtima_id: ijtimaId, image_base64: imageBase64 },
+  });
+  if (error) throw new Error(await edgeMessage(error, 'Gagal memuat naik gambar.'));
+  if (data?.error) throw new Error(String(data.error));
+}
+
+export async function deleteIjtimaPhoto(photoId: string): Promise<void> {
+  const { data, error } = await supabase.functions.invoke('delete-ijtima-photo', { body: { photo_id: photoId } });
+  if (error) throw new Error(await edgeMessage(error, 'Gagal memadam gambar.'));
+  if (data?.error) throw new Error(String(data.error));
+}
+
+/** Peratus kehadiran (0-100, bulat); `null` jika bilangan ahli tidak sah. */
+export function peratusHadir(report: Pick<IjtimaReport, 'bil_ahli' | 'bil_hadir'>): number | null {
+  if (!report.bil_ahli) return null;
+  return Math.round((report.bil_hadir / report.bil_ahli) * 100);
+}
+
+export function tarikhIG(report: Pick<IjtimaReport, 'tarikh'>): string {
+  return fmtDate(report.tarikh);
+}
+
+/** Label generasi dipaparkan: 'i28' -> 'I28'. */
+export function labelGenerasi(kod: string): string {
+  return kod.toUpperCase();
+}

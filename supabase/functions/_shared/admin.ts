@@ -149,6 +149,20 @@ export async function requireAuthenticatedUser(request: Request): Promise<string
 }
 
 /**
+ * Sahkan pemanggil boleh mengurus laporan Ijtima' Generasi `ijtimaId` (Rais/Raisah
+ * generasi itu, atau admin LAJNAH PEMBANGUNAN GENERASI can_edit / Super Admin).
+ * Peraturan hidup dalam `ijtima_can_manage()` (migration 208) dan dinilai sebagai
+ * PEMANGGIL, jadi tidak disalin ke dalam Deno.
+ */
+export async function requireIjtimaManager(request: Request, ijtimaId: string): Promise<string> {
+  const { client, userId } = await callerClient(request);
+  const { data, error } = await client.rpc('ijtima_can_manage', { p_ijtima: ijtimaId });
+  if (error) throw new RequestError('Gagal mengesahkan kebenaran.', 500);
+  if (data !== true) throw new RequestError('Anda tiada kebenaran mengurus laporan IG ini.', 403);
+  return userId;
+}
+
+/**
  * Sahkan pemanggil ialah AHLI SAH — akaun aktif, tidak disekat, dan bukan
  * kata laluan sementara yang belum ditukar. `can_read_shared()` sedia ada
  * (`20260913000017_security_hardening.sql`) ialah pintasan rasmi projek ini

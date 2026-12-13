@@ -344,6 +344,8 @@ function AppGate() {
       <Tabs.Screen name="phd" options={{ href: null }} />
       <Tabs.Screen name="kaunseling" options={{ href: null }} />
       <Tabs.Screen name="kaunseling-chat" options={{ href: null }} />
+      <Tabs.Screen name="ijtima-generasi" options={{ href: null }} />
+      <Tabs.Screen name="ijtima-borang" options={{ href: null }} />
       <Tabs.Screen name="bantuan-info" options={{ href: null }} />
     </Tabs>
   );
