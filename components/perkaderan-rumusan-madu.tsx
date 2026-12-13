@@ -160,7 +160,7 @@ export function RumusanMadU() {
   return (
     <View style={{ width: "100%" }}>
       <View className="gap-2 pt-1">
-        <View className={desktop ? "flex-row items-center gap-3" : "gap-2"}>
+        <View className={desktop ? "flex-row items-end gap-3" : "gap-2"}>
           <View style={desktop ? { width: 240 } : undefined}>
             <TextField
               label="Carian nama mad’u"
