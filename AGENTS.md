@@ -1256,3 +1256,12 @@ Rujukan: `supabase/migrations/20261213000205_perkaderan_tiga_department.sql`, `l
 - **Had diketahui**: RPC BACA (analisa, prestasi, ranking, statistik) boleh dipanggil oleh ketiga-tiga department walaupun menu disorok di klien (UI sahaja). Hanya TULIS dikuatkuasakan berasingan.
   Label MT juga muncul dalam dropdown Maklum Balas ahli.
 - Diuji pada produksi dalam transaksi di-rollback (34 semakan: fungsi, definisi, RLS sebenar tiga peranan, feedback). Perlu build/deploy klien baharu untuk Hub 3 seksyen.
+
+## Susulan: BACA diasingkan ikut jabatan (2026-12-13, migration 206, sudah live di produksi)
+
+Rujukan: `20261213000206_perkaderan_baca_ikut_jabatan.sql`, ujian `supabase/tests/206_baca_jabatan_test.sql` (dirollback, 26 semakan lulus). Menggantikan nota "Had diketahui: RPC BACA boleh dipanggil oleh ketiga-tiga department" di atas.
+- MT nampak semua. Jabatan Usrah dan Jabatan Tamrin melihat DAN menyunting data jabatan sendiri sahaja.
+- Pembantu baharu `can_view_perkaderan_mt()`. RPC baca: Usrah (analisa usrah, eksport, grid, naqib, slots, sesi, kumpulan/mad'u rekod) -> `can_view_perkaderan_usrah`; Tamrin (`tamrin_cari/hadir/roster`, `ujian_roster`) -> `can_view_perkaderan_tamrin`; MT sahaja (stat, prestasi, ranking, metrik, result, laluan 3K).
+- RLS SELECT: table usrah (kumpulan, mad'u, sesi, kehadiran, tetamu, tidak hadir, grid, naqib_assignments) = Usrah/MT; table tamrin (tamrin, kehadiran tamrin, ujian) = Tamrin/MT. `perkaderan_program`, `perkaderan_sekolah`, `perkaderan_silibus` kekal baca kongsi (data rujukan asas).
+- Data asas lintas jabatan untuk Tamrin (nama mad'u, tingkatan, kumpulan) diberi melalui RPC `perkaderan_tamrin_cari/hadir` (security definer) -- Tamrin TIDAK boleh baca table mad'u terus (no_tel tidak terdedah).
+- Naqib tidak terjejas (polisi naqib dalam klausa yang sama dikekalkan; hanya nama fungsi `can_view_perkaderan` diganti).
