@@ -1181,3 +1181,6 @@ laluan ini 2-3 tahun, jadi paksi = GENERASI, bukan tahun program. `generasi = i2
   sebelum laluan benar-benar boleh diikuti 2-3 tahun; (2) i28 mad'u sampah (abu/Ahmad/Ali/Alan) dalam T5 Falahiah menggelembungkan kiraan; (3) Falahiah: helaian PIC F5 = 47 / F4 = 50, app T5 = 46 / T4 = 51 (Naim sepadan);
   (4) T3/i30 dalam laporan PIC hanya direkod mengikut sekolah (tiada kumpulan/senarai mad'u); (5) "Usrah Umum" (satu sesi untuk banyak kumpulan) tidak disokong; (6) tarikh sebenar TAQ/Tampenor/QTC i28 masih placeholder 2026-01-01 (anggaran);
   (7) jadikan i28/i29/i30 ahli: tambah dalam `generations` + eksport "Senarai Ahli Baharu iNN" untuk JDSM (belum dibina); (8) data sejarah 2025 dan I27 (TL) tidak diimport.
+# Result Jawatankuasa Merit disorok sementara (2026-12-13, tiada migration)
+Butang 'Result untuk Jawatankuasa Merit' di Hub Admin (Lajnah Perkaderan) disorok melalui penanda `PAPAR_RESULT_MERIT = false` dalam `app/(app)/admin/index.tsx`; skrin `perkaderan-result` dan RPC tidak diubah. Punca kosong: `perkaderan_program_resolve(null)` memilih program aktif dengan tahun tertinggi - 'Pra-Keahlian 2027' (dicipta 2026-12-13, tiada kumpulan) menggantikan 2026. Pembaikan dicadangkan (BELUM dibuat): resolve ikut tahun semasa waktu Malaysia. Hidupkan semula: tukar penanda kepada true selepas pembaikan itu.
+

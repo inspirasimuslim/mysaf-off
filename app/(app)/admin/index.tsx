@@ -50,6 +50,13 @@ import { kawasanUsrahLabel } from '@/types/database';
  * admin yang hanya memegang SATU department mendapat seksyennya terbuka, kerana
  * tiada apa-apa lagi untuk dikemaskan dan satu ketukan tambahan hanyalah beban.
  */
+
+/**
+ * Butang "Result untuk Jawatankuasa Merit" (Lajnah Perkaderan) disorok sementara (2026-12-13): skrin kosong kerana
+ * program lalai = tahun tertinggi (2027, tiada data). Tukar kepada true untuk hidupkan semula. Skrin + data tidak diubah.
+ */
+const PAPAR_RESULT_MERIT = false;
+
 export default function AdminHubScreen() {
   const router = useRouter();
   const goBack = useGoBack();
@@ -521,12 +528,14 @@ export default function AdminHubScreen() {
                 onPress={() => router.push('/(app)/admin/perkaderan-silibus')}
               />
             ) : null}
-            <ActionRow
-              icon="document-text-outline"
-              title="Result untuk Jawatankuasa Merit"
-              subtitle="Analisis penuh mad'u, kumpulan dan naqib; muat turun Excel"
-              onPress={() => router.push('/(app)/admin/perkaderan-result')}
-            />
+            {PAPAR_RESULT_MERIT ? (
+              <ActionRow
+                icon="document-text-outline"
+                title="Result untuk Jawatankuasa Merit"
+                subtitle="Analisis penuh mad'u, kumpulan dan naqib; muat turun Excel"
+                onPress={() => router.push('/(app)/admin/perkaderan-result')}
+              />
+            ) : null}
             <ActionRow
               icon="podium-outline"
               title="Ranking Tamrin 3K"
