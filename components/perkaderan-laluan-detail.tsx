@@ -26,6 +26,7 @@ import {
 } from '@/lib/perkaderan-laluan';
 import { sekolahLabel } from '@/lib/perkaderan-program';
 import { useColors } from '@/lib/theme';
+import { useIsDesktop } from '@/lib/use-desktop';
 
 type Tab = 'hadir' | 'belum' | 'digugur';
 
@@ -57,6 +58,7 @@ export function LaluanButiran({
   onChanged: () => void;
 }) {
   const router = useRouter();
+  const desktop = useIsDesktop();
   const colors = useColors();
   const meta = LALUAN_TAHAP.find((t) => t.jenis === tahap.jenis);
 
@@ -129,7 +131,7 @@ export function LaluanButiran({
   ];
 
   return (
-    <View className="gap-4 rounded-card border border-line bg-surface p-card">
+    <View className={'gap-4 rounded-card border border-line bg-surface ' + (desktop ? 'p-card' : 'p-3')}>
       <View className="flex-row flex-wrap items-start justify-between gap-2">
         <View style={{ flexShrink: 1 }}>
           <Text className="text-base font-bold text-ink">{(meta?.nama ?? tahap.jenis) + ' — ' + (meta?.penuh ?? '')}</Text>

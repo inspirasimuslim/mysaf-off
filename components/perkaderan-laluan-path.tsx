@@ -396,14 +396,17 @@ export function LaluanPath({
   butiranTelefon?: ReactNode;
 }) {
   const { colors, warnaKeadaan } = useWarna();
+  const [lebar, setLebar] = useState(0);
   const items = bina(laluan);
 
   const warnaLandasan = (item: Item): string => (item.jenis === 'tahap' ? warnaKeadaan[keadaanTahap(item.tahap)] : colors.primary);
 
   if (desktop) {
+    // Lebar bekas diukur; kandungan diberi lebar tetap (sekurang-kurangnya 760) supaya teks stesen membungkus, bukan melebarkan laluan.
     return (
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ minWidth: 760, flexGrow: 1 }}>
-        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'flex-start', paddingVertical: 4 }}>
+      <View onLayout={(e) => setLebar(e.nativeEvent.layout.width)} style={{ width: '100%' }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+        <View style={{ width: Math.max(760, lebar), flexDirection: 'row', alignItems: 'flex-start', paddingVertical: 4 }}>
           {items.map((item, i) => {
             const akhir = i === items.length - 1;
             const kunci = item.jenis === 'tahap' ? item.tahap.jenis : item.jenis;
@@ -435,6 +438,7 @@ export function LaluanPath({
           })}
         </View>
       </ScrollView>
+      </View>
     );
   }
 
@@ -462,7 +466,7 @@ export function LaluanPath({
                 <Landasan mendatar={false} pct={item.fraksi} warna={warnaLandasan(item)} landasan={colors.line} />
               </View>
             )}
-            {dibuka && butiranTelefon ? <View style={{ marginLeft: M_REL + M_PAD + 4, marginTop: 6 }}>{butiranTelefon}</View> : null}
+            {dibuka && butiranTelefon ? <View style={{ marginLeft: M_PUSAT_X + 14, marginTop: 6 }}>{butiranTelefon}</View> : null}
           </View>
         );
       })}
