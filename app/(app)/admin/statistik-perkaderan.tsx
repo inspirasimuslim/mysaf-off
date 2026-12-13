@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { AnalisaPanels } from '@/components/perkaderan-analisa-panels';
+import { LaluanPanels } from '@/components/perkaderan-laluan-panel';
 import { PrestasiPanels } from '@/components/perkaderan-prestasi-panels';
 import { NoAccessScreen } from '@/components/no-access';
 import { MonthColumns, Panel, StatShell, SummaryStrip, ValueBars } from '@/components/stat-charts';
@@ -12,16 +13,18 @@ import { sekolahLabel } from '@/lib/perkaderan-program';
 import { programUntukTahun, usePerkaderanProgram } from '@/lib/perkaderan-tahun';
 import { useStat, type PerkaderanStat } from '@/lib/statistik';
 
-type Tab = 'ringkasan' | 'analisa' | 'prestasi';
+type Tab = 'ringkasan' | 'analisa' | 'prestasi' | 'laluan';
 const TABS: { value: Tab; label: string }[] = [
   { value: 'ringkasan', label: 'Ringkasan' },
   { value: 'analisa', label: 'Analisa Usrah' },
   { value: 'prestasi', label: 'Prestasi Pra-Keahlian' },
+  { value: 'laluan', label: 'Laluan 3K' },
 ];
 
 /**
- * Statistik Perkaderan — tiga tab bagi tahun yang dipilih: Ringkasan (naqib mengikut sekolah, kekerapan usrah; `stat_perkaderan()`),
- * Analisa Usrah (liputan bulan dan kehadiran setiap kumpulan) dan Prestasi Pra-Keahlian (kehadiran usrah/tamrin dan ujian mad'u).
+ * Statistik Perkaderan — empat tab: Ringkasan (naqib mengikut sekolah, kekerapan usrah; `stat_perkaderan()`),
+ * Analisa Usrah (liputan bulan dan kehadiran setiap kumpulan), Prestasi Pra-Keahlian (kehadiran usrah/tamrin dan ujian mad'u) dan
+ * Laluan 3K (laluan satu generasi dari TAQ hingga Tamrin 3K; tidak bergantung pada tahun, jadi bar tahun disorokkan).
  * Tahun diambil daripada program tahun itu, jadi tahun baharu muncul sendiri bila programnya ditambah.
  */
 export default function StatistikPerkaderanScreen() {
@@ -43,11 +46,13 @@ export default function StatistikPerkaderanScreen() {
       subtitle="Naqib, kekerapan usrah, analisa kumpulan dan prestasi mad'u"
       year={year}
       onYear={setYear}
+      hideYear={tab === 'laluan'}
       data={data}
       loading={loading}
       error={error}
       onRetry={() => void reload()}
-      summary={(stat) => (
+      summary={(stat) =>
+        tab === 'laluan' ? null : (
         <SummaryStrip
           items={[
             { value: String(stat.jumlah_naqib), label: 'naqib/naqibah aktif' },
@@ -55,7 +60,8 @@ export default function StatistikPerkaderanScreen() {
             { value: String(stat.jumlah_sesi), label: 'sesi ' + year },
           ]}
         />
-      )}>
+        )
+      }>
       {(stat) => (
         <>
           <View style={{ width: '100%' }}>
@@ -64,6 +70,7 @@ export default function StatistikPerkaderanScreen() {
 
           {tab === 'analisa' ? <AnalisaPanels program={program} /> : null}
           {tab === 'prestasi' ? <PrestasiPanels program={program} /> : null}
+          {tab === 'laluan' ? <LaluanPanels canEdit={access.canEdit} /> : null}
 
           {tab === 'ringkasan' ? (
             <>

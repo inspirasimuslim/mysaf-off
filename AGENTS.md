@@ -1154,3 +1154,30 @@ Semua butang muat turun Excel Perkaderan diuji dengan membaca bait fail yang dij
 - **Cara uji muat turun pada pane terbina dalam** (pane TIDAK menyimpan fail ke Downloads): tampal pembantu yang menampal `URL.createObjectURL` untuk menangkap `Blob`, klik butang, huraikan xlsx (unzip) dalam halaman. Pengesahan "fail benar-benar masuk folder Downloads" perlu dibuat pada pelayar biasa.
 - **Kebersihan data ditemui (BELUM disentuh, admin semak)**: mad'u sampah (abu/Ahmad/Ali/Alan) dalam T5 Falahiah; dua sesi ujian "makan2" (2026-12-08) dan "test" (2026-12-09) dalam T5 K8 Falahiah oleh akaun pembangun dikira dalam statistik; sasaran program = 0; T5 K3/K6 Falahiah 0 sesi;
   nombor kedudukan Ranking ditapis ikut sekolah masih kedudukan peringkat tingkatan (1,1,3,3,3,8).
+
+# Laluan ke Tamrin 3K ikut GENERASI (2026-12-13, migration 199, sudah live di produksi)
+
+Rujukan: `supabase/migrations/20261213000199_perkaderan_laluan_3k.sql`, `lib/perkaderan-laluan.ts`, `components/perkaderan-laluan-panel.tsx` (suis generasi, kad ringkas,
+ranking, tetapan), `perkaderan-laluan-path.tsx` (laluan: desktop melintang, telefon menegak, gelang SVG + landasan beranimasi), `perkaderan-laluan-detail.tsx`
+(butiran tahap, jadual tamrin, gugur). Tab ke-4 "Laluan 3K" dalam `admin/statistik-perkaderan.tsx` (bar tahun disorokkan - laluan tidak bergantung pada tahun).
+
+**Latar**: setiap tahun ada Tamrin 3K (saringan akhir untuk menjadi ahli, biasanya T5 selepas SPM); mad'u mesti lalui TAQ, Tampenor dan QTC dahulu. Satu generasi (kohort) melalui
+laluan ini 2-3 tahun, jadi paksi = GENERASI, bukan tahun program. `generasi = i28 + (5 - tingkatan) + (tahun - 2026)` (2026: T5 = i28, T4 = i29, T3 = i30), dikira oleh
+`perkaderan_gen_no()` daripada tingkatan mad'u + tahun program kumpulannya. Struktur kumpulan/mad'u/program TIDAK diubah - ini lapisan di atasnya.
+
+- **`perkaderan_laluan`** (pendaftar, table terkunci): `aktif`, `tarikh_spm` (+`tarikh_spm_dianggar`), `catatan`, `prasyarat` (lalai taq/tampenor/qtc; kuiz_3k/tamrin_3k boleh dijadikan wajib). Disemai i28, i29, i30.
+  Tarikh SPM i28 BELUM diputuskan (isu peperiksaan tahun ini) -> NULL, paparan "Tarikh belum diputuskan".
+- **`perkaderan_tamrin_generasi`** (tag tamrin -> generasi): tamrin gabungan = satu tamrin, banyak tag; lalai ASING bagi setiap generasi. Indeks unik `(program_id, jenis)` DIBUANG, gantinya unik `(generasi, jenis)`
+  (taq/tampenor/qtc/kuiz_3k/tamrin_3k). Tiga tamrin sedia ada ditanda i28 dan dinamakan semula ("TAQ i28"...). Tamrin yang dicipta melalui skrin Program & Tamrin LAMA tidak bertanda -> TIDAK muncul dalam laluan;
+  guna butang "Jadualkan" pada Laluan 3K (RPC `perkaderan_laluan_jadual` mencipta/mengemas kini tamrin, tag dan - jika tahun tarikh belum ada - program tahun itu TIDAK aktif supaya tidak menjadi "semasa").
+- **Layak / selesai**: mad'u selesai satu tahap bila ada baris `perkaderan_tamrin_attendance` pada tamrin jenis itu di MANA-MANA tahun (`perkaderan_ada_tamrin`) - kehadiran mad'u yang ditangguh (diletak ke kumpulan tingkatan lebih rendah)
+  tetap dikira. Layak ke 3K = lengkap semua `prasyarat`. Lulus 3K = hadir `tamrin_3k`. SETIAP YANG HADIR DIKIRA LULUS.
+- **Gugur**: admin boleh menggugurkan kehadiran dengan sebab (3-300 aksara): baris kehadiran DIPADAM + dicatat dalam `perkaderan_tamrin_gugur` (jadi semua kiraan sedia ada - ranking, prestasi, laluan - terus
+  mengecualikannya tanpa perubahan). `perkaderan_tamrin_pulih` memulihkan. `perkaderan_tamrin_tanda` (tanda/nyahtanda biasa) turut membersihkan log gugur.
+- **RPC baca** (can_view_perkaderan/Super Admin, 42501 selainnya): `perkaderan_laluan_senarai`, `perkaderan_laluan(generasi)` (jsonb: tahap + tamrin + kiraan), `perkaderan_laluan_hadir(generasi, jenis)` (siapa hadir/belum/digugur + sebab),
+  `perkaderan_laluan_ranking(generasi)` (formula 188: 1 usrah dihadiri / TAQ / Tampenor / QTC = 1 mata; merentas tahun). **RPC tulis** (can_edit): `perkaderan_laluan_simpan`, `perkaderan_laluan_jadual`, `perkaderan_tamrin_gugur/pulih`.
+- Diuji pada produksi dalam transaksi yang di-rollback: i28 = 80 mad'u (T5), i29 = 81 (T4), i30 = 0 (tiada mad'u T3 lagi); TAQ i28 41 hadir, Tampenor 36, QTC 0; gabungan i29+i30, konflik gabung ditolak, gugur/pulih, bukan admin 42501.
+- **Belum / cadangan**: (1) mad'u TIDAK berterusan merentas tahun (tahun baharu = kumpulan + mad'u baharu; mad'u dalam kumpulan diarkib dipadam 6 bulan kemudian beserta kehadiran tamrin) - perlu "Pindah mad'u" (pindah, bukan cipta semula)
+  sebelum laluan benar-benar boleh diikuti 2-3 tahun; (2) i28 mad'u sampah (abu/Ahmad/Ali/Alan) dalam T5 Falahiah menggelembungkan kiraan; (3) Falahiah: helaian PIC F5 = 47 / F4 = 50, app T5 = 46 / T4 = 51 (Naim sepadan);
+  (4) T3/i30 dalam laporan PIC hanya direkod mengikut sekolah (tiada kumpulan/senarai mad'u); (5) "Usrah Umum" (satu sesi untuk banyak kumpulan) tidak disokong; (6) tarikh sebenar TAQ/Tampenor/QTC i28 masih placeholder 2026-01-01 (anggaran);
+  (7) jadikan i28/i29/i30 ahli: tambah dalam `generations` + eksport "Senarai Ahli Baharu iNN" untuk JDSM (belum dibina); (8) data sejarah 2025 dan I27 (TL) tidak diimport.
