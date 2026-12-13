@@ -70,7 +70,7 @@ export default function StatistikPerkaderanScreen() {
   return (
     <StatShell
       eyebrow="Perkaderan"
-      title="Statistik Perkaderan"
+      title="Statistik"
       subtitle="Naqib, usrah, kumpulan dan mad’u"
       year={year}
       onYear={setYear}
