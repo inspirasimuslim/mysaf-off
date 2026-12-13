@@ -592,6 +592,15 @@ export async function assignSlot(args: {
   return data as string;
 }
 
+/** Nama naqib yang merekod setiap sesi kumpulan (peta `session_id` -> nama). Sesi import tiada pencatat. Migration 201. */
+export async function fetchSessionPencatat(groupId: string): Promise<Record<string, string>> {
+  const { data, error } = await supabase.rpc('perkaderan_sesi_pencatat', { p_group: groupId });
+  if (error) throw error;
+  const out: Record<string, string> = {};
+  for (const row of (data as { session_id: string; nama: string }[] | null) ?? []) out[row.session_id] = row.nama;
+  return out;
+}
+
 /** Bilangan mad'u hadir bagi setiap sesi (satu pertanyaan) — untuk sejarah sesi naqib. */
 export async function fetchAttendanceCounts(sessionIds: string[]): Promise<Record<string, number>> {
   if (sessionIds.length === 0) return {};

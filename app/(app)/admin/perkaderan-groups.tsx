@@ -7,7 +7,6 @@ import { SaveShareButtons } from '@/components/save-share-buttons';
 import { ScreenHeader } from '@/components/screen-header';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
-import { FormModal } from '@/components/ui/form-modal';
 import { LoadingScreen } from '@/components/ui/loading-screen';
 import { PickerField } from '@/components/ui/picker-field';
 import { Screen } from '@/components/ui/screen';
@@ -24,6 +23,7 @@ import { BULAN_PENDEK, downloadPantauanBulanan, fetchPantauanBulanan, fetchTahun
 import { fetchPrograms, type PerkaderanProgram } from '@/lib/perkaderan-program';
 import { downloadPerkaderanReport } from '@/lib/perkaderan-report';
 import { programUntukTahun } from '@/lib/perkaderan-tahun';
+import { usePermissions } from '@/lib/permissions';
 import { useIsDesktop } from '@/lib/use-desktop';
 import { generationLabel, MONTH_OPTIONS, type NaqibOverview } from '@/types/database';
 
@@ -55,8 +55,7 @@ const BULAN_HURUF = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'O', 'S', 'O', 'N', 'D']
 const LEBAR_NAQIB = 1180;
 
 type Mod = 'luas' | 'sempit' | 'mudah-alih';
-type SesiBuka = { id: string; tajuk: string; naqib: string[]; kod: string; dikesan: boolean; ditulis: string | null; catatan: string | null; padanan: string[] };
-type Orang = GroupRow['people'][number];
+type SesiBuka = { id: string; groupId: string; tajuk: string; naqib: string[]; kod: string; dikesan: boolean; ditulis: string | null; catatan: string | null; padanan: string[] };
 
 const jumlahSesi = (bulan: (SelBulan[] | null)[]) => bulan.reduce((n, sel) => n + (sel ? new Set(sel.map((x) => x.sesiId)).size : 0), 0);
 
@@ -82,7 +81,6 @@ type JadualProps = {
   mod: Mod;
   akan: (m: number) => boolean;
   bukaSesi: (g: GroupRow, sesiId: string, sel: SelBulan[]) => void;
-  bukaNaqib: (p: Orang) => void;
   bukaKumpulan: (g: GroupRow) => void;
 };
 
@@ -90,7 +88,7 @@ type JadualProps = {
  * Satu jadual setiap sekolah. Lajur bulan berkongsi lebar yang ada (flex), tiada skrol mendatar pada mana-mana resolusi:
  * `luas` (desktop) = lajur Naqib + Sesi; `sempit` (desktop kecil) dan `mudah-alih` = hanya K# + 12 bulan.
  */
-function JadualSekolah({ sekolah, rows, mod, akan, bukaSesi, bukaNaqib, bukaKumpulan }: JadualProps) {
+function JadualSekolah({ sekolah, rows, mod, akan, bukaSesi, bukaKumpulan }: JadualProps) {
   const luas = mod === 'luas';
   const mudahAlih = mod === 'mudah-alih';
   const px = mudahAlih ? 'px-2' : 'px-4';
@@ -135,17 +133,15 @@ function JadualSekolah({ sekolah, rows, mod, akan, bukaSesi, bukaNaqib, bukaKump
             .filter((g) => g.tingkatan === t)
             .map((g) => (
               <View key={g.groupId} className={'flex-row items-start border-t border-line ' + (mudahAlih ? 'py-1.5 ' : 'py-2.5 ') + px}>
-                <Pressable accessibilityRole="button" accessibilityLabel={'Naqib kumpulan ' + g.no} hitSlop={6} onPress={() => bukaKumpulan(g)} style={{ width: lebarGrup }} className="active:opacity-60">
-                  <Text className={(mudahAlih ? 'text-xs ' : 'text-sm ') + 'font-bold ' + (luas ? 'text-ink' : 'text-primary')}>{'K' + g.no}</Text>
+                <Pressable accessibilityRole="button" accessibilityLabel={'Maklumat usrah kumpulan ' + g.no} hitSlop={6} onPress={() => bukaKumpulan(g)} style={{ width: lebarGrup }} className="active:opacity-60">
+                  <Text className={(mudahAlih ? 'text-xs ' : 'text-sm ') + 'font-bold text-primary'}>{'K' + g.no}</Text>
                 </Pressable>
                 {luas ? (
                   <View style={{ flex: 1.5, minWidth: 0 }} className="gap-0.5 pr-3">
                     {g.people.map((p) => (
-                      <Pressable key={p.id} accessibilityRole="button" onPress={() => bukaNaqib(p)} className="active:opacity-60">
-                        <Text className="text-sm text-ink" numberOfLines={1}>
-                          {namaPendek(p.nama)} <Text className="text-xs text-ink-muted">{p.gen}</Text>
-                        </Text>
-                      </Pressable>
+                      <Text key={p.id} className="text-sm text-ink" numberOfLines={1}>
+                        {namaPendek(p.nama)} <Text className="text-xs text-ink-muted">{p.gen}</Text>
+                      </Text>
                     ))}
                   </View>
                 ) : null}
@@ -179,7 +175,7 @@ function JadualSekolah({ sekolah, rows, mod, akan, bukaSesi, bukaNaqib, bukaKump
 
 /**
  * Pantauan Usrah Sekolah: jadual BULANAN (Jan–Dis) setiap kumpulan — "Tiada" jika tidak berusrah bulan itu,
- * jika ada: kod Fikrah yang dibuat (F1, F2 ...). Ketuk nombor kumpulan -> nama naqib + generasi (ketuk nama -> sejarah sesi).
+ * jika ada: kod Fikrah yang dibuat (F1, F2 ...). Ketuk nombor kumpulan (K1, K2 ...) -> perjalanan usrah kumpulan itu (naqib, mad'u, senarai sesi); semuanya baca sahaja, mengubah hanya melalui butang Sunting sesi.
  */
 export default function PerkaderanGroupsScreen() {
   const router = useRouter();
@@ -189,7 +185,9 @@ export default function PerkaderanGroupsScreen() {
   const mod: Mod = !desktop ? 'mudah-alih' : width >= LEBAR_NAQIB ? 'luas' : 'sempit';
   // Dua bahagian muat turun bersebelahan di desktop; bertindan di telefon dan tetingkap sempit.
   const sebelah = desktop && width >= 760;
-  const { loading: accessLoading, canView } = usePerkaderanAccess();
+  const { loading: accessLoading, canView, canEdit: departmentCanEdit } = usePerkaderanAccess();
+  const { isSuperAdmin } = usePermissions();
+  const canEdit = isSuperAdmin() || departmentCanEdit;
 
   const tahunIni = new Date().getFullYear();
   const bulanIni = new Date().getMonth();
@@ -209,7 +207,6 @@ export default function PerkaderanGroupsScreen() {
   const [banner, setBanner] = useState<Banner>(null);
   const [exporting, setExporting] = useState<DeliveryMode | null>(null);
   const [exportingBulanan, setExportingBulanan] = useState<DeliveryMode | null>(null);
-  const [detail, setDetail] = useState<GroupRow | null>(null);
 
   const [monthFilter, setMonthFilter] = useState(ALL_MONTHS);
   const [yearFilter, setYearFilter] = useState('');
@@ -311,6 +308,7 @@ export default function PerkaderanGroupsScreen() {
     const milik = sel.filter((x) => x.sesiId === sesiId);
     setSesiBuka({
       id: sesiId,
+      groupId: g.groupId,
       tajuk: 'T' + g.tingkatan + ' K' + g.no + ' · ' + g.sekolah,
       naqib: g.people.map((p) => namaPendek(p.nama)),
       kod: milik.map((x) => x.kod).join(', '),
@@ -321,7 +319,7 @@ export default function PerkaderanGroupsScreen() {
     });
   };
 
-  const bukaNaqib = (p: Orang) => router.push({ pathname: '/(app)/admin/naqib-session-history', params: { memberId: p.id, naqibName: p.nama } });
+  const bukaKumpulan = (g: GroupRow) => router.push({ pathname: '/(app)/admin/perkaderan-kumpulan-info', params: { id: g.groupId } });
 
   const bySekolah = useMemo(() => {
     const out: { sekolah: string; rows: GroupRow[] }[] = [];
@@ -428,8 +426,8 @@ export default function PerkaderanGroupsScreen() {
                 title={'Usrah Setiap Bulan ' + tahun}
                 caption={
                   mod === 'luas'
-                    ? "Ketuk kod sesi (cth F1) untuk lihat butiran dan senarai mad'u. Ketuk nama naqib untuk sejarah sesinya."
-                    : "Ketuk kod sesi (cth F1) untuk lihat butiran dan senarai mad'u. Ketuk K1, K2... untuk lihat naqib."
+                    ? "Ketuk kod sesi (cth F1) untuk lihat butiran dan kehadiran. Ketuk K1, K2... untuk lihat perjalanan usrah kumpulan itu."
+                    : "Ketuk kod sesi (cth F1) untuk lihat butiran dan kehadiran. Ketuk K1, K2... untuk lihat naqib, mad'u dan sesi kumpulan itu."
                 }
               />
 
@@ -439,7 +437,7 @@ export default function PerkaderanGroupsScreen() {
 
               <View className="gap-4">
                 {bySekolah.map(({ sekolah, rows }) => (
-                  <JadualSekolah key={sekolah} sekolah={sekolah} rows={rows} mod={mod} akan={akan} bukaSesi={bukaSesi} bukaNaqib={bukaNaqib} bukaKumpulan={setDetail} />
+                  <JadualSekolah key={sekolah} sekolah={sekolah} rows={rows} mod={mod} akan={akan} bukaSesi={bukaSesi} bukaKumpulan={bukaKumpulan} />
                 ))}
               </View>
               <Text className="text-xs text-ink-muted">
@@ -509,35 +507,10 @@ export default function PerkaderanGroupsScreen() {
         </View>
       </Screen>
 
-      <SesiSheet sesiId={sesiBuka?.id ?? null} tajuk={sesiBuka?.tajuk ?? ''} naqib={sesiBuka?.naqib ?? []} kod={sesiBuka?.kod} dikesan={sesiBuka?.dikesan} ditulis={sesiBuka?.ditulis} catatan={sesiBuka?.catatan} padanan={sesiBuka?.padanan} onClose={() => setSesiBuka(null)} />
+      <SesiSheet sesiId={sesiBuka?.id ?? null} tajuk={sesiBuka?.tajuk ?? ''} naqib={sesiBuka?.naqib ?? []} kod={sesiBuka?.kod} dikesan={sesiBuka?.dikesan} ditulis={sesiBuka?.ditulis} catatan={sesiBuka?.catatan} padanan={sesiBuka?.padanan}
+        onSunting={canEdit && sesiBuka ? () => { const b = sesiBuka; setSesiBuka(null); router.push({ pathname: '/(app)/admin/usrah-session-form', params: { groupId: b.groupId, id: b.id } }); } : undefined}
+        onClose={() => setSesiBuka(null)} />
 
-      <FormModal
-        visible={detail !== null}
-        title={detail ? 'T' + detail.tingkatan + ' K' + detail.no + ' · ' + detail.sekolah : ''}
-        dismissable
-        onClose={() => setDetail(null)}
-      >
-        <View className="gap-2">
-          {(detail?.people ?? []).map((p) => (
-            <Pressable
-              key={p.id}
-              accessibilityRole="button"
-              onPress={() => {
-                setDetail(null);
-                router.push({
-                  pathname: '/(app)/admin/naqib-session-history',
-                  params: { memberId: p.id, naqibName: p.nama },
-                });
-              }}
-              className="flex-row items-center justify-between rounded-card border border-line bg-surface px-3 py-2 active:opacity-70"
-            >
-              <Text className="flex-1 text-sm font-semibold text-ink">{p.nama}</Text>
-              <Text className="text-sm text-ink-muted">{p.gen}</Text>
-            </Pressable>
-          ))}
-          <Text className="text-xs text-ink-faint">Ketuk nama untuk lihat sejarah sesi naqib.</Text>
-        </View>
-      </FormModal>
     </>
   );
 }

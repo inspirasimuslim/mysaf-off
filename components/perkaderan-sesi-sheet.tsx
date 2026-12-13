@@ -2,10 +2,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { FormModal } from '@/components/ui/form-modal';
 import { LoadingScreen } from '@/components/ui/loading-screen';
 import { toMalayErrorVerbose } from '@/lib/errors';
-import { fetchAttendanceCandidates, fetchSession, fetchSessionTetamu, type AttendanceCandidate, type SessionTetamu } from '@/lib/perkaderan';
+import { fetchMembersForPicker } from '@/lib/members';
+import { fetchAttendanceCandidates, fetchSession, fetchSessionPencatat, fetchSessionTetamu, type AttendanceCandidate, type SessionTetamu } from '@/lib/perkaderan';
 import { fetchSilibus } from '@/lib/perkaderan-program';
 import type { UsrahSession } from '@/types/database';
 
@@ -25,6 +27,8 @@ type Props = {
   catatan?: string | null;
   /** Baris silibus yang padan dengan kod (sesi tanpa silibus dipilih). */
   padanan?: string[];
+  /** Bila diberi, butang Sunting sesi dipaparkan (hanya untuk yang berhak); sheet ditutup dahulu oleh pemanggil. */
+  onSunting?: () => void;
   onClose: () => void;
 };
 
@@ -35,6 +39,8 @@ type Data = {
   /** Senarai mad'u aktif kumpulan SEKARANG — untuk sesi lama yang hanya merekod bilangan hadir. */
   madu: string[];
   tetamu: SessionTetamu[];
+  /** Naqib yang HADIR pada sesi ini: pencatat sesi + rakan naqib yang ditanda hadir (sesi lama). Kosong = tidak direkod. */
+  naqibHadir: string[];
 };
 
 function tarikhPenuh(value: string): string {
@@ -52,6 +58,14 @@ async function muat(id: string): Promise<Data> {
   if (!session) throw new Error('Sesi tidak dijumpai.');
   // Sesi import lama hanya ada bilangan hadir/jumlah (tiada senarai nama).
   const rekodSahaja = session.jumlah_rekod != null && session.hadir_rekod != null;
+  const [pencatat, ahliPicker] = await Promise.all([
+    fetchSessionPencatat(session.group_id).catch(() => ({}) as Record<string, string>),
+    session.partner_naqib_member_id && session.partner_naqib_hadir ? fetchMembersForPicker().catch(() => []) : Promise.resolve([]),
+  ]);
+  const naqibHadir = [
+    pencatat[session.id],
+    session.partner_naqib_member_id && session.partner_naqib_hadir ? ahliPicker.find((a) => a.id === session.partner_naqib_member_id)?.full_name : undefined,
+  ].filter((n, i, arr): n is string => Boolean(n) && arr.indexOf(n) === i);
   const [roster, madu, tetamu] = await Promise.all([
     rekodSahaja ? Promise.resolve(null) : fetchAttendanceCandidates(session.group_id, session.id),
     rekodSahaja
@@ -63,13 +77,13 @@ async function muat(id: string): Promise<Data> {
     .map((sid) => silibusRows.find((r) => r.id === sid))
     .filter((r): r is NonNullable<typeof r> => Boolean(r))
     .map((r) => 'F' + r.urutan + ' · ' + r.tajuk);
-  return { session, silibus, roster, madu, tetamu };
+  return { session, silibus, roster, madu, tetamu, naqibHadir };
 }
 
 function Baris({ label, value }: { label: string; value: string }) {
   return (
     <View className="flex-row items-start gap-3">
-      <Text className="w-16 text-xs text-ink-muted">{label}</Text>
+      <Text className="w-20 text-xs text-ink-muted">{label}</Text>
       <Text className="flex-1 text-sm text-ink">{value}</Text>
     </View>
   );
@@ -130,7 +144,7 @@ function Isi({
   if (error) return <Text className="text-sm text-negative">{error}</Text>;
   if (!data) return <LoadingScreen />;
 
-  const { session, silibus, roster, madu, tetamu } = data;
+  const { session, silibus, roster, madu, tetamu, naqibHadir } = data;
   const masa = [session.masa_mula, session.masa_tamat].map((m) => (m ?? '').slice(0, 5)).filter(Boolean).join(' – ');
   const rekodSahaja = roster === null;
 
@@ -142,7 +156,8 @@ function Isi({
       </View>
 
       <View className="gap-1.5">
-        {naqib.length > 0 ? <Baris label="Naqib" value={naqib.join(', ')} /> : null}
+        {naqib.length > 0 ? <Baris label="Naqib kumpulan" value={naqib.join(', ')} /> : null}
+        <Baris label="Naqib hadir" value={naqibHadir.length > 0 ? naqibHadir.join(', ') : 'Tidak direkod'} />
         {session.location_text ? <Baris label="Tempat" value={session.location_text} /> : null}
         {masa ? <Baris label="Masa" value={masa} /> : null}
         {silibus.map((s) => (
@@ -196,9 +211,14 @@ function Isi({
 }
 
 /** Butiran satu sesi usrah (view-only): tarikh, tempat, silibus, ulasan, senarai mad'u hadir / tidak hadir. */
-export function SesiSheet({ sesiId, tajuk, naqib, kod, dikesan, ditulis, catatan, padanan, onClose }: Props) {
+export function SesiSheet({ sesiId, tajuk, naqib, kod, dikesan, ditulis, catatan, padanan, onSunting, onClose }: Props) {
   return (
-    <FormModal visible={sesiId !== null} title={tajuk} description="Butiran sesi usrah" onClose={onClose}>
+    <FormModal
+      visible={sesiId !== null}
+      title={tajuk}
+      description="Butiran sesi usrah"
+      onClose={onClose}
+      footer={onSunting && sesiId ? <Button label="Sunting sesi" variant="secondary" onPress={onSunting} /> : undefined}>
       {sesiId ? <Isi key={sesiId} sesiId={sesiId} naqib={naqib} kod={kod} dikesan={dikesan} ditulis={ditulis} catatan={catatan} padanan={padanan} /> : null}
     </FormModal>
   );
