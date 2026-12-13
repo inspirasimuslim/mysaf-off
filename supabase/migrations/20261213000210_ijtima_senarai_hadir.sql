@@ -85,6 +85,7 @@ declare
   v_n_hadir integer;
   v_n_ahli  integer;
   v_valid   integer;
+  v_edit    boolean;
 begin
   if auth.uid() is null then
     raise exception 'Sila log masuk.' using errcode = '42501';
@@ -109,14 +110,15 @@ begin
   end if;
 
   select * into v_exists from public.ijtima_generasi where id = v_id;
-  v_gen := case when found then v_exists.generasi else p_generasi end;
+  v_edit := found;
+  v_gen := case when v_edit then v_exists.generasi else p_generasi end;
 
   if v_gen is null then
     raise exception 'Generasi diperlukan.' using errcode = 'P0001';
   end if;
 
   -- Kebenaran: rais generasi itu (atau Super Admin); sunting oleh admin LPG (can_edit) juga dibenarkan.
-  if found then
+  if v_edit then
     if not (public.ijtima_is_rais(v_gen) or public.ijtima_can_edit_all()) then
       raise exception 'Tiada kebenaran menyunting laporan ini.' using errcode = '42501';
     end if;
@@ -137,7 +139,7 @@ begin
   select count(*) into v_n_ahli from public.members m where m.generasi = v_gen and not m.disekat;
   v_n_ahli := greatest(v_n_ahli, v_n_hadir);
 
-  if found then
+  if v_edit then
     begin
       update public.ijtima_generasi
          set bil_ahli = v_n_ahli, bil_hadir = v_n_hadir, lokasi = btrim(p_lokasi), tarikh = p_tarikh,
