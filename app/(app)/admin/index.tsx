@@ -605,8 +605,8 @@ export default function AdminHubScreen() {
 
             <ActionRow
               icon="people-circle-outline"
-              title="Rumusan IG"
-              subtitle="Laporan Ijtima' Generasi daripada Rais/Raisah — susun, tapis dan lihat gambar"
+              title="Laporan IG"
+              subtitle="Generasi yang sudah dan belum melaksanakan Ijtima' Generasi — info, galeri dan laporan penuh"
               onPress={() => router.push('/(app)/admin/rumusan-ig')}
             />
 

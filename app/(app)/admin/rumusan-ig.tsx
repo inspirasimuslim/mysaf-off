@@ -5,59 +5,55 @@ import { Pressable, Text, View } from 'react-native';
 
 import { IjtimaDetailModal } from '@/components/ijtima-detail-modal';
 import { NoAccessScreen } from '@/components/no-access';
+import { SaveShareButtons } from '@/components/save-share-buttons';
 import { ScreenHeader } from '@/components/screen-header';
-import { Card } from '@/components/ui/card';
-import { EmptyState } from '@/components/ui/empty-state';
 import { LoadingScreen } from '@/components/ui/loading-screen';
 import { Notice } from '@/components/ui/notice';
-import { PickerField } from '@/components/ui/picker-field';
 import { Screen } from '@/components/ui/screen';
-import { Segmented } from '@/components/ui/segmented';
-import { TextField } from '@/components/ui/text-field';
+import { ToastBanner } from '@/components/ui/toast';
 import { useGenerasiAccess } from '@/lib/department-access';
-import { toMalayErrorVerbose } from '@/lib/errors';
+import { toMalayError, toMalayErrorVerbose } from '@/lib/errors';
+import { deliveryMessage, type DeliveryMode } from '@/lib/file-delivery';
 import { fmtDate } from '@/lib/format-date';
-import { fetchIjtimaList, labelGenerasi, peratusHadir, tarikhIG, type IjtimaReport } from '@/lib/ijtima';
+import { fetchIjtimaList, labelGenerasi, peratusHadir, type IjtimaReport } from '@/lib/ijtima';
+import { downloadLaporanIG, laporanTerkini } from '@/lib/ijtima-laporan';
 import { fetchGenerations } from '@/lib/members';
 import { useGoBack } from '@/lib/navigation';
 import { useColors } from '@/lib/theme';
+import { useIsDesktop } from '@/lib/use-desktop';
 
-type SortKey = 'tarikh' | 'generasi' | 'hadir' | 'gambar';
+type Bahagian = 'info' | 'galeri';
 
-const SORT_OPTIONS: { value: SortKey; label: string }[] = [
-  { value: 'tarikh', label: 'Tarikh' },
-  { value: 'generasi', label: 'Generasi' },
-  { value: 'hadir', label: 'Hadir %' },
-  { value: 'gambar', label: 'Gambar' },
-];
-
-/** 'YYYY-MM-DD' hari ini (waktu peranti) untuk semakan IG lewat. */
 function hariIni(): string {
   const now = new Date();
   const pad = (n: number) => String(n).padStart(2, '0');
   return now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
 }
 
+/** Tarikh ringkas: '13-12-2026' atau '13-12-2026 – 14-12-2026'. */
+function tarikhRingkas(r: IjtimaReport): string {
+  return !r.tarikh_akhir || r.tarikh_akhir === r.tarikh ? fmtDate(r.tarikh) : fmtDate(r.tarikh) + ' – ' + fmtDate(r.tarikh_akhir);
+}
+
 /**
- * Rumusan Ijtima' Generasi (IG) — admin LAJNAH PEMBANGUNAN GENERASI / Super Admin.
- * Semua laporan IG, boleh disusun/ditapis; ketik untuk butiran penuh + gambar (Google Drive).
+ * Laporan IG — admin LAJNAH PEMBANGUNAN GENERASI / Super Admin.
+ * Satu baris setiap generasi: sudah / belum melaksanakan IG; bagi yang sudah, tarikh, tempat, kehadiran
+ * ringkas, butang Info (maklumat penuh) dan Galeri (gambar). Butang bawah menjana laporan penuh Excel.
  */
-export default function RumusanIGScreen() {
+export default function LaporanIGScreen() {
   const goBack = useGoBack();
   const router = useRouter();
   const colors = useColors();
+  const desktop = useIsDesktop();
   const access = useGenerasiAccess();
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reports, setReports] = useState<IjtimaReport[]>([]);
   const [semuaGenerasi, setSemuaGenerasi] = useState<string[]>([]);
-  const [viewing, setViewing] = useState<IjtimaReport | null>(null);
-
-  const [cari, setCari] = useState('');
-  const [tapisGenerasi, setTapisGenerasi] = useState<string | null>(null);
-  const [sortKey, setSortKey] = useState<SortKey>('tarikh');
-  const [menurun, setMenurun] = useState(true);
+  const [viewing, setViewing] = useState<{ report: IjtimaReport; bahagian: Bahagian } | null>(null);
+  const [exporting, setExporting] = useState<DeliveryMode | null>(null);
+  const [banner, setBanner] = useState<{ tone: 'positive' | 'info' | 'negative'; message: string } | null>(null);
 
   const load = useCallback(async () => {
     setError(null);
@@ -78,146 +74,140 @@ export default function RumusanIGScreen() {
     }, [access.canView, load]),
   );
 
-  const dipaparkan = useMemo(() => {
-    const kata = cari.trim().toLowerCase();
-    const ditapis = reports.filter(
-      (r) =>
-        (!tapisGenerasi || r.generasi === tapisGenerasi) &&
-        (!kata || (r.lokasi + ' ' + r.nama_pelapor + ' ' + r.generasi).toLowerCase().includes(kata)),
-    );
-    const nilai = (r: IjtimaReport): number | string => {
-      if (sortKey === 'generasi') return r.generasi;
-      if (sortKey === 'hadir') return peratusHadir(r) ?? -1;
-      if (sortKey === 'gambar') return r.jumlah_gambar;
-      return r.tarikh;
-    };
-    return [...ditapis].sort((a, b) => {
-      const x = nilai(a);
-      const y = nilai(b);
-      const cmp = x < y ? -1 : x > y ? 1 : 0;
-      return menurun ? -cmp : cmp;
-    });
-  }, [reports, cari, tapisGenerasi, sortKey, menurun]);
-
-  const ringkasan = useMemo(() => {
-    const terakhir = new Map<string, string>();
-    for (const r of reports) {
-      const semasa = terakhir.get(r.generasi);
-      if (!semasa || r.tarikh > semasa) terakhir.set(r.generasi, r.tarikh);
-    }
-    const hari = hariIni();
-    const belum = semuaGenerasi.filter((g) => !terakhir.has(g));
-    const lewat = [...terakhir.entries()]
-      .filter(([, tarikh]) => String(Number(tarikh.slice(0, 4)) + 2) + tarikh.slice(4) < hari)
-      .map(([g]) => g)
-      .sort();
-    const peratus = reports.map(peratusHadir).filter((p): p is number => p !== null);
-    const purata = peratus.length ? Math.round(peratus.reduce((a, b) => a + b, 0) / peratus.length) : null;
+  const { sudah, belum } = useMemo(() => {
+    const terkini = laporanTerkini(reports);
+    const kod = [...new Set([...semuaGenerasi, ...terkini.keys()])].sort();
+    const bilangan = new Map<string, number>();
+    for (const r of reports) bilangan.set(r.generasi, (bilangan.get(r.generasi) ?? 0) + 1);
     return {
-      melapor: terakhir.size,
-      jumlahGenerasi: semuaGenerasi.length,
-      belum,
-      lewat,
-      purata,
-      gambar: reports.reduce((n, r) => n + r.jumlah_gambar, 0),
+      sudah: kod.filter((k) => terkini.has(k)).map((k) => ({ kod: k, report: terkini.get(k) as IjtimaReport, bilangan: bilangan.get(k) ?? 1 })),
+      belum: kod.filter((k) => !terkini.has(k)),
     };
   }, [reports, semuaGenerasi]);
 
+  const lewat = (r: IjtimaReport) => String(Number(r.tarikh.slice(0, 4)) + 2) + r.tarikh.slice(4) < hariIni();
+
+  const exportAll = useCallback(
+    async (mode: DeliveryMode) => {
+      if (exporting) return;
+      setBanner(null);
+      setExporting(mode);
+      try {
+        const out = await downloadLaporanIG(mode, semuaGenerasi, reports);
+        setBanner({
+          tone: out.result === 'cancelled' ? 'info' : 'positive',
+          message: deliveryMessage(out.result, out.fileName, out.rows + ' laporan'),
+        });
+      } catch (caught) {
+        setBanner({ tone: 'negative', message: toMalayError(caught, 'Gagal menjana laporan IG.') });
+      } finally {
+        setExporting(null);
+      }
+    },
+    [exporting, reports, semuaGenerasi],
+  );
+
   if (access.loading) return <LoadingScreen />;
   if (!access.canView) {
-    return (
-      <NoAccessScreen
-        title="Rumusan IG"
-        description="Rumusan IG memerlukan kebenaran melihat pada LAJNAH PEMBANGUNAN GENERASI."
-      />
-    );
+    return <NoAccessScreen title="Laporan IG" description="Laporan IG memerlukan kebenaran melihat pada LAJNAH PEMBANGUNAN GENERASI." />;
   }
   if (loading) return <LoadingScreen />;
 
-  const generasiPilihan = [...new Set(reports.map((r) => r.generasi))].sort().map((g) => ({ value: g, label: labelGenerasi(g) }));
+  const Butang = ({ label, ikon, onPress, mati }: { label: string; ikon: 'document-text-outline' | 'images-outline'; onPress: () => void; mati?: boolean }) => (
+    <Pressable
+      accessibilityRole="button"
+      disabled={mati}
+      onPress={onPress}
+      hitSlop={6}
+      className={`flex-row items-center rounded-pill border border-line px-3 py-1.5 ${mati ? 'opacity-40' : 'active:opacity-60'}`}
+      style={{ gap: 5 }}>
+      <Ionicons name={ikon} size={14} color={colors.primary} />
+      <Text className="text-xs font-semibold text-primary">{label}</Text>
+    </Pressable>
+  );
 
   return (
     <>
       <Screen padTop={false}>
-        <ScreenHeader eyebrow="Lajnah Pembangunan Generasi" title="Rumusan IG" subtitle="Laporan Ijtima' Generasi" onBackPress={goBack} />
+        <ScreenHeader eyebrow="Lajnah Pembangunan Generasi" title="Laporan IG" subtitle="Ijtima' Generasi" onBackPress={goBack} />
 
-        <View className="gap-4 px-gutter pb-10 pt-4">
+        <View className="gap-4 px-gutter pb-10 pt-3">
           {error ? <Notice tone="negative" message={error} /> : null}
+          {banner ? <ToastBanner tone={banner.tone} message={banner.message} /> : null}
 
-          <Card className="gap-2">
-            <Text className="text-base font-semibold text-ink">
-              {reports.length} laporan · {ringkasan.melapor} daripada {ringkasan.jumlahGenerasi} generasi pernah melapor
-            </Text>
-            <Text className="text-sm text-ink-muted">
-              Purata kehadiran {ringkasan.purata !== null ? ringkasan.purata + '%' : '-'} · {ringkasan.gambar} gambar
-            </Text>
-            {ringkasan.lewat.length > 0 ? (
-              <Text className="text-sm text-warn">IG lebih 2 tahun lalu: {ringkasan.lewat.map(labelGenerasi).join(', ')}</Text>
-            ) : null}
-            {ringkasan.belum.length > 0 ? (
-              <Text className="text-sm text-ink-muted">Belum ada laporan dalam sistem: {ringkasan.belum.map(labelGenerasi).join(', ')}</Text>
-            ) : null}
-          </Card>
+          <Text className="text-sm text-ink-muted">
+            <Text className="font-semibold text-ink">{sudah.length} sudah</Text>
+            {' melaksanakan  ·  '}
+            <Text className="font-semibold text-ink">{belum.length} belum</Text>
+          </Text>
 
-          <TextField label="Cari" value={cari} onChangeText={setCari} placeholder="Lokasi, pelapor atau generasi" />
-          <PickerField
-            label="Generasi"
-            value={tapisGenerasi}
-            options={generasiPilihan}
-            onChange={setTapisGenerasi}
-            placeholder="Semua generasi"
-            clearable
-            clearLabel="Semua generasi"
-          />
-          <View className="gap-2">
-            <Segmented label="Susun mengikut" value={sortKey} options={SORT_OPTIONS} onChange={setSortKey} compact />
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setMenurun((v) => !v)}
-              className="flex-row items-center gap-1.5 self-start py-1 active:opacity-70">
-              <Ionicons name={menurun ? 'arrow-down' : 'arrow-up'} size={16} color={colors.primary} />
-              <Text className="text-sm font-medium text-primary">{menurun ? 'Tertinggi/terkini dahulu' : 'Terendah/terawal dahulu'}</Text>
-            </Pressable>
-          </View>
-
-          {dipaparkan.length === 0 ? (
-            <EmptyState
-              icon="document-text-outline"
-              title={reports.length === 0 ? 'Belum ada laporan IG' : 'Tiada padanan'}
-              description={reports.length === 0 ? 'Laporan akan muncul di sini selepas Rais/Raisah generasi menghantarnya.' : 'Cuba ubah carian atau tapisan.'}
-            />
-          ) : (
-            dipaparkan.map((report) => {
-              const peratus = peratusHadir(report);
-              return (
-                <Pressable key={report.id} accessibilityRole="button" onPress={() => setViewing(report)} className="active:opacity-70">
-                  <Card className="gap-1.5">
-                    <View className="flex-row items-center justify-between">
-                      <Text className="text-base font-semibold text-ink">
-                        IG {labelGenerasi(report.generasi)} · {tarikhIG(report)}
+          {sudah.length > 0 ? (
+            <View className="gap-1.5">
+              <Text className="text-xs font-semibold text-ink-muted">SUDAH MELAKSANAKAN</Text>
+              <View className="overflow-hidden rounded-field border border-line bg-surface">
+                {sudah.map(({ kod, report, bilangan }, index) => {
+                  const peratus = peratusHadir(report);
+                  return (
+                    <View key={kod} className={`px-3 py-2.5 ${index > 0 ? 'border-t border-line' : ''}`} style={{ gap: 6 }}>
+                      <View className="flex-row items-center justify-between">
+                        <View className="flex-row items-center" style={{ gap: 8 }}>
+                          <Text className="text-base font-bold text-ink">{labelGenerasi(kod)}</Text>
+                          {bilangan > 1 ? <Text className="text-xs text-ink-muted">{bilangan} IG</Text> : null}
+                          {lewat(report) ? <Text className="text-xs font-medium text-warn">lebih 2 tahun</Text> : null}
+                        </View>
+                        <Text className="text-sm font-semibold text-ink">
+                          {report.bil_hadir}/{report.bil_ahli}
+                          <Text className="font-normal text-ink-muted"> hadir{peratus !== null ? ' · ' + peratus + '%' : ''}</Text>
+                        </Text>
+                      </View>
+                      <Text className="text-xs text-ink-muted" numberOfLines={desktop ? 1 : 2}>
+                        {tarikhRingkas(report)}  ·  {report.lokasi}
                       </Text>
-                      <Ionicons name="chevron-forward" size={18} color={colors.inkMuted} />
+                      <View className="flex-row" style={{ gap: 8 }}>
+                        <Butang label="Info" ikon="document-text-outline" onPress={() => setViewing({ report, bahagian: 'info' })} />
+                        <Butang
+                          label={'Galeri' + (report.jumlah_gambar > 0 ? ' (' + report.jumlah_gambar + ')' : '')}
+                          ikon="images-outline"
+                          mati={report.jumlah_gambar === 0}
+                          onPress={() => setViewing({ report, bahagian: 'galeri' })}
+                        />
+                      </View>
                     </View>
-                    <Text className="text-sm text-ink-muted" numberOfLines={1}>
-                      {report.lokasi}
-                    </Text>
-                    <Text className="text-sm text-ink-muted">
-                      Hadir {report.bil_hadir}/{report.bil_ahli}
-                      {peratus !== null ? ' (' + peratus + '%)' : ''} · {report.jumlah_gambar} gambar
-                    </Text>
-                    <Text className="text-xs text-ink-muted">
-                      Pelapor: {report.nama_pelapor} · dihantar {fmtDate(report.created_at)}
-                    </Text>
-                  </Card>
-                </Pressable>
-              );
-            })
-          )}
+                  );
+                })}
+              </View>
+            </View>
+          ) : null}
+
+          {belum.length > 0 ? (
+            <View className="gap-1.5">
+              <Text className="text-xs font-semibold text-ink-muted">BELUM MELAKSANAKAN</Text>
+              <View className="flex-row flex-wrap" style={{ gap: 6 }}>
+                {belum.map((kod) => (
+                  <View key={kod} className="rounded-pill border border-line bg-surface px-3 py-1.5">
+                    <Text className="text-sm font-semibold text-ink">{labelGenerasi(kod)}</Text>
+                  </View>
+                ))}
+              </View>
+            </View>
+          ) : null}
+
+          {sudah.length === 0 && belum.length === 0 ? <Text className="text-sm text-ink-muted">Tiada generasi aktif.</Text> : null}
+
+          <SaveShareButtons
+            kind="file"
+            variant="secondary"
+            webLabel="Jana Laporan Penuh (Excel)"
+            nativeCaption="Laporan IG semua generasi (.xlsx)"
+            busy={exporting}
+            onPress={(mode) => void exportAll(mode)}
+          />
         </View>
       </Screen>
 
       <IjtimaDetailModal
-        report={viewing}
+        report={viewing?.report ?? null}
+        bahagian={viewing?.bahagian ?? 'semua'}
         onClose={() => setViewing(null)}
         onChanged={() => void load()}
         onEdit={(report) => {
