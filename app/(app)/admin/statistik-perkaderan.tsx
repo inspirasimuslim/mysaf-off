@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { AnalisaPanels } from '@/components/perkaderan-analisa-panels';
 import { LaluanPanels } from '@/components/perkaderan-laluan-panel';
@@ -14,11 +14,12 @@ import { sekolahLabel } from '@/lib/perkaderan-program';
 import { programUntukTahun, usePerkaderanProgram } from '@/lib/perkaderan-tahun';
 import { useStat, type PerkaderanStat } from '@/lib/statistik';
 
-type Tab = 'ringkasan' | 'analisa' | 'prestasi' | 'laluan';
+type Tab = 'ringkasan' | 'analisa' | 'prestasi' | 'database' | 'laluan';
 const TABS: { value: Tab; label: string }[] = [
   { value: 'ringkasan', label: 'Ringkasan' },
   { value: 'analisa', label: 'Analisa Usrah' },
   { value: 'prestasi', label: 'Prestasi Pra-Keahlian' },
+  { value: 'database', label: 'Database' },
   { value: 'laluan', label: 'Laluan 3K' },
 ];
 
@@ -66,16 +67,15 @@ export default function StatistikPerkaderanScreen() {
       }>
       {(stat) => (
         <>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push('/(app)/admin/perkaderan-database')}
-            className="w-full flex-row items-center justify-between rounded-card bg-primary px-4 py-3">
-            <Text className="text-sm font-bold text-white">Database keseluruhan</Text>
-            <Text className="text-xs text-white">Naqib, usrah, mad’u dan hubungi</Text>
-          </Pressable>
-
           <View style={{ width: '100%' }}>
-            <TabBar value={tab} options={TABS} onChange={setTab} />
+            <TabBar
+              value={tab}
+              options={TABS}
+              onChange={(next) => {
+                if (next === 'database') router.push('/(app)/admin/perkaderan-database');
+                else setTab(next);
+              }}
+            />
           </View>
 
           {tab === 'analisa' ? <AnalisaPanels program={program} /> : null}
