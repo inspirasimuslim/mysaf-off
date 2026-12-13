@@ -2,20 +2,14 @@ import { Ionicons } from "@expo/vector-icons";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Linking, Pressable, ScrollView, Text, View } from "react-native";
 
-import { NoAccessScreen } from "@/components/no-access";
 import { SesiSheet } from "@/components/perkaderan-sesi-sheet";
-import { ScreenHeader } from "@/components/screen-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FormModal } from "@/components/ui/form-modal";
-import { LoadingScreen } from "@/components/ui/loading-screen";
 import { PickerField } from "@/components/ui/picker-field";
 import { Notice } from "@/components/ui/notice";
-import { Screen } from "@/components/ui/screen";
 import { TextField } from "@/components/ui/text-field";
-import { usePerkaderanUsrahAccess } from "@/lib/department-access";
 import { toMalayErrorVerbose } from "@/lib/errors";
 import { fmtDate } from "@/lib/format-date";
-import { useGoBack } from "@/lib/navigation";
 import { useIsDesktop } from "@/lib/use-desktop";
 import { fetchMadU } from "@/lib/perkaderan";
 import {
@@ -66,11 +60,8 @@ type Sheet =
  * sesi tidak dikira (`perkaderan_db_hadir`). Kosongkan semua tapisan = semua senarai, disusun ikut ranking (jumlah sesi F + B).
  * Kedudukan dikira atas SEMUA naqib, jadi menapis tidak mengubah nombor kedudukan.
  */
-export default function PerkaderanDatabaseScreen() {
-  const goBack = useGoBack();
+export function RumusanNaqib() {
   const desktop = useIsDesktop();
-  const access = usePerkaderanUsrahAccess();
-  const ready = !access.loading && access.canView;
 
   const [rows, setRows] = useState<DbNaqibRank[]>([]);
   const [loading, setLoading] = useState(true);
@@ -105,8 +96,8 @@ export default function PerkaderanDatabaseScreen() {
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- muatan awal, sama corak skrin Perkaderan lain
-    if (ready) void load();
-  }, [ready, load]);
+    void load();
+  }, [load]);
 
   const sekolahOpsyen = useMemo(
     () => [...new Set(rows.map((r) => r.sekolah))].sort(),
@@ -189,16 +180,6 @@ export default function PerkaderanDatabaseScreen() {
     if (nombor) void Linking.openURL("https://wa.me/" + nombor);
   };
 
-  if (access.loading) return <LoadingScreen />;
-  if (!access.canView) {
-    return (
-      <NoAccessScreen
-        title="Database Keseluruhan"
-        description="Senarai ini khusus untuk admin Lajnah Perkaderan - MT atau Jabatan Usrah."
-      />
-    );
-  }
-
   const tajukKumpulan = (n: DbNaqibRank) =>
     sekolahLabel(n.sekolah) +
     " · " +
@@ -223,15 +204,8 @@ export default function PerkaderanDatabaseScreen() {
 
   return (
     <>
-      <Screen padTop={false} wide>
-        <ScreenHeader
-          eyebrow="Statistik Perkaderan"
-          title="Database Keseluruhan"
-          subtitle="Naqib/naqibah, kekerapan usrah dan mad’u"
-          onBackPress={goBack}
-        />
-
-        <View className="gap-2 px-gutter pt-4">
+      <View style={{ width: "100%" }}>
+        <View className="gap-2 pt-1">
           <View className={desktop ? "flex-row items-center gap-3" : "gap-2"}>
             <View style={desktop ? { width: 240 } : undefined}>
               <TextField
@@ -324,10 +298,12 @@ export default function PerkaderanDatabaseScreen() {
           </View>
         </View>
 
-        <View className="gap-3 px-gutter pb-10 pt-2">
+        <View className="gap-3 pb-6 pt-2">
           {error ? <Notice tone="negative" message={error} /> : null}
           {loading ? (
-            <LoadingScreen />
+            <Text className="py-6 text-center text-sm text-ink-muted">
+              Memuatkan…
+            </Text>
           ) : shown.length === 0 && !error ? (
             <EmptyState
               icon="search-outline"
@@ -474,7 +450,7 @@ export default function PerkaderanDatabaseScreen() {
             </ScrollView>
           )}
         </View>
-      </Screen>
+      </View>
 
       <FormModal
         visible={sheet?.jenis === "madu"}

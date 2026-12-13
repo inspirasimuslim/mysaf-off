@@ -1312,3 +1312,14 @@ Kehadiran = senarai ahli generasi (`ijtima_members`) + checkbox; disimpan dalam 
 
 - 2026-12-13 (tiada migration): **Database Keseluruhan dikompakkan** (`admin/perkaderan-database.tsx`): senarai = jadual SATU BARIS setiap naqib (kedudukan, nama (gen), kumpulan, Usrah, Mad'u, F, B, WhatsApp) dalam `ScrollView` mendatar (skrol ke kanan di telefon); tapisan Sekolah/Tingkatan/Kumpulan = tiga `PickerField compact` SATU baris (menyempit berantai) di bawah carian padat. Pintu masuk: "Database" kini tab dalam baris `TabBar` Statistik Perkaderan (Ringkasan, Analisa Usrah, Prestasi, Database, Laluan 3K); ia membuka skrin berasingan, bukan panel dalam tab. Butang hijau besar dibuang.
 - 2026-12-13 (tiada migration): Database Keseluruhan — placeholder dropdown kini "Sekolah"/"Tingkatan"/"Kumpulan"; desktop: carian 240px + dropdown dalam satu baris rapat, jadual penuh lebar dengan lajur fleksibel (tiada skrol mendatar), nama/kumpulan tidak dipotong, baris lebih lega. Telefon kekal lajur tetap + skrol kanan.
+
+# Rumusan Naqib/Naqibah + Rumusan Mad'u (2026-12-13, migration 212, sudah live di produksi)
+
+Rujukan: `supabase/migrations/20261213000212_rumusan_madu.sql`, `components/perkaderan-rumusan-naqib.tsx`, `components/perkaderan-rumusan-madu.tsx`,
+`lib/perkaderan-rumusan-madu.ts`, `components/ui/tab-bar.tsx` (label `\n` = dua baris), `app/(app)/admin/statistik-perkaderan.tsx`.
+- Skrin berasingan `admin/perkaderan-database` DIBUANG. Ia kini tab **Rumusan Naqib/Naqibah** dalam Statistik Perkaderan (jadual naqib sama seperti dulu, dipaparkan dalam halaman yang sama,
+  tab lain kekal kelihatan). Tab baharu **Rumusan Mad'u**. Label tab dua perkataan = dua baris (semua tab setinggi 48px). Kedua-dua tab keadaan semasa: bar tahun dan ringkasan atas disorokkan.
+- Rumusan Mad'u: `perkaderan_rumusan_madu()` (MT/Super Admin sahaja) membungkus `perkaderan_metrik_madu(null)` + semua naqib kumpulan (utama, kedua, tambahan). Lajur: nama, sekolah, tingkatan, kumpulan, naqib,
+  Usrah (hadir/jumlah), Tamrin (TAQ+Tampenor+QTC / 3), Mata = usrah dihadiri + TAQ + Tampenor + QTC (formula Ranking 3K). Kedudukan dikira atas SEMUA mad'u di klien (seri berkongsi), tapisan tidak mengubahnya.
+  Tapisan: nama, sekolah, tingkatan, kumpulan (pilihan memaparkan nama naqib; menyempit mengikut sekolah + tingkatan).
+- Akibat: admin Jabatan Usrah (bukan MT) tidak lagi ada pintu masuk ke jadual naqib, kerana Statistik Perkaderan MT sahaja (RPC `perkaderan_db_naqib` masih membenarkan mereka).
