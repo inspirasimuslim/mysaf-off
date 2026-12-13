@@ -283,12 +283,16 @@ export type SessionInput = {
   session_date: string;
   location_text: string | null;
   topik: string | null;
-  partner_naqib_member_id: string | null;
+  partner_naqib_member_id?: string | null;
   /** Diabaikan bila `partner_naqib_member_id` null — DB kekalkan `true` sebagai lalai. */
-  partner_naqib_hadir: boolean;
+  partner_naqib_hadir?: boolean;
   jenis: 'fikrah' | 'bonding';
   silibus_ids: string[];
   refleksi: string | null;
+  /** Id naqib/naqibah kumpulan yang hadir sesi ini. */
+  naqib_hadir_ids?: string[] | null;
+  /** Nama naqib/naqibah jemputan (teks bebas). */
+  naqib_jemputan?: string | null;
   /** 'HH:MM' (24 jam) atau null. Tidak lagi dihantar borang (tarikh sahaja); jika tiada, lajur DB tidak disentuh. */
   masa_mula?: string | null;
   masa_tamat?: string | null;
@@ -296,13 +300,52 @@ export type SessionInput = {
 
 /** Sesi Fikrah kumpulan ini (selain `kecuali`) — untuk menanda silibus yang sudah dilaksanakan. */
 export async function fetchSesiFikrahKumpulan(groupId: string, kecuali: string | null): Promise<{ topik: string | null; silibus_ids: string[] | null }[]> {
-  const { data, error } = await supabase
-    .from('sekolah_usrah_sessions')
-    .select('id, topik, silibus_ids')
-    .eq('group_id', groupId)
-    .eq('jenis', 'fikrah');
+  const rows = await fetchSesiRingkas(groupId);
+  return rows.filter((r) => r.jenis === 'fikrah' && r.id !== kecuali);
+}
+
+export type SesiRingkas = { id: string; session_date: string; jenis: 'fikrah' | 'bonding'; topik: string | null; silibus_ids: string[] | null; pencatat: string | null };
+
+/** Sesi yang sudah dilapor untuk sesebuah kumpulan (sesiapa pencatatnya) — cegah pendua. Migration 203. */
+export async function fetchSesiRingkas(groupId: string): Promise<SesiRingkas[]> {
+  const { data, error } = await supabase.rpc('perkaderan_sesi_ringkas', { p_group: groupId });
   if (error) throw error;
-  return ((data as { id: string; topik: string | null; silibus_ids: string[] | null }[] | null) ?? []).filter((r) => r.id !== kecuali);
+  return (data as SesiRingkas[] | null) ?? [];
+}
+
+export type KumpulanRekod = {
+  group_id: string;
+  sekolah: string;
+  tingkatan: string | null;
+  no_kumpulan: number | null;
+  sendiri: boolean;
+  naqib: { id: string; nama: string; gen: string | null }[];
+};
+
+/** Semua kumpulan aktif (untuk memilih kumpulan yang hendak dilapor, termasuk kumpulan lain). Migration 203. */
+export async function fetchKumpulanRekod(): Promise<KumpulanRekod[]> {
+  const { data, error } = await supabase.rpc('perkaderan_kumpulan_rekod');
+  if (error) throw error;
+  return (data as KumpulanRekod[] | null) ?? [];
+}
+
+/** Sebab mad'u tidak hadir pada sesi (peta mad_u_id -> sebab). */
+export async function fetchTidakHadir(sessionId: string): Promise<Record<string, string>> {
+  const { data, error } = await supabase.from('sekolah_usrah_tidak_hadir').select('mad_u_id, sebab').eq('session_id', sessionId);
+  if (error) throw error;
+  const out: Record<string, string> = {};
+  for (const r of (data as { mad_u_id: string; sebab: string }[] | null) ?? []) out[r.mad_u_id] = r.sebab;
+  return out;
+}
+
+/** Gantikan senarai sebab tidak hadir sesi ini (hanya yang ada sebab). */
+export async function saveTidakHadir(sessionId: string, entries: { mad_u_id: string; sebab: string }[]): Promise<void> {
+  const { error: delError } = await supabase.from('sekolah_usrah_tidak_hadir').delete().eq('session_id', sessionId);
+  if (delError) throw delError;
+  const rows = entries.map((e) => ({ session_id: sessionId, mad_u_id: e.mad_u_id, sebab: e.sebab.trim().slice(0, 300) })).filter((r) => r.sebab.length > 0);
+  if (rows.length === 0) return;
+  const { error } = await supabase.from('sekolah_usrah_tidak_hadir').insert(rows);
+  if (error) throw error;
 }
 
 export async function createSession(groupId: string, input: SessionInput): Promise<UsrahSession> {
@@ -346,37 +389,11 @@ export type AttendanceCandidate = {
  * ada sebarang rekod kehadiran untuk digabungkan.
  */
 export async function fetchAttendanceCandidates(groupId: string, sessionId: string | null): Promise<AttendanceCandidate[]> {
-  const [activeResult, attendanceResult] = await Promise.all([
-    supabase.from('sekolah_usrah_mad_u').select('id, nama, tingkatan').eq('group_id', groupId).eq('is_active', true),
-    sessionId
-      ? supabase.from('sekolah_usrah_attendance').select('mad_u_id').eq('session_id', sessionId)
-      : Promise.resolve({ data: [], error: null }),
-  ]);
-  if (activeResult.error) throw activeResult.error;
-  if (attendanceResult.error) throw attendanceResult.error;
-
-  const active = (activeResult.data as { id: string; nama: string; tingkatan: string | null }[] | null) ?? [];
-  const attendedIds = new Set(((attendanceResult.data as { mad_u_id: string }[] | null) ?? []).map((row) => row.mad_u_id));
-
-  const candidates = new Map<string, AttendanceCandidate>();
-  for (const row of active) {
-    candidates.set(row.id, { mad_u_id: row.id, nama: row.nama, tingkatan: row.tingkatan, removed: false, hadir: attendedIds.has(row.id) });
-  }
-
-  const missingIds = [...attendedIds].filter((id) => !candidates.has(id));
-  if (missingIds.length > 0) {
-    const { data: removedRows, error: removedError } = await supabase
-      .from('sekolah_usrah_mad_u')
-      .select('id, nama, tingkatan')
-      .in('id', missingIds);
-    if (removedError) throw removedError;
-
-    for (const row of (removedRows as { id: string; nama: string; tingkatan: string | null }[] | null) ?? []) {
-      candidates.set(row.id, { mad_u_id: row.id, nama: row.nama, tingkatan: row.tingkatan, removed: true, hadir: true });
-    }
-  }
-
-  return [...candidates.values()].sort((a, b) => a.nama.localeCompare(b.nama, 'ms', { sensitivity: 'base' }));
+  const { data, error } = await supabase.rpc('perkaderan_madu_rekod', { p_group: groupId, p_session: sessionId });
+  if (error) throw error;
+  return ((data as { mad_u_id: string; nama: string; tingkatan: string | null; removed: boolean; hadir: boolean }[] | null) ?? [])
+    .map((r) => ({ mad_u_id: r.mad_u_id, nama: r.nama, tingkatan: r.tingkatan, removed: r.removed, hadir: r.hadir }))
+    .sort((a, b) => a.nama.localeCompare(b.nama, 'ms', { sensitivity: 'base' }));
 }
 
 /**

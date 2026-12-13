@@ -1105,6 +1105,8 @@ export type UsrahSession = {
   jenis: 'fikrah' | 'bonding';
   silibus_ids: string[];
   refleksi: string | null;
+  naqib_hadir_ids?: string[] | null;
+  naqib_jemputan?: string | null;
   /** Masa sesi ('HH:MM:SS' daripada Postgres `time`), pilihan. */
   masa_mula?: string | null;
   masa_tamat?: string | null;

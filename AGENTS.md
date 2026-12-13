@@ -1220,3 +1220,13 @@ Semua tarikh yang dipaparkan kepada pengguna kini **dd-mm-yyyy** (format Malaysi
 medan tarikh web (`DateTimeField` menerima dd-mm-yyyy, nilai dalaman kekal YYYY-MM-DD) dan eksport Excel (Tarikh sesi/usrah/perkaderan, `dateNF`) semuanya ikut.
 Sengaja TIDAK diubah: hari jadi ("15 September", tanpa tahun) dan label bulan-tahun ("Januari 2026"). Perlu build APK baharu untuk native.
 
+# Laporan usrah v2 — kumpulan lain, kehadiran naqib, sebab tidak hadir (2026-12-13, migration 203, BELUM dijalankan)
+
+Rujukan: `supabase/migrations/20261213000203_laporan_usrah_kumpulan_lain.sql`, `app/(app)/admin/usrah-session-form.tsx`, `lib/perkaderan.ts`.
+- Naqib AKTIF boleh merekod sesi untuk kumpulan LAIN (dropdown "Kumpulan yang dilapor", kumpulan sendiri dahulu). RLS sesi/kehadiran dibuka hanya untuk
+  sesi yang DIA rekod (`can_write_usrah_session`); data kumpulan lain hanya melalui RPC sempit `perkaderan_kumpulan_rekod`, `perkaderan_madu_rekod`, `perkaderan_sesi_ringkas` (nama sahaja).
+- Anti-pendua: indeks unik (group, tarikh, jenis) kekal + borang memaparkan sesi sedia ada kumpulan itu dan menolak tarikh+jenis yang sama.
+- `sekolah_usrah_sessions` +`naqib_hadir_ids uuid[]` (NULL = tidak direkod) +`naqib_jemputan`. Wajib tanda naqib hadir ATAU isi jemputan.
+- `sekolah_usrah_tidak_hadir` (sebab per mad'u tidak hadir; pilihan). Tetamu/mad'u luar DIBUANG daripada borang (jadual lama kekal). Medan partner sesi tidak dipaparkan lagi.
+- BELUM: usrah umum T3 (tiada kumpulan), paparan sejarah/Excel untuk naqib hadir + sebab.
+
