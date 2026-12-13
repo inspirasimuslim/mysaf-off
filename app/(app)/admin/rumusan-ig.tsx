@@ -15,19 +15,13 @@ import { useGenerasiAccess } from '@/lib/department-access';
 import { toMalayError, toMalayErrorVerbose } from '@/lib/errors';
 import { deliveryMessage, type DeliveryMode } from '@/lib/file-delivery';
 import { fetchIjtimaList, labelGenerasi, peratusHadir, type IjtimaReport } from '@/lib/ijtima';
-import { downloadLaporanIG, laporanTerkini } from '@/lib/ijtima-laporan';
+import { dalamSesi, downloadLaporanIG, laporanTerkini, sesiIG } from '@/lib/ijtima-laporan';
 import { fetchGenerations } from '@/lib/members';
 import { useGoBack } from '@/lib/navigation';
 import { useColors } from '@/lib/theme';
 import { useIsDesktop } from '@/lib/use-desktop';
 
 type Bahagian = 'info' | 'galeri';
-
-function hariIni(): string {
-  const now = new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
-}
 
 /** Tarikh padat: '11/2/2026', '11-12/2/2026', '30/1-1/2/2026' atau '30/12/2026-1/1/2027'. */
 function tarikhRingkas(r: IjtimaReport): string {
@@ -79,15 +73,13 @@ export default function LaporanIGScreen() {
   );
 
   const { sudah, belum } = useMemo(() => {
-    const terkini = laporanTerkini(reports);
+    const terkini = laporanTerkini(dalamSesi(reports, sesiIG()));
     const kod = [...new Set([...semuaGenerasi, ...terkini.keys()])].sort();
     return {
       sudah: kod.filter((k) => terkini.has(k)).map((k) => ({ kod: k, report: terkini.get(k) as IjtimaReport })),
       belum: kod.filter((k) => !terkini.has(k)),
     };
   }, [reports, semuaGenerasi]);
-
-  const lewat = (r: IjtimaReport) => String(Number(r.tarikh.slice(0, 4)) + 2) + r.tarikh.slice(4) < hariIni();
 
   const exportAll = useCallback(
     async (mode: DeliveryMode) => {
@@ -138,6 +130,7 @@ export default function LaporanIGScreen() {
           {banner ? <ToastBanner tone={banner.tone} message={banner.message} /> : null}
 
           <View className="gap-2">
+            <Text className="text-sm font-bold text-ink">Ijtima&apos; Generasi · Sesi {sesiIG().label}</Text>
             <View className="gap-1">
               <Text className="text-xs font-semibold text-ink">Sudah melaksanakan ({sudah.length})</Text>
               <View className="flex-row flex-wrap" style={{ gap: 4 }}>
@@ -173,7 +166,7 @@ export default function LaporanIGScreen() {
                 return (
                   <View key={kod} className="flex-row items-center border-t border-line px-3 py-1.5">
                     <Text className="text-sm font-bold text-ink" style={{ width: 44 }}>{labelGenerasi(kod)}</Text>
-                    <Text className={`flex-1 text-xs ${lewat(report) ? 'text-warn' : 'text-ink'}`} numberOfLines={1}>
+                    <Text className="flex-1 text-xs text-ink" numberOfLines={1}>
                       {tarikhRingkas(report)}
                     </Text>
                     <Text className="text-xs font-semibold text-ink" style={{ width: desktop ? 96 : 52 }}>

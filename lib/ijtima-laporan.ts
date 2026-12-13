@@ -24,6 +24,20 @@ export function laporanTerkini(reports: IjtimaReport[]): Map<string, IjtimaRepor
   return peta;
 }
 
+/** Sesi IG dua tahun sekali: 2026/2027, 2028/2029 ... (bermula pada tahun genap). */
+export type SesiIG = { mula: string; akhir: string; label: string };
+
+export function sesiIG(hari: Date = new Date()): SesiIG {
+  const tahun = hari.getFullYear();
+  const mula = tahun - (tahun % 2);
+  return { mula: mula + '-01-01', akhir: mula + 1 + '-12-31', label: mula + '/' + (mula + 1) };
+}
+
+/** Laporan yang tarikh mulanya jatuh dalam sesi. */
+export function dalamSesi(reports: IjtimaReport[], sesi: SesiIG): IjtimaReport[] {
+  return reports.filter((r) => r.tarikh >= sesi.mula && r.tarikh <= sesi.akhir);
+}
+
 export type LaporanIGResult = { rows: number; fileName: string; result: DeliveryResult };
 
 export async function downloadLaporanIG(
@@ -41,17 +55,19 @@ export async function downloadLaporanIG(
     kumpulan.forEach((r, index) => hadirPeta.set(r.id, (hasil[index] ?? []).map((m) => m.nama)));
   }
 
-  const terkini = laporanTerkini(reports);
+  const sesi = sesiIG();
+  const terkini = laporanTerkini(dalamSesi(reports, sesi));
   const semuaKod = [...new Set([...generasi, ...reports.map((r) => r.generasi)])].sort();
 
   const ringkasan: ExportSheet = {
     name: 'Ringkasan',
-    header: ['Generasi', 'Status', 'Bilangan IG', 'IG Terakhir', 'Lokasi', 'Hadir', 'Bilangan Ahli', 'Kehadiran %', 'Gambar'],
+    header: ['Generasi', 'Sesi', 'Status', 'Bilangan IG', 'IG Terakhir', 'Lokasi', 'Hadir', 'Bilangan Ahli', 'Kehadiran %', 'Gambar'],
     rows: semuaKod.map((kod) => {
-      const bilangan = reports.filter((r) => r.generasi === kod).length;
+      const bilangan = dalamSesi(reports, sesi).filter((r) => r.generasi === kod).length;
       const r = terkini.get(kod);
       return {
         Generasi: labelGenerasi(kod),
+        Sesi: sesi.label,
         Status: r ? 'Sudah melaksanakan' : 'Belum melaksanakan',
         'Bilangan IG': bilangan,
         'IG Terakhir': r ? tarikhIG(r) : '',
