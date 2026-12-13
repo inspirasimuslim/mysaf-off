@@ -14,7 +14,6 @@ import { ToastBanner } from '@/components/ui/toast';
 import { useGenerasiAccess } from '@/lib/department-access';
 import { toMalayError, toMalayErrorVerbose } from '@/lib/errors';
 import { deliveryMessage, type DeliveryMode } from '@/lib/file-delivery';
-import { fmtDate } from '@/lib/format-date';
 import { fetchIjtimaList, labelGenerasi, peratusHadir, type IjtimaReport } from '@/lib/ijtima';
 import { downloadLaporanIG, laporanTerkini } from '@/lib/ijtima-laporan';
 import { fetchGenerations } from '@/lib/members';
@@ -30,9 +29,14 @@ function hariIni(): string {
   return now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
 }
 
-/** Tarikh ringkas: '13-12-2026' atau '13-12-2026 – 14-12-2026'. */
+/** Tarikh padat: '11/2/2026', '11-12/2/2026', '30/1-1/2/2026' atau '30/12/2026-1/1/2027'. */
 function tarikhRingkas(r: IjtimaReport): string {
-  return !r.tarikh_akhir || r.tarikh_akhir === r.tarikh ? fmtDate(r.tarikh) : fmtDate(r.tarikh) + ' – ' + fmtDate(r.tarikh_akhir);
+  const [y1 = 0, m1 = 0, d1 = 0] = r.tarikh.split('-').map(Number);
+  if (!r.tarikh_akhir || r.tarikh_akhir === r.tarikh) return d1 + '/' + m1 + '/' + y1;
+  const [y2 = 0, m2 = 0, d2 = 0] = r.tarikh_akhir.split('-').map(Number);
+  if (y1 !== y2) return d1 + '/' + m1 + '/' + y1 + '-' + d2 + '/' + m2 + '/' + y2;
+  if (m1 !== m2) return d1 + '/' + m1 + '-' + d2 + '/' + m2 + '/' + y1;
+  return d1 + '-' + d2 + '/' + m1 + '/' + y1;
 }
 
 /**
@@ -77,10 +81,8 @@ export default function LaporanIGScreen() {
   const { sudah, belum } = useMemo(() => {
     const terkini = laporanTerkini(reports);
     const kod = [...new Set([...semuaGenerasi, ...terkini.keys()])].sort();
-    const bilangan = new Map<string, number>();
-    for (const r of reports) bilangan.set(r.generasi, (bilangan.get(r.generasi) ?? 0) + 1);
     return {
-      sudah: kod.filter((k) => terkini.has(k)).map((k) => ({ kod: k, report: terkini.get(k) as IjtimaReport, bilangan: bilangan.get(k) ?? 1 })),
+      sudah: kod.filter((k) => terkini.has(k)).map((k) => ({ kod: k, report: terkini.get(k) as IjtimaReport })),
       belum: kod.filter((k) => !terkini.has(k)),
     };
   }, [reports, semuaGenerasi]);
@@ -119,10 +121,10 @@ export default function LaporanIGScreen() {
       disabled={mati}
       onPress={onPress}
       hitSlop={6}
-      className={`flex-row items-center rounded-pill border border-line px-3 py-1.5 ${mati ? 'opacity-40' : 'active:opacity-60'}`}
-      style={{ gap: 5 }}>
-      <Ionicons name={ikon} size={14} color={colors.primary} />
-      <Text className="text-xs font-semibold text-primary">{label}</Text>
+      className={`flex-row items-center rounded-pill border border-line px-2 py-1 ${mati ? 'opacity-40' : 'active:opacity-60'}`}
+      style={{ gap: 3 }}>
+      <Ionicons name={ikon} size={12} color={colors.primary} />
+      <Text className="text-[11px] font-semibold text-primary">{label}</Text>
     </Pressable>
   );
 
@@ -131,68 +133,64 @@ export default function LaporanIGScreen() {
       <Screen padTop={false}>
         <ScreenHeader eyebrow="Lajnah Pembangunan Generasi" title="Laporan IG" subtitle="Ijtima' Generasi" onBackPress={goBack} />
 
-        <View className="gap-4 px-gutter pb-10 pt-3">
+        <View className="gap-3 px-gutter pb-8 pt-2">
           {error ? <Notice tone="negative" message={error} /> : null}
           {banner ? <ToastBanner tone={banner.tone} message={banner.message} /> : null}
 
-          <Text className="text-sm text-ink-muted">
-            <Text className="font-semibold text-ink">{sudah.length} sudah</Text>
-            {' melaksanakan  ·  '}
-            <Text className="font-semibold text-ink">{belum.length} belum</Text>
-          </Text>
-
-          {sudah.length > 0 ? (
-            <View className="gap-1.5">
-              <Text className="text-xs font-semibold text-ink-muted">SUDAH MELAKSANAKAN</Text>
-              <View className="overflow-hidden rounded-field border border-line bg-surface">
-                {sudah.map(({ kod, report, bilangan }, index) => {
-                  const peratus = peratusHadir(report);
-                  return (
-                    <View key={kod} className={`px-3 py-2.5 ${index > 0 ? 'border-t border-line' : ''}`} style={{ gap: 6 }}>
-                      <View className="flex-row items-center justify-between">
-                        <View className="flex-row items-center" style={{ gap: 8 }}>
-                          <Text className="text-base font-bold text-ink">{labelGenerasi(kod)}</Text>
-                          {bilangan > 1 ? <Text className="text-xs text-ink-muted">{bilangan} IG</Text> : null}
-                          {lewat(report) ? <Text className="text-xs font-medium text-warn">lebih 2 tahun</Text> : null}
-                        </View>
-                        <Text className="text-sm font-semibold text-ink">
-                          {report.bil_hadir}/{report.bil_ahli}
-                          <Text className="font-normal text-ink-muted"> hadir{peratus !== null ? ' · ' + peratus + '%' : ''}</Text>
-                        </Text>
-                      </View>
-                      <Text className="text-xs text-ink-muted" numberOfLines={desktop ? 1 : 2}>
-                        {tarikhRingkas(report)}  ·  {report.lokasi}
-                      </Text>
-                      <View className="flex-row" style={{ gap: 8 }}>
-                        <Butang label="Info" ikon="document-text-outline" onPress={() => setViewing({ report, bahagian: 'info' })} />
-                        <Butang
-                          label={'Galeri' + (report.jumlah_gambar > 0 ? ' (' + report.jumlah_gambar + ')' : '')}
-                          ikon="images-outline"
-                          mati={report.jumlah_gambar === 0}
-                          onPress={() => setViewing({ report, bahagian: 'galeri' })}
-                        />
-                      </View>
-                    </View>
-                  );
-                })}
-              </View>
-            </View>
-          ) : null}
-
-          {belum.length > 0 ? (
-            <View className="gap-1.5">
-              <Text className="text-xs font-semibold text-ink-muted">BELUM MELAKSANAKAN</Text>
-              <View className="flex-row flex-wrap" style={{ gap: 6 }}>
-                {belum.map((kod) => (
-                  <View key={kod} className="rounded-pill border border-line bg-surface px-3 py-1.5">
-                    <Text className="text-sm font-semibold text-ink">{labelGenerasi(kod)}</Text>
+          <View className="gap-2">
+            <View className="gap-1">
+              <Text className="text-xs font-semibold text-ink">Sudah melaksanakan ({sudah.length})</Text>
+              <View className="flex-row flex-wrap" style={{ gap: 4 }}>
+                {sudah.map(({ kod }) => (
+                  <View key={kod} className="rounded-pill bg-primary-soft px-2.5 py-0.5">
+                    <Text className="text-xs font-bold text-primary">{labelGenerasi(kod)}</Text>
                   </View>
                 ))}
               </View>
             </View>
-          ) : null}
+            <View className="gap-1">
+              <Text className="text-xs font-semibold text-ink">Belum melaksanakan ({belum.length})</Text>
+              <View className="flex-row flex-wrap" style={{ gap: 4 }}>
+                {belum.map((kod) => (
+                  <View key={kod} className="rounded-pill border border-line bg-surface px-2.5 py-0.5">
+                    <Text className="text-xs font-semibold text-ink">{labelGenerasi(kod)}</Text>
+                  </View>
+                ))}
+              </View>
+            </View>
+          </View>
 
-          {sudah.length === 0 && belum.length === 0 ? <Text className="text-sm text-ink-muted">Tiada generasi aktif.</Text> : null}
+          {sudah.length > 0 ? (
+            <View className="overflow-hidden rounded-field border border-line bg-surface">
+              <View className="flex-row items-center bg-background px-3 py-1.5">
+                <Text className="text-xs font-semibold text-ink-muted" style={{ width: 44 }}>Gen.</Text>
+                <Text className="flex-1 text-xs font-semibold text-ink-muted">Tarikh</Text>
+                <Text className="text-xs font-semibold text-ink-muted" style={{ width: desktop ? 96 : 52 }}>Hadir</Text>
+                <Text className="text-xs font-semibold text-ink-muted" style={{ width: 118 }}>{''}</Text>
+              </View>
+              {sudah.map(({ kod, report }) => {
+                const peratus = peratusHadir(report);
+                return (
+                  <View key={kod} className="flex-row items-center border-t border-line px-3 py-1.5">
+                    <Text className="text-sm font-bold text-ink" style={{ width: 44 }}>{labelGenerasi(kod)}</Text>
+                    <Text className={`flex-1 text-xs ${lewat(report) ? 'text-warn' : 'text-ink'}`} numberOfLines={1}>
+                      {tarikhRingkas(report)}
+                    </Text>
+                    <Text className="text-xs font-semibold text-ink" style={{ width: desktop ? 96 : 52 }}>
+                      {report.bil_hadir}/{report.bil_ahli}
+                      {desktop && peratus !== null ? <Text className="font-normal text-ink-muted"> · {peratus}%</Text> : null}
+                    </Text>
+                    <View className="flex-row" style={{ width: 118, gap: 4 }}>
+                      <Butang label="Info" ikon="document-text-outline" onPress={() => setViewing({ report, bahagian: 'info' })} />
+                      <Butang label="Galeri" ikon="images-outline" mati={report.jumlah_gambar === 0} onPress={() => setViewing({ report, bahagian: 'galeri' })} />
+                    </View>
+                  </View>
+                );
+              })}
+            </View>
+          ) : (
+            <Text className="text-sm text-ink-muted">Belum ada laporan IG.</Text>
+          )}
 
           <SaveShareButtons
             kind="file"
