@@ -1323,3 +1323,8 @@ Rujukan: `supabase/migrations/20261213000212_rumusan_madu.sql`, `components/perk
   Usrah (hadir/jumlah), Tamrin (TAQ+Tampenor+QTC / 3), Mata = usrah dihadiri + TAQ + Tampenor + QTC (formula Ranking 3K). Kedudukan dikira atas SEMUA mad'u di klien (seri berkongsi), tapisan tidak mengubahnya.
   Tapisan: nama, sekolah, tingkatan, kumpulan (pilihan memaparkan nama naqib; menyempit mengikut sekolah + tingkatan).
 - Akibat: admin Jabatan Usrah (bukan MT) tidak lagi ada pintu masuk ke jadual naqib, kerana Statistik Perkaderan MT sahaja (RPC `perkaderan_db_naqib` masih membenarkan mereka).
+
+## Kemasan UI Rumusan + IG (2026-12-13, tiada migration)
+- `lib/nama-format.ts` `namaTajuk()` (huruf besar awal; bin/binti/bt dsb kecil) — paparan sahaja, dipakai Rumusan Mad'u, borang IG dan butiran IG (senarai hadir 2 lajur bernombor).
+- `TextField` prop `hideLabel` (carian sebaris dengan dropdown, sejajar). Sifar dalam pil Mad'u/F/B dilemahkan. Tab Statistik Perkaderan: Rumusan Naqib/Mad'u paling kiri; tajuk skrin "Statistik" (eyebrow Perkaderan) kerana tajuk panjang terpotong di mobile; `ScreenHeader` tajuk maks 2 baris.
+- PELAJARAN: fail baharu yang diimport MESTI di-`git add` — `nama-format.ts` tertinggal dan deploy Vercel gagal (cek `git status` untuk `??` sebelum push).
