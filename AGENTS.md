@@ -1295,3 +1295,5 @@ Diuji pada Postgres 16 tempatan (skema tiruan; ujian 208 lulus). TIDAK diuji pad
 - UI: jubin "Ijtima' Generasi" dalam Direktori (HANYA jika `ijtima_my_context()` ada baris); Hub Admin -> LPG -> "Rumusan IG" (cari, tapis generasi, susun Tarikh/Generasi/Hadir %/Gambar,
   ringkasan: generasi pernah melapor, IG lebih 2 tahun lalu, belum ada laporan). Belum: eksport Excel, notifikasi kepada admin LPG bila laporan dihantar, padam laporan (SQL sahaja).
 - **DEPLOY** (urutan): `supabase db push --linked` (atau runsql migration 208) -> `supabase functions deploy upload-ijtima-photo` + `delete-ijtima-photo` -> merge ke master (web Vercel).
+
+- 2026-12-13 (migration 209, live): Super Admin dianggap Rais semua generasi untuk IG (ijtima_is_rais + ijtima_my_context pulangkan semua generasi, peranan 'Super Admin') — untuk ujian/sokongan; laporan dicipta Super Admin tetap tersimpan dengan nama pelapor yang ditaip.
