@@ -210,12 +210,14 @@ export default function PerkaderanDatabaseScreen() {
         nama: { flex: 3, minWidth: 0 },
         kump: { flex: 2, minWidth: 0 },
         num: { width: 72 },
+        sesi: { width: 80 },
         kecil: { width: 56 },
       }
     : {
         nama: { width: 170 },
         kump: { width: 84 },
         num: { width: 44 },
+        sesi: { width: 58 },
         kecil: { width: 32 },
       };
 
@@ -302,7 +304,7 @@ export default function PerkaderanDatabaseScreen() {
               {shown.length +
                 " / " +
                 rows.length +
-                " naqib · ikut ranking (F + B)"}
+                " naqib · ikut ranking (Fikrah + Bonding)"}
             </Text>
             {bolehKosong ? (
               <Pressable
@@ -373,15 +375,15 @@ export default function PerkaderanDatabaseScreen() {
                   </Text>
                   <Text
                     className="text-center text-xs font-semibold text-ink-muted"
-                    style={col.kecil}
+                    style={col.sesi}
                   >
-                    F
+                    Fikrah
                   </Text>
                   <Text
                     className="text-center text-xs font-semibold text-ink-muted"
-                    style={col.kecil}
+                    style={col.sesi}
                   >
-                    B
+                    Bonding
                   </Text>
                   <View style={col.kecil} />
                 </View>
@@ -427,7 +429,7 @@ export default function PerkaderanDatabaseScreen() {
                         accessibilityRole="button"
                         accessibilityLabel={"Sesi Fikrah " + n.sesi_f}
                         onPress={() => void bukaSesi(n, "fikrah")}
-                        style={col.kecil}
+                        style={col.sesi}
                         className="items-center rounded-pill bg-primary-tint py-0.5"
                       >
                         <Text className="text-sm font-bold text-primary">
@@ -438,7 +440,7 @@ export default function PerkaderanDatabaseScreen() {
                         accessibilityRole="button"
                         accessibilityLabel={"Sesi Bonding " + n.sesi_b}
                         onPress={() => void bukaSesi(n, "bonding")}
-                        style={col.kecil}
+                        style={col.sesi}
                         className="items-center rounded-pill bg-primary-tint py-0.5"
                       >
                         <Text className="text-sm font-bold text-primary">
