@@ -19,13 +19,19 @@ import {
   fetchAttendanceCounts,
   fetchMadU,
   fetchMyGroups,
+  fetchKumpulanRekod,
+  fetchSessionPencatat,
   fetchSessions,
+  fetchTidakHadir,
   type AttendanceCandidate,
+  type KumpulanRekod,
 } from '@/lib/perkaderan';
 import { fetchSilibus, type SilibusRow } from '@/lib/perkaderan-program';
 import { sesiFlash } from '@/lib/sesi-flash';
 import type { UsrahGroup, UsrahSession } from '@/types/database';
 import { fmtDateWeekday } from '@/lib/format-date';
+import { generationLabel } from '@/types/database';
+import { namaPendek } from '@/lib/perkaderan-pantauan';
 
 function dateLabel(value: string): string {
   const parsed = new Date(value + 'T00:00:00');
@@ -60,6 +66,13 @@ export default function NaqibUrusSesiScreen() {
   /** Kumpulan dipilih, untuk bacaan dalam `useFocusEffect` (closure `[]` tidak nampak `groupId` terkini). */
   const groupIdRef = useRef<string | null>(null);
 
+  /** Siapa yang menghantar setiap sesi (peta sesi -> nama) dan naqib kumpulan ini. */
+  const [pencatat, setPencatat] = useState<Record<string, string>>({});
+  const [kumpulanInfo, setKumpulanInfo] = useState<KumpulanRekod | null>(null);
+  const [info, setInfo] = useState<UsrahSession | null>(null);
+  const [infoSebab, setInfoSebab] = useState<Record<string, string>>({});
+  const [infoRoster, setInfoRoster] = useState<AttendanceCandidate[] | null>(null);
+
   const [viewing, setViewing] = useState<UsrahSession | null>(null);
   const [roster, setRoster] = useState<AttendanceCandidate[] | null>(null);
   const [rosterError, setRosterError] = useState<string | null>(null);
@@ -74,6 +87,8 @@ export default function NaqibUrusSesiScreen() {
     setTotalMadU(madU.length);
     setSilibus(silibusRows);
     setCounts(await fetchAttendanceCounts(sessionRows.map((s) => s.id)));
+    setPencatat(await fetchSessionPencatat(group.id).catch(() => ({})));
+    setKumpulanInfo((await fetchKumpulanRekod().catch(() => [])).find((g) => g.group_id === group.id) ?? null);
   }, []);
 
   useFocusEffect(
@@ -131,6 +146,29 @@ export default function NaqibUrusSesiScreen() {
       setRosterError(toMalayErrorVerbose(caught, 'Gagal memuatkan kehadiran.'));
     }
   }, []);
+
+  const bukaInfo = useCallback(async (session: UsrahSession) => {
+    setInfo(session);
+    setInfoRoster(null);
+    setInfoSebab({});
+    try {
+      const [r, s] = await Promise.all([fetchAttendanceCandidates(session.group_id, session.id), fetchTidakHadir(session.id).catch(() => ({}) as Record<string, string>)]);
+      setInfoRoster(r);
+      setInfoSebab(s);
+    } catch {
+      setInfoRoster([]);
+    }
+  }, []);
+
+  const namaNaqib = (id: string): string => {
+    const n = kumpulanInfo?.naqib.find((x) => x.id === id);
+    return n ? namaPendek(n.nama) + (n.gen ? ' ' + generationLabel(n.gen) : '') : 'Naqib';
+  };
+  /** Sesi dihantar oleh orang yang bukan naqib kumpulan ini. */
+  const daripadaLain = (session: UsrahSession): boolean => {
+    const nama = pencatat[session.id];
+    return Boolean(nama) && !(kumpulanInfo?.naqib ?? []).some((n) => n.nama === nama);
+  };
 
   const silibusCodes = useCallback(
     (session: UsrahSession): string[] =>
@@ -191,6 +229,7 @@ export default function NaqibUrusSesiScreen() {
                     <View className="gap-2">
                       <View className="flex-row items-center justify-between gap-2">
                         <Text className="flex-1 text-base font-semibold text-ink">{dateLabel(session.session_date)}</Text>
+                        {daripadaLain(session) ? <Badge label="Dilapor naqib lain" tone="warn" /> : null}
                         <Badge
                           label={session.jenis === 'bonding' ? 'Bonding' : 'Fikrah'}
                           tone={session.jenis === 'bonding' ? 'neutral' : 'positive'}
@@ -204,6 +243,12 @@ export default function NaqibUrusSesiScreen() {
                       ))}
                       {session.topik ? <Text className="text-sm text-ink-muted">Tajuk: {session.topik}</Text> : null}
                       {session.refleksi ? <Text className="text-sm text-ink-muted">Ulasan: {session.refleksi}</Text> : null}
+                      <Pressable
+                        accessibilityRole="button"
+                        onPress={() => void bukaInfo(session)}
+                        className="self-start rounded-field border border-line bg-surface px-3 py-1.5 active:opacity-70">
+                        <Text className="text-sm font-semibold text-primary">Info sesi →</Text>
+                      </Pressable>
                       {rekod ? (
                         <Text className="text-sm font-semibold text-ink">
                           Kehadiran: {hadir}/{jumlah} mad&apos;u
@@ -226,6 +271,39 @@ export default function NaqibUrusSesiScreen() {
           )}
         </View>
       </Screen>
+
+      <FormModal visible={info !== null} title={info ? dateLabel(info.session_date) : 'Info Sesi'} description="Maklumat penuh sesi usrah" onClose={() => setInfo(null)}>
+        {info ? (
+          <View className="gap-2">
+            <Text className="text-sm text-ink">Dihantar oleh: <Text className="font-semibold">{pencatat[info.id] ?? 'Tidak direkod (sesi import)'}</Text></Text>
+            <Text className="text-sm text-ink">Jenis: {info.jenis === 'bonding' ? 'Bonding' : 'Fikrah'}</Text>
+            {info.location_text ? <Text className="text-sm text-ink">Tempat: {info.location_text}</Text> : null}
+            {silibusCodes(info).map((code) => (
+              <Text key={code} className="text-sm text-ink">{code}</Text>
+            ))}
+            {info.topik ? <Text className="text-sm text-ink">Tajuk: {info.topik}</Text> : null}
+            {info.refleksi ? <Text className="text-sm text-ink">Ulasan: {info.refleksi}</Text> : null}
+            {info.naqib_hadir_ids ? (
+              <Text className="text-sm text-ink">Naqib hadir: {info.naqib_hadir_ids.length > 0 ? info.naqib_hadir_ids.map(namaNaqib).join(', ') : '-'}</Text>
+            ) : null}
+            {info.naqib_jemputan ? <Text className="text-sm text-ink">Naqib jemputan: {info.naqib_jemputan}</Text> : null}
+            {infoRoster === null ? (
+              <LoadingScreen />
+            ) : (
+              <View className="gap-1 pt-2">
+                <Text className="text-xs font-semibold uppercase text-ink-faint">{'Hadir (' + infoRoster.filter((r) => r.hadir).length + ')'}</Text>
+                {infoRoster.filter((r) => r.hadir).map((r) => (
+                  <Text key={r.mad_u_id} className="text-base text-ink">{r.nama}</Text>
+                ))}
+                <Text className="pt-2 text-xs font-semibold uppercase text-ink-faint">{'Tidak hadir (' + infoRoster.filter((r) => !r.hadir).length + ')'}</Text>
+                {infoRoster.filter((r) => !r.hadir).map((r) => (
+                  <Text key={r.mad_u_id} className="text-base text-ink-muted">{r.nama + (infoSebab[r.mad_u_id] ? ' - ' + infoSebab[r.mad_u_id] : '')}</Text>
+                ))}
+              </View>
+            )}
+          </View>
+        ) : null}
+      </FormModal>
 
       <FormModal
         visible={viewing !== null}

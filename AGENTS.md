@@ -1230,3 +1230,9 @@ Rujukan: `supabase/migrations/20261213000203_laporan_usrah_kumpulan_lain.sql`, `
 - `sekolah_usrah_tidak_hadir` (sebab per mad'u tidak hadir; pilihan). Tetamu/mad'u luar DIBUANG daripada borang (jadual lama kekal). Medan partner sesi tidak dipaparkan lagi.
 - BELUM: usrah umum T3 (tiada kumpulan), paparan sejarah/Excel untuk naqib hadir + sebab.
 
+## Urus Kumpulan Usrah: sendiri vs lain (2026-12-13, migration 204)
+Seksyen Hub "Kumpulan Usrah Saya" -> **"Urus Kumpulan Usrah"** (tanpa keterangan) dengan dua pilihan: **Kumpulan Usrah Sendiri** (`admin/naqib-urus-sesi`, rekod + sejarah seperti biasa; kini ada butang "Info sesi" yang
+memaparkan siapa yang menghantar, naqib hadir/jemputan, mad'u hadir/tidak hadir + sebab; lencana "Dilapor naqib lain") dan **Kumpulan Usrah Lain** (`admin/naqib-kumpulan-lain`, hantar laporan sahaja).
+Hantar laporan kumpulan lain: pilih sekolah > tingkatan > kumpulan > nama naqib (pengesahan kumpulan betul) -> borang sesi (`kembali=kumpulan-lain`). Sejarah laporan sendiri (RPC `perkaderan_sesi_laporan_lain`)
+boleh sunting/padam; naqib aktif boleh memadam sesi yang dia rekod (polisi delete `sekolah_usrah_sessions`). Dropdown kumpulan dalam borang kini kumpulan sendiri sahaja.
+

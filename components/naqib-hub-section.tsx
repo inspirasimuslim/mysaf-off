@@ -10,7 +10,7 @@ import { fetchMyGroups } from '@/lib/perkaderan';
 /**
  * Seksyen "Kumpulan Usrah Saya" di Hub Admin — panel naqib sendiri.
  *
- * Satu butang "Urus Sesi Usrah": sejarah sesi (view-only) dan rekod sesi baharu dalam satu halaman. Kumpulan,
+ * Dua pilihan: Kumpulan Usrah Sendiri (rekod + sejarah) dan Kumpulan Usrah Lain (hantar laporan sahaja). Kumpulan,
  * partner dan mad'u ditetapkan Lajnah Perkaderan sahaja.
  */
 export function NaqibHubSection({ defaultOpen }: { defaultOpen: boolean }) {
@@ -35,8 +35,7 @@ export function NaqibHubSection({ defaultOpen }: { defaultOpen: boolean }) {
   return (
     <CollapsibleSection
       variant="plain"
-      title="Kumpulan Usrah Saya"
-      caption="Kumpulan usrah sekolah yang anda naqibkan."
+      title="Urus Kumpulan Usrah"
       count={groupCount}
       defaultOpen={defaultOpen}>
       {groupCount === 0 ? (
@@ -44,10 +43,16 @@ export function NaqibHubSection({ defaultOpen }: { defaultOpen: boolean }) {
       ) : (
         <View className="gap-3">
           <ActionRow
-            icon="calendar-outline"
-            title="Urus Sesi Usrah"
+            icon="people-outline"
+            title="Kumpulan Usrah Sendiri"
             subtitle="Rekod sesi baharu dan lihat sejarah sesi"
             onPress={() => router.push('/(app)/admin/naqib-urus-sesi')}
+          />
+          <ActionRow
+            icon="swap-horizontal-outline"
+            title="Kumpulan Usrah Lain"
+            subtitle="Hantar laporan untuk kumpulan lain"
+            onPress={() => router.push('/(app)/admin/naqib-kumpulan-lain')}
           />
         </View>
       )}

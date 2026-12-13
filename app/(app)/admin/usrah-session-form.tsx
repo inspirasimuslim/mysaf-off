@@ -208,10 +208,10 @@ export default function UsrahSessionFormScreen() {
         savedSession.id,
         candidates.filter((c) => !present.has(c.mad_u_id)).map((c) => ({ mad_u_id: c.mad_u_id, sebab: sebab[c.mad_u_id] ?? '' })),
       );
-      if (wasCreate && kembali === 'urus-sesi') {
+      if (wasCreate && (kembali === 'urus-sesi' || kembali === 'kumpulan-lain')) {
         // Naqib dari halaman Urus Sesi: terus kembali ke sana (senarai dimuat semula, notis kejayaan dipapar di sana).
         sesiFlash.set('Sesi berjaya direkod.', groupId);
-        router.dismissTo('/(app)/admin/naqib-urus-sesi');
+        router.dismissTo(kembali === 'kumpulan-lain' ? '/(app)/admin/naqib-kumpulan-lain' : '/(app)/admin/naqib-urus-sesi');
         return;
       }
       setBanner({ tone: 'positive', message: wasCreate ? 'Sesi berjaya direkod.' : 'Perubahan berjaya disimpan.' });
@@ -294,11 +294,11 @@ export default function UsrahSessionFormScreen() {
 
           {currentGroup ? (
             <View className="gap-3">
-              {!id && semuaKumpulan.length > 1 ? (
+              {!id && !groupIdParam && semuaKumpulan.filter((g) => g.sendiri).length > 1 ? (
                 <PickerField
-                  label="Kumpulan yang dilapor"
+                  label="Kumpulan"
                   value={groupId ?? null}
-                  options={semuaKumpulan.map((g) => ({
+                  options={semuaKumpulan.filter((g) => g.sendiri).map((g) => ({
                     value: g.group_id,
                     label:
                       [g.sekolah, g.tingkatan ? g.tingkatan.replace('Tingkatan ', 'T') : null, g.no_kumpulan ? 'K' + g.no_kumpulan : null].filter(Boolean).join(' · ') +

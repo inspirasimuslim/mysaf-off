@@ -680,3 +680,33 @@ export async function saveSessionTetamu(sessionId: string, nextMadU: string[], n
     if (error) throw error;
   }
 }
+
+// =============================================================================
+// Laporan untuk kumpulan lain (migration 204)
+// =============================================================================
+
+export type SesiLaporanLain = {
+  id: string;
+  group_id: string;
+  session_date: string;
+  jenis: 'fikrah' | 'bonding';
+  topik: string | null;
+  location_text: string | null;
+  sekolah: string;
+  tingkatan: string | null;
+  no_kumpulan: number | null;
+};
+
+/** Sesi yang saya rekod untuk kumpulan yang bukan kumpulan saya. */
+export async function fetchSesiLaporanLain(): Promise<SesiLaporanLain[]> {
+  const { data, error } = await supabase.rpc('perkaderan_sesi_laporan_lain');
+  if (error) throw error;
+  return (data as SesiLaporanLain[] | null) ?? [];
+}
+
+/** Padam sesi yang saya rekod sendiri (kehadiran ikut padam). Gagal jika tiada baris dipadam (bukan milik saya). */
+export async function deleteSesiSendiri(id: string): Promise<void> {
+  const { data, error } = await supabase.from('sekolah_usrah_sessions').delete().eq('id', id).select('id');
+  if (error) throw error;
+  if (!data || data.length === 0) throw new Error('Sesi tidak dapat dipadam.');
+}
