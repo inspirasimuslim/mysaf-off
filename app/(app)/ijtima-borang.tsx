@@ -23,6 +23,7 @@ import {
   labelGenerasi,
   newId,
   saveIjtima,
+  tambahHari,
   uploadIjtimaPhoto,
   type IjtimaMember,
 } from '@/lib/ijtima';
@@ -63,7 +64,7 @@ export default function IjtimaBorangScreen() {
   const [carian, setCarian] = useState('');
   const [lokasi, setLokasi] = useState('');
   const [tarikh, setTarikh] = useState(hariIni());
-  const [tempoh, setTempoh] = useState('');
+  const [tarikhAkhir, setTarikhAkhir] = useState(tambahHari(hariIni(), 1));
   const [ringkasan, setRingkasan] = useState('');
   const [photos, setPhotos] = useState<string[]>([]);
 
@@ -88,7 +89,7 @@ export default function IjtimaBorangScreen() {
         setHadir(new Set(hadirRows.map((m) => m.member_id)));
         setLokasi(report.lokasi);
         setTarikh(report.tarikh);
-        setTempoh(report.tempoh);
+        setTarikhAkhir(report.tarikh_akhir);
         setRingkasan(report.ringkasan);
       } else {
         const contexts = await fetchIjtimaContext();
@@ -102,7 +103,7 @@ export default function IjtimaBorangScreen() {
         setHadir(new Set());
         setLokasi('');
         setTarikh(hariIni());
-        setTempoh('');
+        setTarikhAkhir(tambahHari(hariIni(), 1));
         setRingkasan('');
       }
     } catch (caught) {
@@ -140,7 +141,8 @@ export default function IjtimaBorangScreen() {
     if (hadir.size < 1) return setError('Sila tandakan sekurang-kurangnya seorang ahli yang hadir.');
     if (lokasi.trim().length < 2) return setError('Sila isi lokasi.');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(tarikh)) return setError('Sila isi tarikh (dd-mm-yyyy).');
-    if (tempoh.trim().length < 2) return setError('Sila isi tempoh program.');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(tarikhAkhir)) return setError('Sila isi tarikh akhir (dd-mm-yyyy).');
+    if (tarikhAkhir < tarikh) return setError('Tarikh akhir tidak boleh sebelum tarikh mula.');
     if (ringkasan.trim().length < 10) return setError('Ringkasan program terlalu pendek.');
 
     setBusy(true);
@@ -150,7 +152,7 @@ export default function IjtimaBorangScreen() {
         generasi,
         lokasi: lokasi.trim(),
         tarikh,
-        tempoh: tempoh.trim(),
+        tarikh_akhir: tarikhAkhir,
         ringkasan: ringkasan.trim(),
         hadir: [...hadir],
       });
@@ -225,15 +227,18 @@ export default function IjtimaBorangScreen() {
           maxLength={200}
           editable={!busy}
         />
-        <DateTimeField label="Tarikh *" mode="date" value={tarikh} onChange={setTarikh} disabled={busy} />
-        <TextField
-          label="Tempoh *"
-          value={tempoh}
-          onChangeText={setTempoh}
-          placeholder="Contoh: 2 Hari Satu Malam (13 - 14 Dis 2026)"
-          maxLength={120}
-          editable={!busy}
+        <DateTimeField
+          label="Tarikh mula *"
+          mode="date"
+          value={tarikh}
+          onChange={(value) => {
+            setTarikh(value);
+            // IG biasanya 2 hari 1 malam: tarikh akhir = keesokan hari (boleh diubah).
+            if (/^\d{4}-\d{2}-\d{2}$/.test(value)) setTarikhAkhir(tambahHari(value, 1));
+          }}
+          disabled={busy}
         />
+        <DateTimeField label="Tarikh akhir *" mode="date" value={tarikhAkhir} onChange={setTarikhAkhir} disabled={busy} />
         <TextField
           label="Ringkasan perjalanan program (acara program secara ringkas dan isu yang dibincangkan) *"
           value={ringkasan}

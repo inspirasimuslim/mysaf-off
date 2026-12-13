@@ -30,7 +30,8 @@ export type IjtimaReport = {
   lokasi: string;
   /** 'YYYY-MM-DD' */
   tarikh: string;
-  tempoh: string;
+  /** 'YYYY-MM-DD' */
+  tarikh_akhir: string;
   ringkasan: string;
   created_at: string;
   updated_at: string;
@@ -48,7 +49,7 @@ export type IjtimaInput = {
   generasi: string;
   lokasi: string;
   tarikh: string;
-  tempoh: string;
+  tarikh_akhir: string;
   ringkasan: string;
   hadir: string[];
 };
@@ -96,7 +97,7 @@ export async function saveIjtima(input: IjtimaInput): Promise<string> {
     p_generasi: input.generasi,
     p_lokasi: input.lokasi,
     p_tarikh: input.tarikh,
-    p_tempoh: input.tempoh,
+    p_tarikh_akhir: input.tarikh_akhir,
     p_ringkasan: input.ringkasan,
     p_hadir: input.hadir,
   });
@@ -125,8 +126,17 @@ export function peratusHadir(report: Pick<IjtimaReport, 'bil_ahli' | 'bil_hadir'
   return Math.round((report.bil_hadir / report.bil_ahli) * 100);
 }
 
-export function tarikhIG(report: Pick<IjtimaReport, 'tarikh'>): string {
-  return fmtDate(report.tarikh);
+/** 'dd-mm-yyyy' atau 'dd-mm-yyyy hingga dd-mm-yyyy' bila lebih sehari. */
+export function tarikhIG(report: Pick<IjtimaReport, 'tarikh' | 'tarikh_akhir'>): string {
+  if (!report.tarikh_akhir || report.tarikh_akhir === report.tarikh) return fmtDate(report.tarikh);
+  return fmtDate(report.tarikh) + ' hingga ' + fmtDate(report.tarikh_akhir);
+}
+
+/** Tambah hari pada 'YYYY-MM-DD' (UTC, tiada isu zon waktu). */
+export function tambahHari(tarikh: string, hari: number): string {
+  const [y = 1970, m = 1, d = 1] = tarikh.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + hari));
+  return dt.getUTCFullYear() + '-' + String(dt.getUTCMonth() + 1).padStart(2, '0') + '-' + String(dt.getUTCDate()).padStart(2, '0');
 }
 
 /** Label generasi dipaparkan: 'i28' -> 'I28'. */

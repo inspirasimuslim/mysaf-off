@@ -99,7 +99,7 @@ export function IjtimaDetailModal({ report, onClose, onEdit, onChanged }: Props)
           <View className="gap-4">
             <View className="gap-1.5">
               <Row label="Pelapor" value={report.nama_pelapor} />
-              <Row label="Tempoh" value={report.tempoh} />
+              <Row label="Tarikh" value={tarikhIG(report)} />
               <Row
                 label="Kehadiran"
                 value={report.bil_hadir + ' daripada ' + report.bil_ahli + (peratus !== null ? ' (' + peratus + '%)' : '')}

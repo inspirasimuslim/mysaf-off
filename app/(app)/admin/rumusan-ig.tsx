@@ -83,7 +83,7 @@ export default function RumusanIGScreen() {
     const ditapis = reports.filter(
       (r) =>
         (!tapisGenerasi || r.generasi === tapisGenerasi) &&
-        (!kata || (r.lokasi + ' ' + r.nama_pelapor + ' ' + r.generasi + ' ' + r.tempoh).toLowerCase().includes(kata)),
+        (!kata || (r.lokasi + ' ' + r.nama_pelapor + ' ' + r.generasi).toLowerCase().includes(kata)),
     );
     const nilai = (r: IjtimaReport): number | string => {
       if (sortKey === 'generasi') return r.generasi;
