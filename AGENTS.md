@@ -1236,3 +1236,23 @@ memaparkan siapa yang menghantar, naqib hadir/jemputan, mad'u hadir/tidak hadir 
 Hantar laporan kumpulan lain: pilih sekolah > tingkatan > kumpulan > nama naqib (pengesahan kumpulan betul) -> borang sesi (`kembali=kumpulan-lain`). Sejarah laporan sendiri (RPC `perkaderan_sesi_laporan_lain`)
 boleh sunting/padam; naqib aktif boleh memadam sesi yang dia rekod (polisi delete `sekolah_usrah_sessions`). Dropdown kumpulan dalam borang kini kumpulan sendiri sahaja.
 
+# Lajnah Perkaderan dipecahkan kepada 3 department (2026-12-13, migration 205, sudah live di produksi)
+
+Rujukan: `supabase/migrations/20261213000205_perkaderan_tiga_department.sql`, `lib/department-access.ts`
+(`usePerkaderanMTAccess/UsrahAccess/TamrinAccess`), `lib/department-labels.ts`, `app/(app)/admin/index.tsx`,
+`app/(app)/admin/perkaderan-analisa.tsx` (BAHARU). Hook lama `usePerkaderanAccess` DIBUANG.
+
+- **Tiga department** (pelantikan admin oleh Super Admin di Hub Admin -> Admin): `LAJNAH PERKADERAN` (nama DB KEKAL, dipaparkan "Lajnah Perkaderan - MT"),
+  `LAJNAH PERKADERAN - JABATAN USRAH`, `LAJNAH PERKADERAN - JABATAN TAMRIN`. **Admin sedia ada LAJNAH PERKADERAN kini ialah MT.**
+- **Menu**: MT = Ranking Tamrin 3K, Statistik Perkaderan (termasuk Analisa Usrah, Prestasi, Laluan 3K), Result Merit (masih disorok), Maklum Balas.
+  Jabatan Usrah = Urus Kumpulan, Pantauan Usrah Sekolah, Silibus Fikrah, Analisa Usrah (skrin sendiri, `AnalisaPanels` yang sama dengan tab Statistik).
+  Jabatan Tamrin = Program & Tamrin.
+- **MT = SUPERSET**: admin MT boleh melihat/menyunting semua yang Usrah dan Tamrin boleh (keputusan saya; ubah jika mahu MT dipisahkan).
+- **DB**: `can_view_perkaderan()` = mana-mana satu daripada tiga (baca meluas — Tamrin perlu nama mad'u). `can_edit_perkaderan()` kini = MT SAHAJA.
+  `can_edit_perkaderan_usrah()` / `_tamrin()` (= MT atau jabatan itu). Tulis diskopkan secara dinamik (pg_get_functiondef / pg_policies):
+  Usrah = padam mad'u, slot_assign, sekolah_padam, set_asas, cari_madu_lain, can_write_usrah_session + polisi naqib/kumpulan/mad'u/sesi/kehadiran/tetamu/tidak_hadir/silibus/sekolah;
+  Tamrin = tamrin_set/tanda/gugur/pulih, ujian_set, laluan_jadual + polisi program/tamrin/kehadiran/ujian. `perkaderan_laluan_simpan` kekal MT sahaja.
+- Maklum Balas ahli kekal satu saluran (MT): `feedback_departments()` tidak senaraikan dua department baharu.
+- **Had diketahui**: RPC BACA (analisa, prestasi, ranking, statistik) boleh dipanggil oleh ketiga-tiga department walaupun menu disorok di klien (UI sahaja). Hanya TULIS dikuatkuasakan berasingan.
+  Label MT juga muncul dalam dropdown Maklum Balas ahli.
+- Diuji pada produksi dalam transaksi di-rollback (34 semakan: fungsi, definisi, RLS sebenar tiga peranan, feedback). Perlu build/deploy klien baharu untuk Hub 3 seksyen.
