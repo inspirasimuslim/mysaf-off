@@ -8,32 +8,26 @@ import { ScreenHeader } from '@/components/screen-header';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { LoadingScreen } from '@/components/ui/loading-screen';
-import { PickerField } from '@/components/ui/picker-field';
 import { Screen } from '@/components/ui/screen';
 import { SectionTitle } from '@/components/ui/section-title';
 import { TabBar } from '@/components/ui/tab-bar';
-import { TextField } from '@/components/ui/text-field';
 import { ToastBanner } from '@/components/ui/toast';
 import { usePerkaderanAccess } from '@/lib/department-access';
 import { toMalayErrorVerbose } from '@/lib/errors';
 import { deliveryMessage, type DeliveryMode } from '@/lib/file-delivery';
 import { useGoBack } from '@/lib/navigation';
 import { fetchNaqibOverview, fetchSekolahList, fetchSlots, type PerkaderanSlot } from '@/lib/perkaderan';
-import { BULAN_PENDEK, downloadPantauanBulanan, fetchPantauanBulanan, fetchTahunSesi, namaPendek, type PantauanBaris, type SelBulan } from '@/lib/perkaderan-pantauan';
+import { BULAN_PENDEK, fetchPantauanBulanan, fetchTahunSesi, namaPendek, type SelBulan } from '@/lib/perkaderan-pantauan';
 import { fetchPrograms, type PerkaderanProgram } from '@/lib/perkaderan-program';
-import { downloadPerkaderanReport } from '@/lib/perkaderan-report';
 import { programUntukTahun } from '@/lib/perkaderan-tahun';
 import { usePermissions } from '@/lib/permissions';
 import { useIsDesktop } from '@/lib/use-desktop';
-import { generationLabel, MONTH_OPTIONS, type NaqibOverview } from '@/types/database';
+import { generationLabel, type NaqibOverview } from '@/types/database';
 
 type Banner = {
   tone: 'positive' | 'info' | 'negative';
   message: string;
 } | null;
-
-const ALL_MONTHS = '0';
-const MONTH_FILTER_OPTIONS = [{ value: ALL_MONTHS, label: 'Semua Bulan' }, ...MONTH_OPTIONS];
 
 type GroupRow = {
   groupId: string;
@@ -183,8 +177,6 @@ export default function PerkaderanGroupsScreen() {
   const { width } = useWindowDimensions();
   const desktop = useIsDesktop();
   const mod: Mod = !desktop ? 'mudah-alih' : width >= LEBAR_NAQIB ? 'luas' : 'sempit';
-  // Dua bahagian muat turun bersebelahan di desktop; bertindan di telefon dan tetingkap sempit.
-  const sebelah = desktop && width >= 760;
   const { loading: accessLoading, canView, canEdit: departmentCanEdit } = usePerkaderanAccess();
   const { isSuperAdmin } = usePermissions();
   const canEdit = isSuperAdmin() || departmentCanEdit;
@@ -205,12 +197,7 @@ export default function PerkaderanGroupsScreen() {
   const [bulanan, setBulanan] = useState<Map<string, (SelBulan[] | null)[]>>(new Map());
   const [loading, setLoading] = useState(true);
   const [banner, setBanner] = useState<Banner>(null);
-  const [exporting, setExporting] = useState<DeliveryMode | null>(null);
-  const [exportingBulanan, setExportingBulanan] = useState<DeliveryMode | null>(null);
   const [exportingGrid, setExportingGrid] = useState<DeliveryMode | null>(null);
-
-  const [monthFilter, setMonthFilter] = useState(ALL_MONTHS);
-  const [yearFilter, setYearFilter] = useState('');
 
   const load = useCallback(async () => {
     try {
@@ -332,36 +319,6 @@ export default function PerkaderanGroupsScreen() {
     return out;
   }, [groups]);
 
-  const exportBulanan = useCallback(
-    async (mode: DeliveryMode) => {
-      if (exportingBulanan) return;
-      setBanner(null);
-      setExportingBulanan(mode);
-      try {
-        const baris: PantauanBaris[] = groups.map((g) => ({
-          sekolah: g.sekolah,
-          tingkatan: g.tingkatan,
-          no: g.no,
-          naqib: g.people.map((p) => ({ nama: p.nama, gen: p.gen })),
-          bulan: g.bulan,
-        }));
-        const report = await downloadPantauanBulanan(baris, tahun, mode);
-        setBanner({
-          tone: report.result === 'cancelled' ? 'info' : 'positive',
-          message: deliveryMessage(report.result, report.fileName, report.rows + ' kumpulan'),
-        });
-      } catch (caught) {
-        setBanner({
-          tone: 'negative',
-          message: toMalayErrorVerbose(caught, 'Gagal menjana fail.'),
-        });
-      } finally {
-        setExportingBulanan(null);
-      }
-    },
-    [exportingBulanan, groups, tahun],
-  );
-
   const exportGrid = useCallback(
     async (mode: DeliveryMode) => {
       if (exportingGrid) return;
@@ -384,33 +341,6 @@ export default function PerkaderanGroupsScreen() {
       }
     },
     [exportingGrid, tahun],
-  );
-
-  const exportAll = useCallback(
-    async (mode: DeliveryMode) => {
-      if (exporting) return;
-
-      const month = monthFilter === ALL_MONTHS ? null : Number.parseInt(monthFilter, 10);
-      const year = yearFilter.trim() ? Number.parseInt(yearFilter, 10) : null;
-
-      setBanner(null);
-      setExporting(mode);
-      try {
-        const report = await downloadPerkaderanReport(null, null, mode, month, year);
-        setBanner({
-          tone: report.result === 'cancelled' ? 'info' : 'positive',
-          message: deliveryMessage(report.result, report.fileName, report.rows + ' sesi'),
-        });
-      } catch (caught) {
-        setBanner({
-          tone: 'negative',
-          message: toMalayErrorVerbose(caught, 'Gagal menjana laporan.'),
-        });
-      } finally {
-        setExporting(null);
-      }
-    },
-    [exporting, monthFilter, yearFilter],
   );
 
   if (accessLoading || loading) return <LoadingScreen />;
@@ -472,26 +402,10 @@ export default function PerkaderanGroupsScreen() {
             </View>
           )}
 
-          <View className={sebelah ? 'flex-row items-start gap-4 pb-8' : 'gap-6 pb-8'}>
-          <View style={sebelah ? { flex: 1 } : undefined}>
+          <View className="pb-8">
             <SectionTitle
-              title="Muat Turun Ringkasan Bulanan"
-              caption={'Format sama dengan dokumen Laporan Usrah 2026 (General): jadual setiap tingkatan, bulan di baris, kumpulan di lajur (FF1, NB1, X = tiada usrah).'}
-            />
-            <Card>
-              <SaveShareButtons
-                kind="file"
-                variant="secondary"
-                webLabel="Muat Turun Ringkasan (.xlsx)"
-                nativeCaption={'Pantauan Usrah ' + tahun + ' (.xlsx)'}
-                busy={exportingBulanan}
-                onPress={(mode) => void exportBulanan(mode)}
-              />
-            </Card>
-            <View className="mt-4" />
-            <SectionTitle
-              title="Muat Turun Kehadiran Usrah (Format PIC)"
-              caption={'Sama seperti Google Sheet "Kehadiran Usrah": satu helaian setiap sekolah dan tingkatan, kehadiran Fikrah/Bonding setiap mad’u mengikut bulan, serta kehadiran tamrin (TAQ, Tampenor, QTC).'}
+              title="Muat Turun Kehadiran Usrah"
+              caption="Format PIC: satu helaian setiap sekolah dan tingkatan, kehadiran Fikrah/Bonding setiap mad'u mengikut bulan, serta tamrin (TAQ, Tampenor, QTC) (.xlsx)."
             />
             <Card>
               <SaveShareButtons
@@ -503,46 +417,6 @@ export default function PerkaderanGroupsScreen() {
                 onPress={(mode) => void exportGrid(mode)}
               />
             </Card>
-          </View>
-
-          <View style={sebelah ? { flex: 1 } : undefined}>
-            <SectionTitle
-              title="Muat Turun Laporan"
-              caption="Ringkasan sesi dan kehadiran terperinci, boleh ditapis ikut bulan/tahun (.xlsx)."
-            />
-            <Card>
-              <View className="gap-4">
-                <View className="flex-row items-start gap-3">
-                  <View className="flex-1">
-                    <PickerField
-                      label="Bulan"
-                      value={monthFilter}
-                      options={MONTH_FILTER_OPTIONS}
-                      onChange={(v) => setMonthFilter(v ?? ALL_MONTHS)}
-                      clearable={false}
-                    />
-                  </View>
-                  <View className="flex-1">
-                    <TextField
-                      label="Tahun"
-                      placeholder="Semua Tahun"
-                      value={yearFilter}
-                      onChangeText={(value) => setYearFilter(value.replace(/[^\d]/g, '').slice(0, 4))}
-                      keyboardType="number-pad"
-                    />
-                  </View>
-                </View>
-                <SaveShareButtons
-                  kind="file"
-                  variant="secondary"
-                  webLabel="Muat Turun Laporan (.xlsx)"
-                  nativeCaption="Laporan Usrah Sekolah (.xlsx)"
-                  busy={exporting}
-                  onPress={(mode) => void exportAll(mode)}
-                />
-              </View>
-            </Card>
-          </View>
           </View>
         </View>
       </Screen>

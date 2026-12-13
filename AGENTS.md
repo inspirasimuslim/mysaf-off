@@ -1209,3 +1209,5 @@ Rujukan: `supabase/migrations/20261213000202_grid_kehadiran_usrah.sql`, `lib/per
   bulanan guna set Falahiah bagi setiap tingkatan (T3 tiada); jantina mad'u diteka daripada "bin/binti" (tiada dalam DB).
 - Mad'u yang namanya mengandungi apostrof dalam data import: JANGAN gandakan `'` dalam literal `$j$...$j$` (dollar-quoted) — pernah menyebabkan satu baris tidak dipadan.
 - Diuji: perbandingan sel demi sel dengan sheet asal (kod Fikrah, Bonding, TAQ/Tampenor/QTC) — semua sepadan; render LibreOffice.
+
+- 2026-12-13 (susulan): skrin Pantauan Usrah Sekolah kini HANYA ada satu bahagian muat turun ('Muat Turun Kehadiran Usrah' format PIC). 'Ringkasan Bulanan' dan 'Laporan' (tapis bulan/tahun) dibuang daripada UI atas permintaan pemilik; fungsi lib (downloadPantauanBulanan, downloadPerkaderanReport) kekal tetapi tidak dipanggil.
