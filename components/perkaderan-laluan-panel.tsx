@@ -225,7 +225,7 @@ export function LaluanPanels({ canEdit }: { canEdit: boolean }) {
 
           <View className="rounded-card border border-line bg-surface p-card">
             <LaluanPath laluan={laluan} desktop={desktop} terpilih={terpilih} onPilih={togol} butiranTelefon={butiran} />
-            {terpilih === null ? <Text className="mt-2 text-center text-xs text-ink-muted">Ketik satu tahap untuk melihat siapa yang hadir.</Text> : null}
+            {terpilih === null ? <Text className="mt-2 text-center text-xs text-ink-muted">Ketik satu tahap untuk melihat tamrin dan butang Kehadiran.</Text> : null}
           </View>
 
           {desktop ? butiran : null}
