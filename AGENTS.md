@@ -1335,7 +1335,7 @@ Rujukan: `supabase/migrations/20261213000212_rumusan_madu.sql`, `components/perk
 
 ## Muat naik ke Google Play melalui API (2026-12-19)
 - 1.3.36 (44) dimuat naik ke trek **production** melalui Google Play Developer API (bukan UI; UI Play Console tidak boleh menerima fail 42 MB daripada pelayar automasi).
-- Akaun servis `play-publisher@mysaff-play.iam.gserviceaccount.com` (projek Google Cloud `mysaff-play`, MILIK akaun peribadi hafiz.idb@gmail.com), dijemput ke Play Console organisasi dengan kebenaran app MySAFF-i SAHAJA: Release to production + Release apps to testing tracks.
+- Akaun servis `play-publisher@mysaff-play.iam.gserviceaccount.com` (projek Google Cloud `mysaff-play`, MILIK akaun persatuan admin.iman@iraudhah.com sejak 2026-12-19; akaun peribadi hafiz.idb@gmail.com sudah dibuang), dijemput ke Play Console organisasi dengan kebenaran app MySAFF-i SAHAJA: Release to production + Release apps to testing tracks.
 - Kunci JSON + skrip di `C:\Users\Hafiz\keystore\play-api\` (DI LUAR repo; JANGAN commit kunci). Keluaran seterusnya:
   `node publish.js check` (uji akses, tiada perubahan), kemudian `node publish.js publish <laluan.aab> <versionCode> <nota.txt>` (nota bahasa `ms`, status `completed` = 100% selepas lulus semakan).
 - Managed publishing OFF: selepas commit, Play menjalankan semakan pantas (~15 min) kemudian terus menghantar untuk semakan Google; lulus = diterbitkan automatik.
