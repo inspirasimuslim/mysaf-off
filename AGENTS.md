@@ -1328,3 +1328,7 @@ Rujukan: `supabase/migrations/20261213000212_rumusan_madu.sql`, `components/perk
 - `lib/nama-format.ts` `namaTajuk()` (huruf besar awal; bin/binti/bt dsb kecil) — paparan sahaja, dipakai Rumusan Mad'u, borang IG dan butiran IG (senarai hadir 2 lajur bernombor).
 - `TextField` prop `hideLabel` (carian sebaris dengan dropdown, sejajar). Sifar dalam pil Mad'u/F/B dilemahkan. Tab Statistik Perkaderan: Rumusan Naqib/Mad'u paling kiri; tajuk skrin "Statistik" (eyebrow Perkaderan) kerana tajuk panjang terpotong di mobile; `ScreenHeader` tajuk maks 2 baris.
 - PELAJARAN: fail baharu yang diimport MESTI di-`git add` — `nama-format.ts` tertinggal dan deploy Vercel gagal (cek `git status` untuk `??` sebelum push).
+
+# Versi 1.3.36 (versionCode 44) untuk Google Play (2026-12-19)
+- `app.json` dinaikkan ke 1.3.36 / versionCode 44 (Play: MySAFF-i `com.iraudhah.iman.mysaff`, production terakhir 1.3.35 / 43). Entri CHANGELOG 1.3.36 + FEATURE_GROUPS (perkaderan, IG) dikemas kini.
+- AAB dibina di PC pemilik (Gradle, keystore muat naik sama); selepas `expo prebuild`, pastikan `android/app/build.gradle` versionCode 44 / versionName 1.3.36. Nota keluaran Play mesti generik (tiada perkataan PIPIS/usrah/yuran/MBM/perkaderan/tamrin).
